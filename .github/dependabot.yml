@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Dependabot: weekly version updates of what Linux Lab ships (the backoffice, the Wisp
+# proxy, the images) and of the workflows, one pull request for each group.
+#
+# No version updates for:
+# - the engine's manifests (the root package.json and pnpm-lock.yaml, docs/package.json,
+#   vk/naga/Cargo.toml, build.zig.zon): they are upstream's, and their updates come with a
+#   merge of upstream;
+# - the tooling of the demo videos (docs/.docs/demo): its versions are the ones of the takes.
+# Dependabot alerts and security updates watch all of them.
+#
+# cooldown: a version is at least 7 days old before Dependabot proposes it, so that a bad
+# release has time to be found and withdrawn. Security updates do not wait.
+version: 2
+updates:
+  - package-ecosystem: gomod
+    directory: /backoffice
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      go-modules:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+
+  - package-ecosystem: npm
+    directories:
+      - /backoffice/web
+      - /deploy/wisp
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      npm:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+
+  - package-ecosystem: docker
+    directories:
+      - /backoffice
+      - /deploy
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    ignore:
+      # Keep the build image on the Go minor of backoffice/go.mod, and Node on the major
+      # that the project needs: move them by hand.
+      - dependency-name: golang
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: node
+        update-types: ["version-update:semver-major"]
+    groups:
+      images:
+        patterns: ["*"]
+    commit-message:
+      prefix: "build(deps)"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: "ci(deps)"
