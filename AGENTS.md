@@ -9,7 +9,7 @@ decoded-op tier and a wasm JIT) on an ISA-neutral MMU, block cache and JIT
 core (src/emu). Its contract with the kernel is `include/kw_emu.h` (ABI 6).
 The kernel bundle (`unkernel.wasm`) carries a small base initramfs that
 boots a distro image (Alpine or Debian, read-only erofs, attached as a disk)
-under an overlay root, or the base shell without one. README.md is the overview,
+under an overlay root, or the base shell without one. ENGINE.md is the overview,
 kernel/README.md maps the kernel directory and its build steps, and
 guest/README.md the guest side (base initramfs, distro images, guest
 programs).
@@ -78,13 +78,37 @@ These cut across areas; each area file lists its own invariants.
   release (`.github/workflows/release.yml`, which the maintainer runs
   by hand; web.md).
 
+## Deployments and private files
+
+`deploy/README.md` describes how a deployment is built: the page with
+`KW_DESKTOP_THEME=campus`, `KW_PRESENCE` and `KW_STUDENT`, the Wisp proxy,
+the backoffice and the docs site, each with the deployment's brand pack
+(`KW_BRAND`, `BRAND_DIR`). This repository is public:
+
+- Never write a deployment's real host names, IP addresses, realms,
+  accounts, people or customer names here, in a file or in a commit
+  message. Use the example names of `deploy/README.md`
+  (`lab.example.com`, `campus.example`).
+- A deployment's own files live in `overlay/`, which git ignores: its brand
+  pack, its build settings, its notes, the master copies of the videos.
+  When `overlay/AGENTS.md` exists, read it before work on a deployment.
+  Never copy a file from `overlay/` into the tree.
+- A local guard may refuse a commit or a push that holds a private term:
+  change the text, do not bypass the guard (`--no-verify`).
+- Do not push a tag that starts with `v`: it starts the release workflow.
+- TURN credentials are TURN REST (HMAC-SHA1 of `<expiry>:<label>` with the
+  shared secret): never put the secret in the page. The backoffice fetches
+  them (`KURENTO_TURN_URL`) and gives the page its `iceServers`.
+
 ## Conventions
 
 - When asked to commit, commit on `main` rather than a new branch, unless
   told otherwise.
-- Commit messages are imperative sentences, optionally prefixed with an
-  area (`web: `); kernel patches use kernel style (kernel.md). No
-  `Signed-off-by` lines.
+- Commit messages are Conventional Commits (commitizen, `.cz.toml`):
+  `type(area): imperative sentence`, e.g. `feat(web): ...`, `fix(deploy):
+  ...`; `cz check` checks one. Kernel patches use kernel style
+  (kernel.md). No `Signed-off-by` lines. A release is `cz bump`
+  (deploy/README.md, Release).
 - New files get an SPDX header and a copyright line: GPL-2.0-or-later,
   except MIT for JavaScript (`js/`, `web/`, SDK tests) and GPL-2.0-only
   for kernel patches.
