@@ -1,0 +1,1019 @@
+{
+  "_comment": "SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 Oriol Rius",
+  "title": "Linux Lab",
+  "subtitle": "Run the service",
+  "language": "en",
+  "page": "0.product/3.backoffice-tour-2.md",
+  "characters": {
+    "NARRATOR": {
+      "role": "Product guide"
+    },
+    "TEACHER": {
+      "name": "Daniel",
+      "role": "Workshop instructor"
+    },
+    "STUDENT": {
+      "name": "Lena",
+      "role": "Workshop student"
+    }
+  },
+  "plates": {
+    "demo": {
+      "heading": "Demo class: invented people",
+      "sentence": "Daniel, Lena and their classmates are invented. The lab and the backoffice run as released, on a local copy.",
+      "note": "The school sign-in page is not in this recording."
+    }
+  },
+  "overlays": {
+    "sim": {
+      "text": "Local simulation: no real account, invented amounts"
+    }
+  },
+  "who": {
+    "aina": {
+      "name": "Aina",
+      "role": "Student"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s00-who-gets-in-and-what-stays",
+      "chapter": "Who gets in, and what stays",
+      "kind": "backoffice",
+      "direction": "O1 · 0:00 to 0:35. Prepare real assistant usage on two UTC days, an older key for Omar, stable finished video for Lena, and an active desktop for Aina. Keep the cloud cards folded until O5. Only simulated cloud amounts carry the simulation label. Capture Aina on her third display. Before O4 obtain a bucket listing after Lena’s previous upload. Keep her current session open through O5 with no clip ending or rotating during O4. In O3 start her course server on 8080. Use the neutral Linux Lab / Console Backoffice mastheads. Keep names and client addresses within the demo class. Rest the pointer on each result. Hold the evidence at readable size. Replace [elapsed] with the real wall time removed. For an unexpected idle wait over three seconds, label the cut with its operation and elapsed time. Times below are edit targets; set final offsets from the timed rehearsal. Voice offsets below are seconds from the action cue. Match each result line to its first readable frame. Adjust the edit to the approved voice in rehearsal. AINA denotes Aina’s screen; she has no spoken part. EDIT is the coverage appendix; stop capture before it. Use a demo device name for Daniel on every device list. Replace TEST_IP with the permitted test server address and NODE_IP with Lena’s address from this take wherever used. Use a clean take database. Off camera run aws/step.sh reset backoffice, then prepare. Verify blocked returns zero DNS queries and connections before and after the take. Never press Credentials or Open console in a take. Before recording, use Omar’s older key from his background session to request a model outside its allowed list. Check that his real failures appear in the selected UTC period. Stop retries before the baseline. Use a permitted model for both later questions. Preflight the gateway frame, role names and demo bucket name for identifying text.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**0:00** · Show “Demo class: invented people” over sign-in. Reveal Daniel’s six backoffice links and neutral masthead. Voice at +0.1, +4.9, +11.5 s. Sources: `backoffice/main.go`, `deploy/README.md`, `docs/0.product/10.deployment.md`, `docs/0.product/9.security.md`.",
+          "expect": "All four optional modules appear beside Live overview and Students.",
+          "timelapse": false,
+          "rows": [
+            "B01",
+            "B92",
+            "B95"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:17** · Live overview → Account activity. Open the folded Keycloak sessions block. Frame an invented directory session, last access and address. Voice at +0.3, +4.4 s. Sources: `backoffice/web/src/Dashboard.vue`, `backoffice/keycloak.go`, `backoffice/control.go`.",
+          "expect": "A dated identity-provider session is legible.",
+          "timelapse": false,
+          "rows": [
+            "B14",
+            "B43",
+            "B95"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:26** · Open the folded Registered accounts block. Search for Omar Haddad using his surname. Voice at +2.7 s. Sources: `backoffice/web/src/Dashboard.vue`.",
+          "expect": "One enabled directory entry for Omar remains.",
+          "timelapse": false,
+          "rows": [
+            "B16"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "I’m Daniel. I teach here and run Linux Lab on our school’s servers.",
+          "during": 0,
+          "sources": [
+            "backoffice/main.go",
+            "deploy/README.md",
+            "docs/0.product/10.deployment.md",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 0.1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school chooses each module and keeps the recordings. Only listed instructors get in with a school sign-in.",
+          "during": 0,
+          "sources": [
+            "backoffice/main.go",
+            "deploy/README.md",
+            "docs/0.product/10.deployment.md",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 4.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "We set which email domains get access and which proxies and browser origins we trust.",
+          "during": 0,
+          "sources": [
+            "backoffice/main.go",
+            "deploy/README.md",
+            "docs/0.product/10.deployment.md",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 11.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Here’s the sign-in record: who, when, and from where.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/keycloak.go",
+            "backoffice/control.go"
+          ],
+          "offsetSeconds": 0.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The server log also records each take and release of instructor control.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/keycloak.go",
+            "backoffice/control.go"
+          ],
+          "offsetSeconds": 4.4
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Omar’s assistant keeps failing. Is his school account enabled? Yes.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 2.7
+        }
+      ]
+    },
+    {
+      "id": "s01-the-assistant-use-cost-keys",
+      "chapter": "The assistant: use, cost, keys",
+      "kind": "split",
+      "direction": "O2 · 0:35 to 2:05.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**0:35** · Click LLM. Open Period and choose Last 7 days. Frame the UTC range and all cards. Use the actual cost, above zero. Rest the pointer on the period’s real charge. W1 must hide the default gateway hostname even during navigation. Voice at +1.6, +9.1 s. Sources: `backoffice/web/src/Llm.vue`, `backoffice/codewhale.go`.",
+          "expect": "Requests, tokens in and out, cost, students and failures appear together.",
+          "timelapse": false,
+          "rows": [
+            "B54",
+            "B55"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:50** · Show two populated UTC days under By day. Scroll to By student. Compare Lena’s class usage with Omar’s failed requests and note his initial request and token totals and active key state. Voice at +1.3, +8.7 s. Sources: `backoffice/web/src/Llm.vue`, `backoffice/codewhale.go`.",
+          "expect": "Two daily bars and distinct per-student usage are legible.",
+          "timelapse": false,
+          "rows": [
+            "B56",
+            "B57"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:05** · Open Omar → Coding agent. Frame alias and Made date. Click Revoke key with a native dialog handler already attached. Hold the confirmation naming Omar for two seconds, accept, then hold Revoked here. Voice at +1.4, +8.9 s. Sources: `backoffice/codewhale.go`, `web/src/codewhale.ts`, `backoffice/web/src/LlmStudent.vue`.",
+          "expect": "The secret stays hidden. Omar’s key state changes and his earlier usage is still visible.",
+          "timelapse": false,
+          "rows": [
+            "B53",
+            "B35"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:20** · On Omar’s page click Talk to Codewhale: his live codewhale terminal opens in Daniel’s player. Do not take control. Omar’s background window keeps its current boot and sends “What does pwd show?” in codewhale. Hold the genuine refusal in the player, with no gateway address or key in frame. Daniel’s “The service refuses it” lands on the refusal. Voice at +3, +8.6 s. Sources: `backoffice/web/src/LlmStudent.vue`, `backoffice/codewhale.go`, `deploy/README.md`.",
+          "expect": "The same session fails its next model request.",
+          "timelapse": false,
+          "rows": [
+            "B35",
+            "B59"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:34** · Omar’s background window cold-boots. Cut with “New boot · [elapsed]”. Click Talk to Codewhale again for his new session. Omar’s window sends “What does pwd show?” again; retain the actual reply in the player. Return to Coding agent and show the alias with its fresh Made time. Prepare the previous key early enough to distinguish the times. Hold each of the real reply and the new Made time. Cut any model wait with “Assistant response · [elapsed]”. Voice at +2.9, +12.5 s. Sources: `backoffice/codewhale.go`.",
+          "expect": "A working request, a replacement key with the same email-based alias and a later creation time.",
+          "timelapse": true,
+          "rows": [
+            "B58"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:53** · Return to the same LLM period and Omar row. Label the wait “Usage refresh · [elapsed]”. Compare against Omar’s own baseline. Voice at +0.8, +6.1 s. Sources: `backoffice/web/src/Llm.vue`, `backoffice/codewhale.go`.",
+          "expect": "Active, with requests and tokens above the earlier totals.",
+          "timelapse": true,
+          "rows": [
+            "B57",
+            "B58"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Let’s look at the last seven days. The dates here use UTC.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 1.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The gateway prices each request from its own price list.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 9.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Two days of class work. Lena’s requests went through. What happened to Omar’s?",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Omar kept requesting a model outside his allowed list. Daniel opens the student record.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 8.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "That’s Omar’s alias and issue date. Even I never see the key itself.",
+          "during": 2,
+          "sources": [
+            "backoffice/codewhale.go",
+            "web/src/codewhale.ts",
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 1.4
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll revoke this one to stop the retries while we check his session.",
+          "during": 2,
+          "sources": [
+            "backoffice/codewhale.go",
+            "web/src/codewhale.ts",
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 8.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Look at his next request in my player. The service refuses it.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue",
+            "backoffice/codewhale.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school chooses the models and tools its students may use.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue",
+            "backoffice/codewhale.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 8.6
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Let’s try the same question after Omar starts his machine again.",
+          "during": 4,
+          "sources": [
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 2.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "He has an answer now. Same alias, new issue date.",
+          "during": 4,
+          "sources": [
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 12.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Back on the class page, Omar’s key shows Active again.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 0.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "His new requests add to his old totals. His usage history stays with him.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Llm.vue",
+            "backoffice/codewhale.go"
+          ],
+          "offsetSeconds": 6.1
+        }
+      ]
+    },
+    {
+      "id": "s02-the-private-network",
+      "chapter": "The private network",
+      "kind": "split",
+      "direction": "O3 · 2:05 to 3:50.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**2:05** · Click Tailnet. Hold the five totals, including online machines, students with a machine, identities kept, other machines and join keys. Voice at +2, +10.1 s. Sources: `backoffice/tailnet.go`, `web/src/tailscale.ts`, `backoffice/web/src/Tailnet.vue`.",
+          "expect": "There is one student node for each participating student.",
+          "timelapse": false,
+          "rows": [
+            "B60",
+            "B61"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:20** · Scroll to Network. Hold the demo login server, name domain, tag, one-use key lifetime, hourly limit and Access rule. Voice at +1.8, +9.5 s. Sources: `backoffice/web/src/Tailnet.vue`, `deploy/README.md`.",
+          "expect": "The written rule grants instructors access and separates student machines.",
+          "timelapse": false,
+          "rows": [
+            "B62",
+            "B67",
+            "B68"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:36** · Under Student machines type Lena, select Online only and expand Details of her machine. Read name and address for the browser test. Keep owner, tags, joined, last seen, expiry and key count in view. Voice at +1.7, +9 s. Sources: `backoffice/web/src/Tailnet.vue`.",
+          "expect": "One matching online node expands. Its actual DNS name is legible.",
+          "timelapse": false,
+          "rows": [
+            "B63"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:51** · Scroll to Other machines. Frame Daniel’s client and the exit node with its default routes. Voice at +1.5, +8.8 s. Sources: `backoffice/web/src/Tailnet.vue`, `deploy/wisp/server.mjs`.",
+          "expect": "The exit routes identify which machine carries outbound traffic.",
+          "timelapse": false,
+          "rows": [
+            "B64",
+            "B96"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**3:07** · On Daniel’s joined instructor computer open a browser tab. Type http:// followed by the exact node name from Lena’s row and :8080/. Press Enter. Voice at +2.3, +10.4 s. Sources: `docs/0.teaching/3.instructors.md`, `backoffice/tailnet.go`.",
+          "expect": "The address contains the same node name. The page reads “Lena’s field guide”.",
+          "timelapse": false,
+          "rows": [
+            "B66"
+          ]
+        },
+        {
+          "who": "AINA",
+          "do": "**3:24** · Cut directly to Aina’s labelled headed window, cropped to her Network panel and terminal as in R1 of console-tour-2. Keep her cloud card outside the shot and its transitions: a simulation label over this network proof would mislead. Open Network → devices. Show no other student. At her shell run curl with the numeric address from Lena’s row in place of NODE_IP, to test reachability independent of DNS. Keep the actual timeout beside the device list. Voice at +1.8, +8.9, +16.4, +21.4 s. Sources: `backoffice/web/src/Tailnet.vue`.",
+          "type": "curl --noproxy '*' --connect-timeout 3 http://NODE_IP:8080/",
+          "expect": "Aina sees the instructor and exit node. Lena is absent and the same service that answered Daniel gives Aina no response.",
+          "timelapse": false,
+          "rows": [
+            "B67"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Here’s our private network. How many student machines have joined today?",
+          "during": 0,
+          "sources": [
+            "backoffice/tailnet.go",
+            "web/src/tailscale.ts",
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school keeps each machine’s identity across browsers.",
+          "during": 0,
+          "sources": [
+            "backoffice/tailnet.go",
+            "web/src/tailscale.ts",
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 10.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "A join key works once. Here’s who gets through after that.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Instructors reach students. Students stay apart. The exit refuses traffic to private addresses.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 9.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll find Lena’s machine. Its record tells me who owns it.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 1.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "This name and address are the ones I need for her site.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Under Other machines I see my own computer and our exit node.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue",
+            "deploy/wisp/server.mjs"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Without this network, a proxy carries the lab page’s web traffic. It refuses private addresses and mail.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue",
+            "deploy/wisp/server.mjs"
+          ],
+          "offsetSeconds": 8.8
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Let’s open that name on port 8080 from my computer.",
+          "during": 4,
+          "sources": [
+            "docs/0.teaching/3.instructors.md",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "That’s my field guide, Daniel. You’re reading it from my browser tab.",
+          "during": 4,
+          "sources": [
+            "docs/0.teaching/3.instructors.md",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 10.4
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Here’s Aina’s device list: Daniel and the exit. No Lena.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Aina tries Lena’s address directly. Watch what happens to the request.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 8.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "My computer reached Lena.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 16.4
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Aina’s request times out even with the address.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Tailnet.vue"
+          ],
+          "offsetSeconds": 21.4
+        }
+      ]
+    },
+    {
+      "id": "s03-the-recordings-from-the-stream-to-the-storage",
+      "chapter": "The recordings: from the stream to the storage",
+      "kind": "backoffice",
+      "direction": "O4 · 3:50 to 5:13.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**3:50** · Click Kurento in Daniel’s first tab. Hold the healthy status and version, CPU, memory, sample age, live and watched desktops, pipelines and incoming video. Voice at +1.6, +9.5 s. Sources: `backoffice/web/src/Kurento.vue`, `backoffice/kurento_admin.go`.",
+          "expect": "A fresh health sample and nonzero incoming video appear.",
+          "timelapse": false,
+          "rows": [
+            "B69",
+            "B70"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:05** · Aina’s desktop in the player has her folded cloud card with an amount. Before its first frame show the full label “Local simulation: no real account, invented amounts” beside that card, and keep it while the card is in frame. Frame Aina’s stream while she types ls ~/field-guide to find her page. Read bitrate, packet loss, jitter and recorder state at zero viewers. Duplicate the tab, click Watch live there and leave it connected. Switch back to the first tab for its next refresh. Voice at +2.5, +11.5 s. Sources: `backoffice/web/src/Kurento.vue`.",
+          "expect": "Aina’s changed picture appears in the second tab. The first tab now counts one viewer on her row.",
+          "timelapse": false,
+          "rows": [
+            "B71"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:24** · Scroll to Recordings storage. Read overall clips, video duration and bytes. Frame the student shares and Lena’s stable totals. In a second student-profile tab frame her desktop recordings fact. Point to the count and size for three seconds in each tab. Voice at +2.3, +11.3 s. Sources: `backoffice/web/src/Kurento.vue`, `backoffice/main.go`, `docs/0.product/9.security.md`.",
+          "expect": "Clip count, duration and size agree for Lena in both views. Keep her stored totals stable through the comparison.",
+          "timelapse": false,
+          "rows": [
+            "B73",
+            "B102"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:43** · Return to storage. Read bucket listing age and compare its timestamp with Lena’s earlier upload. Show Recordings disk, queued files and free space. Voice at +2.5, +12.2 s. Sources: `backoffice/web/src/Kurento.vue`, `backoffice/main.go`, `backoffice/clips.go`, `backoffice/web/src/Student.vue`.",
+          "expect": "The listing dates from after upload. The bucket and stored totals agree. Disk values have units.",
+          "timelapse": false,
+          "rows": [
+            "B73",
+            "B74",
+            "B103"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:02** · In a separate tab open the rig’s local metrics listener at /metrics on its configured metrics port. Frame the real aggregate desktop metrics. Voice at +1, +5.7 s. Sources: `backoffice/kurento_admin.go`, `backoffice/main.go`.",
+          "expect": "The text has numeric totals and no student names or emails.",
+          "timelapse": false,
+          "rows": [
+            "B77",
+            "B104"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Is the school receiving desktop video? Here’s the health of our media server.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/kurento_admin.go"
+          ],
+          "offsetSeconds": 1.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Incoming video shows up even before an instructor opens the player.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/kurento_admin.go"
+          ],
+          "offsetSeconds": 9.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Aina’s recorder is running. I’ll open her desktop in another tab.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Kurento.vue"
+          ],
+          "offsetSeconds": 2.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Watch the viewer count on her stream. It just went from zero to one.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Kurento.vue"
+          ],
+          "offsetSeconds": 11.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Here’s Lena’s share of the finished clips. Remember the count and size.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/main.go",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Her profile shows the same figures. The school chooses who keeps and reads this evidence.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/main.go",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 11.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "That bucket check came after Lena’s upload. The local queue is below it.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/main.go",
+            "backoffice/clips.go",
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 2.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "A failed upload stays on disk for ten retries, five minutes apart.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Kurento.vue",
+            "backoffice/main.go",
+            "backoffice/clips.go",
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 12.2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Our monitoring service reads these same totals here.",
+          "during": 4,
+          "sources": [
+            "backoffice/kurento_admin.go",
+            "backoffice/main.go"
+          ],
+          "offsetSeconds": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "It gets figures for the service without a list of student names.",
+          "during": 4,
+          "sources": [
+            "backoffice/kurento_admin.go",
+            "backoffice/main.go"
+          ],
+          "offsetSeconds": 5.7
+        }
+      ]
+    },
+    {
+      "id": "s04-the-cloud-sandbox",
+      "chapter": "The cloud sandbox",
+      "kind": "split",
+      "direction": "O5 · 5:13 to 7:08. Frame one named block at a time at reading size. Retain the Local simulation label across tab changes and all views within players.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**5:13** · Display “Local simulation: no real account, invented amounts” BEFORE navigating to AWS. Keep it across all views until O6. Show session details and Read again now. Click it and hold the refreshed cards. Voice at +1.7, +10.6 s. Sources: `backoffice/web/src/Aws.vue`, `backoffice/isb_login.go`.",
+          "expect": "Mock role, regions, last sign-in, read count, leases, spend, resources and high-budget count are legible.",
+          "timelapse": false,
+          "rows": [
+            "B78",
+            "B79",
+            "B89"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:30** · Show Lease requests to review beside Lena’s expanded Waiting for approval card. Read her template, amount, duration, date and comment. With Deny visible, attach the native dialog handler, click Approve, hold the confirmation for two seconds and accept. Voice at +2.1, +10.2 s. Sources: `backoffice/web/src/PendingLeases.vue`, `backoffice/aws_routes.go`, `backoffice/web/src/Student.vue`.",
+          "expect": "Lena’s request disappears and Daniel sees the approval result.",
+          "timelapse": false,
+          "rows": [
+            "B80",
+            "B33"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**5:47** · Keep the same two windows and Lena’s card expanded. Cut only the wait for its own poll. Label “Sandbox card refresh · [elapsed]”. Do not refresh the browser. Voice at +1.3, +7.8 s. Sources: `backoffice/web/src/PendingLeases.vue`, `backoffice/aws_routes.go`.",
+          "expect": "Waiting for approval becomes Active on Lena’s own card.",
+          "timelapse": true,
+          "rows": [
+            "B80"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:00** · Frame Active leases: rest on Marc’s budget bar, then his month, yesterday, services and expiry. Point to the “Leases at 70% of budget or more” card and its count, zero in this fixture (Marc is at about 16 % of his budget). Then frame the count line below the table for the one lease outside Daniel’s roles. Voice at +1.2, +7.8 s. Sources: `backoffice/web/src/Aws.vue`.",
+          "expect": "Aina contributes one to the count but has no account link here.",
+          "timelapse": false,
+          "rows": [
+            "B81",
+            "B82",
+            "B79"
+          ]
+        },
+        {
+          "who": "AINA",
+          "do": "**6:14** · Switch to Aina’s labelled desktop and expand her card under the same simulation label. Voice at +0.9, +6.7 s. Sources: `backoffice/web/src/Aws.vue`.",
+          "expect": "Aina sees spend against budget and the notice that service spend and resources are unavailable.",
+          "timelapse": false,
+          "rows": [
+            "B82"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:27** · Back on Daniel’s AWS page click Marc’s account link. Frame student, term, budget, role and closed access controls. Leave credentials and console link closed. Voice at +3.3 s. Sources: `backoffice/web/src/AwsAccount.vue`.",
+          "expect": "Marc’s role and lease dates appear on the scanned account.",
+          "timelapse": false,
+          "rows": [
+            "B83",
+            "B84"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:39** · Scroll to Spend. Show the scan time, daily chart, service and region tables. Scroll to active resources and point to a resource that bills now. Voice at +1.9, +10.4 s. Sources: `backoffice/web/src/AwsAccount.vue`, `backoffice/awsscan.go`.",
+          "expect": "The day, service, region and resource are readable beside the invented amounts.",
+          "timelapse": false,
+          "rows": [
+            "B85",
+            "B86"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:56** · Scroll to Recent activity, then open the folded Your actions on this account block. Hold one write event and Daniel’s earlier credentials request with actor, role and time. Voice at +0.8, +6.8 s. Sources: `backoffice/web/src/AwsAccount.vue`.",
+          "expect": "Both entries belong to Marc’s account. The action is the access request prepared before capture.",
+          "timelapse": false,
+          "rows": [
+            "B87",
+            "B88"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "The cloud sandbox is a local simulation. There’s no real account. The amounts are invented.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Aws.vue",
+            "backoffice/isb_login.go"
+          ],
+          "offsetSeconds": 1.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Normally the backoffice signs in with a one-time code. I’ll refresh the leases.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Aws.vue",
+            "backoffice/isb_login.go"
+          ],
+          "offsetSeconds": 10.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "My request is waiting. Does that budget cover our exercise, Daniel?",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/PendingLeases.vue",
+            "backoffice/aws_routes.go",
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 2.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "It does. I could deny it, or review it on your page. I’ll approve it here.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/PendingLeases.vue",
+            "backoffice/aws_routes.go",
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 10.2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Keep your card open, Lena. What happens when it checks again?",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/PendingLeases.vue",
+            "backoffice/aws_routes.go"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "It says Active now, and there’s the time my lease ends.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/PendingLeases.vue",
+            "backoffice/aws_routes.go"
+          ],
+          "offsetSeconds": 7.8
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Marc is well inside his budget. The seventy percent warning card reads zero.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Aws.vue"
+          ],
+          "offsetSeconds": 1.2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "This line counts a lease I can’t open. My role doesn’t cover that account.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Aws.vue"
+          ],
+          "offsetSeconds": 7.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "That lease belongs to Aina. Here’s the view from her seat.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/Aws.vue"
+          ],
+          "offsetSeconds": 0.9
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "She gets her total against the budget. The service has no scan for her account.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/Aws.vue"
+          ],
+          "offsetSeconds": 6.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "My role covers Marc’s account. I can request temporary credentials or a one-time console link.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/AwsAccount.vue"
+          ],
+          "offsetSeconds": 3.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Two figures, each with its date: the portal’s lease total and the scan’s cost detail.",
+          "during": 6,
+          "sources": [
+            "backoffice/web/src/AwsAccount.vue",
+            "backoffice/awsscan.go"
+          ],
+          "offsetSeconds": 1.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Follow the charge down to the service and region. That instance still bills.",
+          "during": 6,
+          "sources": [
+            "backoffice/web/src/AwsAccount.vue",
+            "backoffice/awsscan.go"
+          ],
+          "offsetSeconds": 10.4
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Here’s a write in Marc’s account, and my earlier request for credentials.",
+          "during": 7,
+          "sources": [
+            "backoffice/web/src/AwsAccount.vue"
+          ],
+          "offsetSeconds": 0.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Instructors leave a record too. Each entry names the person and role.",
+          "during": 7,
+          "sources": [
+            "backoffice/web/src/AwsAccount.vue"
+          ],
+          "offsetSeconds": 6.8
+        }
+      ]
+    },
+    {
+      "id": "s05-close",
+      "chapter": "Close",
+      "kind": "backoffice",
+      "direction": "O6 · 7:08 to 7:30.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**7:08** · Click the Docs link mapped by W1 straight to the local unbranded architecture page, then point to the student and instructor guides in its navigation. Remove the simulation label once the AWS view has gone. Voice at +1.4, +8.8, +16.3 s. Sources: `backoffice/web/src/App.vue`, `docs/`, `deploy/docs.Dockerfile`, `backoffice/session.go`, `web/src/seat.ts`, `deploy/CHANGELOG.md`, `web/vite.config.ts`, `docs/0.product/10.deployment.md`.",
+          "expect": "The local docs site opens. Both guides are visible.",
+          "timelapse": false,
+          "rows": [
+            "B04",
+            "B98",
+            "B90",
+            "B93",
+            "B101"
+          ]
+        },
+        {
+          "who": "EDIT",
+          "do": "End capture at 7:30.\n\n## Row id → scene → line or action\n\n12.9 seconds per primary live row on average. Times mark the action start. Add the voice offsets shown above for the spoken cues.\n\n| Row id | Scene | Time | Line or action |\n| --- | --- | --- | --- |\n| B01 | O1 | 0:00 | Voice · `s00-who-gets-in-and-what-stays.1` |\n| B04 | O6 | 7:08 | Action 1 and voice · `s05-close.0`, `s05-close.1`, `s05-close.2` |\n| B101 | O6 | 7:08 | Voice · `s05-close.0` |\n| B102 | O4 | 4:24 | Voice · `s03-the-recordings-from-the-stream-to-the-storage.5` |\n| B103 | O4 | 4:43 | Voice · `s03-the-recordings-from-the-stream-to-the-storage.7` |\n| B104 | O4 | 5:02 | Action 5 and voice · `s03-the-recordings-from-the-stream-to-the-storage.9` |\n| B14 | O1 | 0:17 | Action 2 and voice · `s00-who-gets-in-and-what-stays.3`, `s00-who-gets-in-and-what-stays.4` |\n| B16 | O1 | 0:26 | Action 3 and voice · `s00-who-gets-in-and-what-stays.5` |\n| B33 | O5 | 5:30 | Voice · `s04-the-cloud-sandbox.3` |\n| B35 | O2<br>O2 | 1:05<br>1:20 | Action 3 and voice · `s01-the-assistant-use-cost-keys.4`, `s01-the-assistant-use-cost-keys.5`<br>Action 4 and voice · `s01-the-assistant-use-cost-keys.6`, `s01-the-assistant-use-cost-keys.7` |\n| B43 | O1 | 0:17 | Voice · `s00-who-gets-in-and-what-stays.4` |\n| B53 | O2 | 1:05 | Action 3 and voice · `s01-the-assistant-use-cost-keys.4`, `s01-the-assistant-use-cost-keys.5` |\n| B54 | O2 | 0:35 | Action 1 and voice · `s01-the-assistant-use-cost-keys.0`, `s01-the-assistant-use-cost-keys.1` |\n| B55 | O2 | 0:35 | Action 1 and voice · `s01-the-assistant-use-cost-keys.0`, `s01-the-assistant-use-cost-keys.1` |\n| B56 | O2 | 0:50 | Action 2 and voice · `s01-the-assistant-use-cost-keys.2`, `s01-the-assistant-use-cost-keys.3` |\n| B57 | O2<br>O2 | 0:50<br>1:53 | Action 2 and voice · `s01-the-assistant-use-cost-keys.2`, `s01-the-assistant-use-cost-keys.3`<br>Action 6 and voice · `s01-the-assistant-use-cost-keys.10`, `s01-the-assistant-use-cost-keys.11` |\n| B58 | O2<br>O2 | 1:34<br>1:53 | Action 5 and voice · `s01-the-assistant-use-cost-keys.8`, `s01-the-assistant-use-cost-keys.9`<br>Action 6 and voice · `s01-the-assistant-use-cost-keys.10`, `s01-the-assistant-use-cost-keys.11` |\n| B59 | O2 | 1:20 | Voice · `s01-the-assistant-use-cost-keys.7` |\n| B60 | O3 | 2:05 | Action 1 and voice · `s02-the-private-network.0`, `s02-the-private-network.1` |\n| B61 | O3 | 2:05 | Action 1 and voice · `s02-the-private-network.0`, `s02-the-private-network.1` |\n| B62 | O3 | 2:20 | Action 2 and voice · `s02-the-private-network.2`, `s02-the-private-network.3` |\n| B63 | O3 | 2:36 | Action 3 and voice · `s02-the-private-network.4`, `s02-the-private-network.5` |\n| B64 | O3 | 2:51 | Action 4 and voice · `s02-the-private-network.6`, `s02-the-private-network.7` |\n| B66 | O3 | 3:07 | Action 5 and voice · `s02-the-private-network.8`, `s02-the-private-network.9` |\n| B67 | O3<br>O3 | 2:20<br>3:24 | Action 2 and voice · `s02-the-private-network.2`, `s02-the-private-network.3`<br>Action 6 and voice · `s02-the-private-network.10`, `s02-the-private-network.11`, `s02-the-private-network.12`, `s02-the-private-network.13` |\n| B68 | O3 | 2:20 | Voice · `s02-the-private-network.3` |\n| B69 | O4 | 3:50 | Action 1 and voice · `s03-the-recordings-from-the-stream-to-the-storage.0`, `s03-the-recordings-from-the-stream-to-the-storage.1` |\n| B70 | O4 | 3:50 | Action 1 and voice · `s03-the-recordings-from-the-stream-to-the-storage.0`, `s03-the-recordings-from-the-stream-to-the-storage.1` |\n| B71 | O4 | 4:05 | Action 2 and voice · `s03-the-recordings-from-the-stream-to-the-storage.2`, `s03-the-recordings-from-the-stream-to-the-storage.3` |\n| B73 | O4<br>O4 | 4:24<br>4:43 | Action 3 and voice · `s03-the-recordings-from-the-stream-to-the-storage.4`, `s03-the-recordings-from-the-stream-to-the-storage.5`<br>Action 4 and voice · `s03-the-recordings-from-the-stream-to-the-storage.6`, `s03-the-recordings-from-the-stream-to-the-storage.7` |\n| B74 | O4 | 4:43 | Action 4 and voice · `s03-the-recordings-from-the-stream-to-the-storage.6`, `s03-the-recordings-from-the-stream-to-the-storage.7` |\n| B77 | O4 | 5:02 | Action 5 and voice · `s03-the-recordings-from-the-stream-to-the-storage.8`, `s03-the-recordings-from-the-stream-to-the-storage.9` |\n| B78 | O5 | 5:13 | Action 1 and voice · `s04-the-cloud-sandbox.0`, `s04-the-cloud-sandbox.1` |\n| B79 | O5<br>O5 | 5:13<br>6:00 | Action 1 and voice · `s04-the-cloud-sandbox.0`, `s04-the-cloud-sandbox.1`<br>Action 4 and voice · `s04-the-cloud-sandbox.6` |\n| B80 | O5<br>O5 | 5:30<br>5:47 | Action 2 and voice · `s04-the-cloud-sandbox.2`, `s04-the-cloud-sandbox.3`<br>Action 3 and voice · `s04-the-cloud-sandbox.4`, `s04-the-cloud-sandbox.5` |\n| B81 | O5 | 6:00 | Action 4 and voice · `s04-the-cloud-sandbox.6`, `s04-the-cloud-sandbox.7` |\n| B82 | O5<br>O5 | 6:00<br>6:14 | Action 4 and voice · `s04-the-cloud-sandbox.6`, `s04-the-cloud-sandbox.7`<br>Action 5 and voice · `s04-the-cloud-sandbox.8`, `s04-the-cloud-sandbox.9` |\n| B83 | O5 | 6:27 | Action 6 and voice · `s04-the-cloud-sandbox.10` |\n| B84 | O5 | 6:27 | Voice · `s04-the-cloud-sandbox.10` |\n| B85 | O5 | 6:39 | Action 7 and voice · `s04-the-cloud-sandbox.11`, `s04-the-cloud-sandbox.12` |\n| B86 | O5 | 6:39 | Action 7 and voice · `s04-the-cloud-sandbox.11`, `s04-the-cloud-sandbox.12` |\n| B87 | O5 | 6:56 | Action 8 and voice · `s04-the-cloud-sandbox.13`, `s04-the-cloud-sandbox.14` |\n| B88 | O5 | 6:56 | Action 8 and voice · `s04-the-cloud-sandbox.13`, `s04-the-cloud-sandbox.14` |\n| B89 | O5 | 5:13 | Voice · `s04-the-cloud-sandbox.1` |\n| B90 | O6 | 7:08 | Voice · `s05-close.1` |\n| B92 | O1 | 0:00 | Voice · `s00-who-gets-in-and-what-stays.1` |\n| B93 | O6 | 7:08 | Voice · `s05-close.1` |\n| B95 | O1 | 0:00 | Voice · `s00-who-gets-in-and-what-stays.2` |\n| B96 | O3 | 2:51 | Voice · `s02-the-private-network.7` |\n| B98 | O6 | 7:08 | Action 1 and voice · `s05-close.0`, `s05-close.1`, `s05-close.2` |",
+          "record": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Our guides open here, with our school’s own name and look.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/App.vue",
+            "docs/",
+            "deploy/docs.Dockerfile",
+            "backoffice/session.go",
+            "web/src/seat.ts",
+            "deploy/CHANGELOG.md",
+            "web/vite.config.ts",
+            "docs/0.product/10.deployment.md"
+          ],
+          "offsetSeconds": 1.4
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Each page load checks for a new release. A student’s second window saves and stops the first.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/App.vue",
+            "docs/",
+            "deploy/docs.Dockerfile",
+            "backoffice/session.go",
+            "web/src/seat.ts",
+            "deploy/CHANGELOG.md",
+            "web/vite.config.ts",
+            "docs/0.product/10.deployment.md"
+          ],
+          "offsetSeconds": 8.8
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I choose which services to run. The records stay with our school.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/App.vue",
+            "docs/",
+            "deploy/docs.Dockerfile",
+            "backoffice/session.go",
+            "web/src/seat.ts",
+            "deploy/CHANGELOG.md",
+            "web/vite.config.ts",
+            "docs/0.product/10.deployment.md"
+          ],
+          "offsetSeconds": 16.3
+        }
+      ]
+    }
+  ]
+}

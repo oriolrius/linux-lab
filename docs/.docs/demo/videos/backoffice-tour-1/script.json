@@ -1,0 +1,944 @@
+{
+  "_comment": "SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 Oriol Rius",
+  "title": "Linux Lab",
+  "subtitle": "Teach a class",
+  "language": "en",
+  "page": "0.product/2.backoffice-tour-1.md",
+  "characters": {
+    "NARRATOR": {
+      "role": "Product guide"
+    },
+    "TEACHER": {
+      "name": "Daniel",
+      "role": "Workshop instructor"
+    },
+    "STUDENT": {
+      "name": "Lena",
+      "role": "Workshop student"
+    }
+  },
+  "plates": {
+    "demo": {
+      "heading": "Demo class: invented people",
+      "sentence": "Daniel, Lena and their classmates are invented. The lab and the backoffice run as released, on a local copy.",
+      "note": "The school sign-in page is not in this recording."
+    }
+  },
+  "scenes": [
+    {
+      "id": "s00-find-the-class",
+      "chapter": "Find the class",
+      "kind": "backoffice",
+      "direction": "T1 · 0:00 to 1:25. Before capture, start five student sessions. Give Lena an earlier stored clip, a pending lease and a folded cloud card. In her guest create ~/empty and ~/field-guide/index.html with the heading “Lena’s field guide”. Start guide with docker run -d --name guide -p 8080:80 -v \"$HOME/empty:/usr/share/nginx/html:ro\" nginx:alpine. On Aina’s server use the heading “Aina’s field guide”. These are independent practice disks. Use the neutral Linux Lab / Console Backoffice mastheads. Keep names and client addresses within the demo class. Rest the pointer on each result. Hold the evidence at readable size. Replace [elapsed] with the real wall time removed. For an unexpected idle wait over three seconds, label the cut with its operation and elapsed time. Times below are edit targets; set final offsets from the timed rehearsal. Voice offsets below are seconds from the action cue. Match each result line to its first readable frame. Adjust the edit to the approved voice in rehearsal. AINA denotes Aina’s screen; she has no spoken part. EDIT is the coverage appendix; stop capture before it. Use a finished clip from Linux shell. Keep Lena’s codewhale tab streaming from the start. Give Daniel a neutral download directory, /tmp/class-clips.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**0:00** · Start on the plate “Demo class: invented people”. Reveal Daniel’s signed-in Live overview. Hold the neutral masthead, release, Signed in as and Updated next to the six navigation links. Rest on the release for two seconds. Voice at +1.4, +8.9 s. Sources: `backoffice/web/src/App.vue`, `backoffice/web/src/Dashboard.vue`.",
+          "expect": "Daniel Reyes, the release and refresh time are legible with Live overview, Students, AWS, LLM, Tailnet and Kurento.",
+          "timelapse": false,
+          "rows": [
+            "B02",
+            "B03",
+            "B06"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:15** · Frame the five counter cards together before anyone leaves. Voice at +1.6, +9.1 s. Sources: `backoffice/web/src/Dashboard.vue`.",
+          "expect": "Students online reads 5. Live terminals, Live desktops, Open tabs and Registered accounts have values.",
+          "timelapse": false,
+          "rows": [
+            "B07",
+            "B08"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:30** · Follow Lena’s row across Online students, from her name and workshop through her terminal buttons to the last heartbeat, IP and browser. Voice at +2.2, +11.2 s. Sources: `backoffice/web/src/Dashboard.vue`, `backoffice/presence.go`.",
+          "expect": "Lena and Aina have separate rows in Containers. Visible tabs and time online remain readable.",
+          "timelapse": false,
+          "rows": [
+            "B09",
+            "B11"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:47** · Scroll to the workshop tiles. Rest on Containers, Linux shell and Networking and their online counts. Voice at +1.2, +7.8 s. Sources: `backoffice/web/src/Dashboard.vue`, `backoffice/main.go`.",
+          "expect": "The tiles group the five students by the workshop they selected.",
+          "timelapse": false,
+          "rows": [
+            "B12",
+            "B94"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:01** · Return to the counters. In Omar’s background window close his last lab tab. Keep Daniel’s table in view through its next five-second refresh, uncut. Scroll to Account activity and open the folded Recently offline block. Voice at +2.1, +10.7, +17.6 s. Sources: `backoffice/main.go`, `backoffice/presence.go`, `backoffice/web/src/Dashboard.vue`.",
+          "expect": "Students online changes from 5 to 4. Omar leaves the online table and appears under Recently offline.",
+          "timelapse": false,
+          "rows": [
+            "B91",
+            "B15"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "Each student in Linux Lab gets a Linux machine in a browser tab.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/App.vue",
+            "backoffice/web/src/Dashboard.vue",
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 1.4
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’m Daniel. From the backoffice I see who’s here for my Containers class.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/App.vue",
+            "backoffice/web/src/Dashboard.vue",
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 8.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Five students so far, and more live terminals than students.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 1.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The neighboring cards count their desktops and open tabs across the class.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 9.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Here’s Lena in Containers. Each button opens one of her terminals, or her desktop.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/presence.go"
+          ],
+          "offsetSeconds": 2.2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Each open tab sends a heartbeat every thirty seconds.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/presence.go"
+          ],
+          "offsetSeconds": 11.2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "We’ve got two people in Containers today. Where are the other three?",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/main.go"
+          ],
+          "offsetSeconds": 1.2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school sets the workshop names. Each tile counts the students who chose it.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/main.go"
+          ],
+          "offsetSeconds": 7.8
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Omar just closed his last tab. Watch the number of students online.",
+          "during": 4,
+          "sources": [
+            "backoffice/main.go",
+            "backoffice/presence.go",
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 2.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Four now. There’s Omar under Recently offline.",
+          "during": 4,
+          "sources": [
+            "backoffice/main.go",
+            "backoffice/presence.go",
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 10.7
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "A closed tab says goodbye at once. Without a goodbye, the lab waits ninety seconds.",
+          "during": 4,
+          "sources": [
+            "backoffice/main.go",
+            "backoffice/presence.go",
+            "backoffice/web/src/Dashboard.vue"
+          ],
+          "offsetSeconds": 17.6
+        }
+      ]
+    },
+    {
+      "id": "s01-find-lena",
+      "chapter": "Find Lena",
+      "kind": "backoffice",
+      "direction": "T2 · 1:25 to 2:15.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**1:25** · Click Students. Frame Omar’s offline row beside the online students and the columns for workshop, terminals, desktops, last active and recording account. Voice at +3.3 s. Sources: `backoffice/web/src/Students.vue`.",
+          "expect": "Omar is still in the student directory.",
+          "timelapse": false,
+          "rows": [
+            "B17"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:36** · Type cont in the search field. Select Online only. Hold the two results. Click Clear filters, then open Lena Hoffmann. Voice at +1.3, +8.7 s. Sources: `backoffice/web/src/Students.vue`.",
+          "expect": "Only Lena and Aina match Containers. Clear filters briefly restores the full list.",
+          "timelapse": false,
+          "rows": [
+            "B18"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**1:50** · Frame Lena’s profile facts, including the Coding agent fact. Hold on the earlier finished clip totals and the linked online tailnet machine. Voice at +1.3, +8.7 s. Sources: `backoffice/web/src/Student.vue`.",
+          "expect": "Status and Containers, session count and recorded time, clip count, size and duration, node name and address all have values.",
+          "timelapse": false,
+          "rows": [
+            "B19",
+            "B21",
+            "B22"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:04** · Expand Workshop selections to show the dates. Point to the Sessions, AWS sandbox and Coding agent tab labels. Stay on Sessions; show no sandbox content in this shot. Voice at +3 s. Sources: `backoffice/web/src/Student.vue`.",
+          "expect": "Lena’s latest choice is Containers. All three tabs are visible.",
+          "timelapse": false,
+          "rows": [
+            "B24",
+            "B25"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Omar still has a student record here. His earlier work stays available.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Students.vue"
+          ],
+          "offsetSeconds": 3.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll search for part of our workshop name and keep only people online.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Students.vue"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "That leaves Lena and Aina. Let’s see how Lena’s getting on.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Students.vue"
+          ],
+          "offsetSeconds": 8.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "This is Lena’s page. Here’s the video we have from her earlier session.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Her machine also has a name on the school’s private network.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 8.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "There’s the date she chose Containers. Her assistant and sandbox have tabs here too.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 3
+        }
+      ]
+    },
+    {
+      "id": "s02-help-at-the-failure",
+      "chapter": "Help at the failure",
+      "kind": "split",
+      "direction": "T3 · 2:15 to 4:00.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**2:15** · Cut in with Aina’s exercise player open. Choose Watch live by the tooltip naming the exercise tab for each student. Show Aina’s curl -s localhost:8080 result, close her player, then watch Lena run curl -i localhost:8080/. Start Lena’s line on 403. Voice at +2, +10 s. Sources: `backoffice/web/src/Player.vue`, `backoffice/streams.go`, `backoffice/web/src/Dashboard.vue`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "expect": "Aina’s heading reads “Aina’s field guide”. Lena gets HTTP 403 Forbidden. Both players offer Take control.",
+          "timelapse": false,
+          "rows": [
+            "B36",
+            "B37"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:31** · Close the terminal player. In Lena’s overview row read the desktop duration and viewer count. Click Watch live for the desktop. In Lena’s exercise terminal run ls ~/field-guide. Note the clip-relative playback time of index.html for T5. Lena’s “There it is” lands on the listing. Voice at +2.5, +7.6, +11.4 s. Sources: `backoffice/web/src/Dashboard.vue`, `backoffice/web/src/DesktopPlayer.vue`, `backoffice/desktop.go`, `web/src/screencast.ts`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "expect": "index.html appears in the exercise terminal and on the next live desktop frame.",
+          "timelapse": false,
+          "rows": [
+            "B10",
+            "B48"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**2:48** · Close the desktop player. Reopen Lena’s exercise terminal from her row. Frame both screens and click Take control in Daniel’s player. Voice at +1.5, +7.6 s. Sources: `backoffice/web/src/Player.vue`, `backoffice/control.go`, `web/src/control.ts`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "expect": "Daniel’s player gains a gold border. Lena sees a notice naming Daniel Reyes.",
+          "timelapse": false,
+          "rows": [
+            "B38",
+            "B41"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**3:01** · In the controlled terminal type the inspection command and press Enter. Use the guide container prepared before T1. Voice at +2.3, +11.1 s. Sources: `backoffice/web/src/Player.vue`, `backoffice/control.go`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "type": "docker inspect -f '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{end}}' guide",
+          "expect": "The source path ends in /empty. The destination is the nginx web root.",
+          "timelapse": false,
+          "rows": [
+            "B38"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**3:19** · In the player message box enter the command as one line. Click Send. Capture the full line on both screens and mark its position in the text replay. Voice at +1.8, +9.7, +17.9 s. Sources: `backoffice/web/src/Player.vue`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "type": "docker rm -f guide && docker run -d --name guide -p 8080:80 -v \"$HOME/field-guide:/usr/share/nginx/html:ro\" nginx:alpine",
+          "expect": "The old demo container stops. Docker returns the replacement container ID. The mount now points to the course folder.",
+          "timelapse": false,
+          "rows": [
+            "B42"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**3:43** · Daniel clicks Release control. Hold Lena’s second named notice. At her own prompt Lena enters the command. Voice at +2.3, +10.8 s. Sources: `backoffice/web/src/Player.vue`, `web/src/control.ts`, `docs/.docs/demo/videos/linux-lab-demo/script.json`.",
+          "type": "curl -s localhost:8080/",
+          "expect": "The gold border disappears. Lena’s terminal prints her own heading, “Lena’s field guide”.",
+          "timelapse": false,
+          "rows": [
+            "B40",
+            "B41"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Aina, first. Her web server sends back the heading she wrote.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/streams.go",
+            "backoffice/web/src/Dashboard.vue",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Mine says 403 Forbidden. Daniel, does that mean my server stopped?",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/streams.go",
+            "backoffice/web/src/Dashboard.vue",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 10
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll look for the file in my course folder. There it is.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/web/src/DesktopPlayer.vue",
+            "backoffice/desktop.go",
+            "web/src/screencast.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 2.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I see that listing on your lab desktop too.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/web/src/DesktopPlayer.vue",
+            "backoffice/desktop.go",
+            "web/src/screencast.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 7.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "One picture each second, just of the lab. Her other browser tabs stay private.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Dashboard.vue",
+            "backoffice/web/src/DesktopPlayer.vue",
+            "backoffice/desktop.go",
+            "web/src/screencast.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 11.4
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Lena, I’m taking your exercise terminal for a moment.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/control.go",
+            "web/src/control.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I see your name on the notice. Go ahead, I’m watching.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/control.go",
+            "web/src/control.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 7.6
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Your server answered. Let’s ask Docker which folder the server actually reads.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/control.go",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "There’s the problem. It reads the empty folder. My page is somewhere else.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "backoffice/control.go",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 11.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll send the whole command together so you can follow what changes.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "That starts the container again with my course folder where the server looks.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 9.7
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The fix happens in the student’s own terminal, in front of her.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 17.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Your turn, Lena. Try asking the server for your page again.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "web/src/control.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I see you’ve let go. And there’s my heading this time!",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/Player.vue",
+            "web/src/control.ts",
+            "docs/.docs/demo/videos/linux-lab-demo/script.json"
+          ],
+          "offsetSeconds": 10.8
+        }
+      ]
+    },
+    {
+      "id": "s03-teach-through-the-assistant",
+      "chapter": "Teach through the assistant",
+      "kind": "split",
+      "direction": "T4 · 4:00 to 5:10.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**4:00** · Open Students → Lena → Coding agent. Frame the alias and creation date, requests, tokens, last seven days, cost, last day and model. Record the baseline totals privately. Voice at +1.4, +9 s. Sources: `backoffice/web/src/LlmStudent.vue`.",
+          "expect": "A populated row belongs to Lena. Keep other requests from her key idle during this comparison.",
+          "timelapse": false,
+          "rows": [
+            "B34"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:14** · Click Talk to Codewhale in the profile fact. In the live codewhale player send the question below through its message box. Keep Lena’s assistant and visible tool terminal in the split view. Voice at +2.8, +12.3 s. Sources: `backoffice/web/src/Student.vue`, `backoffice/web/src/Player.vue`.",
+          "type": "How can Lena tell which folder her guide container serves?",
+          "expect": "The addressed tab is codewhale. Daniel’s actual question appears in Lena’s assistant.",
+          "timelapse": false,
+          "rows": [
+            "B20",
+            "B44"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:32** · Hold for the real model response. Show its explanation, its single command entering a visible shell, the output and its interpretation. Keep its actual words. Release control. Label any cut “Waiting for the assistant · [elapsed]”. If the natural question repeatedly fails to produce a visible check, report the rehearsal result and revise the scene. Keep the question natural. Voice at +1.6, +9.6, +15.7 s. Sources: `backoffice/web/src/Student.vue`, `backoffice/web/src/Player.vue`.",
+          "expect": "The recorded tool action and output are legible. Retake if the model skips the terminal or chains commands.",
+          "timelapse": true,
+          "rows": [
+            "B44"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**4:54** · Return to Lena’s Coding agent tab. Cut the usage refresh wait with “Usage refresh · [elapsed]”. Match the baseline framing. Voice at +1.8, +9.5 s. Sources: `backoffice/web/src/LlmStudent.vue`.",
+          "expect": "Requests and tokens both exceed the recorded baseline. Read actual values from the page.",
+          "timelapse": true,
+          "rows": [
+            "B34"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Lena has an assistant in her lab. Here’s what she’s used so far.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 1.4
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Keep that request count in mind for the next check.",
+          "during": 0,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Lena, I’ll ask your assistant how to check that folder next time.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue"
+          ],
+          "offsetSeconds": 2.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Your question just appeared in my assistant tab.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue"
+          ],
+          "offsetSeconds": 12.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "It explains what it’s looking for. Now watch the command in my terminal.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue",
+            "web/src/kwterm.ts",
+            "web/src/codewhale.ts"
+          ],
+          "offsetSeconds": 1.6
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "What did you find out from the answer?",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue",
+            "web/src/kwterm.ts",
+            "web/src/codewhale.ts"
+          ],
+          "offsetSeconds": 9.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Now I know which folder the server reads, and how to check it myself.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue",
+            "web/src/kwterm.ts",
+            "web/src/codewhale.ts"
+          ],
+          "offsetSeconds": 15.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Let’s look at her usage now that the assistant has answered.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Both totals went up. One question can take several requests to the model.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/LlmStudent.vue"
+          ],
+          "offsetSeconds": 9.5
+        }
+      ]
+    },
+    {
+      "id": "s04-find-the-evidence",
+      "chapter": "Find the evidence",
+      "kind": "backoffice",
+      "direction": "T5 · 5:10 to 6:51.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**5:10** · Lena opens her account menu, clicks Log out and confirms. Daniel reopens her Sessions tab. If needed cut with “Recording ready · [elapsed]”. Voice at +1.5, +8.5 s. Sources: `backoffice/streams.go`, `backoffice/asciinema.go`.",
+          "expect": "Her live stream ends and the saved terminal session gains Play recording.",
+          "timelapse": true,
+          "rows": [
+            "B46",
+            "B47"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:24** · Read the Containers group count and recorded time. Fold and reopen the group. Select With recording. Voice at +1.5, +8.3 s. Sources: `backoffice/web/src/Student.vue`.",
+          "expect": "The rows disappear and return. The filter highlights With recording.",
+          "timelapse": false,
+          "rows": [
+            "B27",
+            "B28",
+            "B26"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:37** · Find Lena’s exercise terminal by name, browser, start and duration. Click Play recording. Seek first to the T3 curl error, then to the sent mount command and Lena’s successful curl. Pause. Voice at +2.6, +11.7 s. Sources: `backoffice/web/src/Student.vue`, `backoffice/web/src/Player.vue`.",
+          "expect": "The replay shows 403, then the corrected folder and Lena’s heading.",
+          "timelapse": false,
+          "rows": [
+            "B30",
+            "B45"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:56** · Close replay. Select Desktops in place of With recording. Hover the finished clip button. Cut any pending upload with “Clip upload · [elapsed]”. Voice at +1.3, +8.1 s. Sources: `backoffice/web/src/Student.vue`, `backoffice/clips.go`.",
+          "expect": "The row shows its start and duration. The tooltip reads “In object storage”.",
+          "timelapse": true,
+          "rows": [
+            "B26",
+            "B32",
+            "B51"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:10** · Click the clip and seek just before the clip-relative time logged in T3. Play through ls ~/field-guide, then pause on index.html. Voice at +1.4, +6.7 s. Sources: `backoffice/web/src/DesktopPlayer.vue`.",
+          "expect": "The listing appears in the in-page clip.",
+          "timelapse": false,
+          "rows": [
+            "B49"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:22** · Click Download and open the saved video from the browser download list. Use file:///tmp/class-clips/ with a neutral filename. Seek just before the same change and play across it. Voice at +1, +7 s. Sources: `backoffice/web/src/DesktopPlayer.vue`.",
+          "expect": "The file:// tab plays the saved clip and shows the listing appear.",
+          "timelapse": false,
+          "rows": [
+            "B50",
+            "B51"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**6:34** · Return to the backoffice clip. Copy its full address including the video parameter. Open a new signed-in tab, paste, navigate and play. Voice at +2.3, +10.8 s. Sources: `backoffice/web/src/route.ts`.",
+          "expect": "The clip number and changed picture match in both tabs.",
+          "timelapse": false,
+          "rows": [
+            "B05"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "Class is over. I’ll sign out and let the recording finish.",
+          "during": 0,
+          "sources": [
+            "backoffice/streams.go",
+            "backoffice/asciinema.go"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Each student has a recording account linked to their school email.",
+          "during": 0,
+          "sources": [
+            "backoffice/streams.go",
+            "backoffice/asciinema.go"
+          ],
+          "offsetSeconds": 8.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "There’s her earlier Linux shell workshop. I want today’s Containers session.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll keep just the sessions that have a recording.",
+          "during": 1,
+          "sources": [
+            "backoffice/web/src/Student.vue"
+          ],
+          "offsetSeconds": 8.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Watch what happened when Lena asked the server for her page.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue"
+          ],
+          "offsetSeconds": 2.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Daniel skips from the refusal to the new mount and Lena’s successful check.",
+          "during": 2,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/web/src/Player.vue"
+          ],
+          "offsetSeconds": 11.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "The text replay has our commands. I want the picture Lena saw.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/clips.go"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "This desktop clip has finished uploading. The button tells me where it’s stored.",
+          "during": 3,
+          "sources": [
+            "backoffice/web/src/Student.vue",
+            "backoffice/clips.go"
+          ],
+          "offsetSeconds": 8.1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Remember when Lena looked for her file?",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/DesktopPlayer.vue"
+          ],
+          "offsetSeconds": 1.4
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "There’s my listing again. You caught it on the desktop recording.",
+          "during": 4,
+          "sources": [
+            "backoffice/web/src/DesktopPlayer.vue"
+          ],
+          "offsetSeconds": 6.7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll open the downloaded video and play it on my computer.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/DesktopPlayer.vue"
+          ],
+          "offsetSeconds": 1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "There’s my file again, right where we paused the first clip.",
+          "during": 5,
+          "sources": [
+            "backoffice/web/src/DesktopPlayer.vue"
+          ],
+          "offsetSeconds": 7
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll keep the address of this clip for our next class.",
+          "during": 6,
+          "sources": [
+            "backoffice/web/src/route.ts"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "A signed-in instructor who opens that link gets the same recording.",
+          "during": 6,
+          "sources": [
+            "backoffice/web/src/route.ts"
+          ],
+          "offsetSeconds": 10.8
+        }
+      ]
+    },
+    {
+      "id": "s05-close",
+      "chapter": "Close",
+      "kind": "backoffice",
+      "direction": "T6 · 6:51 to 7:12.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "**6:51** · Close the player. Hold Lena’s Sessions page at rest through the end. Voice at +1, +9.4, +15.7 s. Sources: `web/src/welcome.ts`, `docs/0.teaching/1.first-lab.md`.",
+          "expect": "Containers and its recordings stay in frame.",
+          "timelapse": false,
+          "rows": [
+            "B52"
+          ]
+        },
+        {
+          "who": "EDIT",
+          "do": "End capture at 7:12.\n\n## Row id → scene → line or action\n\n11.1 seconds per primary live row on average. Times mark the action start. Add the voice offsets shown above for the spoken cues.\n\n| Row id | Scene | Time | Line or action |\n| --- | --- | --- | --- |\n| B02 | T1 | 0:00 | Action 1 and voice · `s00-find-the-class.0`, `s00-find-the-class.1` |\n| B03 | T1 | 0:00 | Action 1 and voice · `s00-find-the-class.0`, `s00-find-the-class.1` |\n| B05 | T5 | 6:34 | Action 7 and voice · `s04-find-the-evidence.12`, `s04-find-the-evidence.13` |\n| B06 | T1 | 0:00 | Action 1 and voice · `s00-find-the-class.0`, `s00-find-the-class.1` |\n| B07 | T1 | 0:15 | Action 2 and voice · `s00-find-the-class.2`, `s00-find-the-class.3` |\n| B08 | T1 | 0:15 | Action 2 and voice · `s00-find-the-class.2`, `s00-find-the-class.3` |\n| B09 | T1 | 0:30 | Action 3 and voice · `s00-find-the-class.4`, `s00-find-the-class.5` |\n| B10 | T3 | 2:31 | Action 2 and voice · `s02-help-at-the-failure.2`, `s02-help-at-the-failure.3`, `s02-help-at-the-failure.4` |\n| B11 | T1 | 0:30 | Action 3 and voice · `s00-find-the-class.4`, `s00-find-the-class.5` |\n| B12 | T1 | 0:47 | Action 4 and voice · `s00-find-the-class.6`, `s00-find-the-class.7` |\n| B15 | T1 | 1:01 | Action 5 and voice · `s00-find-the-class.8`, `s00-find-the-class.9`, `s00-find-the-class.10` |\n| B17 | T2 | 1:25 | Action 1 and voice · `s01-find-lena.0` |\n| B18 | T2 | 1:36 | Action 2 and voice · `s01-find-lena.1`, `s01-find-lena.2` |\n| B19 | T2 | 1:50 | Action 3 and voice · `s01-find-lena.3`, `s01-find-lena.4` |\n| B20 | T4 | 4:14 | Action 2 and voice · `s03-teach-through-the-assistant.2`, `s03-teach-through-the-assistant.3` |\n| B21 | T2 | 1:50 | Action 3 and voice · `s01-find-lena.3`, `s01-find-lena.4` |\n| B22 | T2 | 1:50 | Action 3 and voice · `s01-find-lena.3`, `s01-find-lena.4` |\n| B24 | T2 | 2:04 | Action 4 and voice · `s01-find-lena.5` |\n| B25 | T2 | 2:04 | Action 4 and voice · `s01-find-lena.5` |\n| B26 | T5<br>T5 | 5:24<br>5:56 | Action 2 and voice · `s04-find-the-evidence.2`, `s04-find-the-evidence.3`<br>Action 4 and voice · `s04-find-the-evidence.6`, `s04-find-the-evidence.7` |\n| B27 | T5 | 5:24 | Action 2 and voice · `s04-find-the-evidence.2`, `s04-find-the-evidence.3` |\n| B28 | T5 | 5:24 | Action 2 and voice · `s04-find-the-evidence.2`, `s04-find-the-evidence.3` |\n| B30 | T5 | 5:37 | Action 3 and voice · `s04-find-the-evidence.4`, `s04-find-the-evidence.5` |\n| B32 | T5 | 5:56 | Action 4 and voice · `s04-find-the-evidence.6`, `s04-find-the-evidence.7` |\n| B34 | T4<br>T4 | 4:00<br>4:54 | Action 1 and voice · `s03-teach-through-the-assistant.0`, `s03-teach-through-the-assistant.1`<br>Action 4 and voice · `s03-teach-through-the-assistant.7`, `s03-teach-through-the-assistant.8` |\n| B36 | T3 | 2:15 | Action 1 and voice · `s02-help-at-the-failure.0`, `s02-help-at-the-failure.1` |\n| B37 | T3 | 2:15 | Action 1 and voice · `s02-help-at-the-failure.0`, `s02-help-at-the-failure.1` |\n| B38 | T3<br>T3 | 2:48<br>3:01 | Action 3 and voice · `s02-help-at-the-failure.5`, `s02-help-at-the-failure.6`<br>Action 4 and voice · `s02-help-at-the-failure.7`, `s02-help-at-the-failure.8` |\n| B40 | T3 | 3:43 | Action 6 and voice · `s02-help-at-the-failure.12`, `s02-help-at-the-failure.13` |\n| B41 | T3<br>T3 | 2:48<br>3:43 | Action 3 and voice · `s02-help-at-the-failure.5`, `s02-help-at-the-failure.6`<br>Action 6 and voice · `s02-help-at-the-failure.12`, `s02-help-at-the-failure.13` |\n| B42 | T3 | 3:19 | Action 5 and voice · `s02-help-at-the-failure.9`, `s02-help-at-the-failure.10`, `s02-help-at-the-failure.11` |\n| B44 | T4<br>T4 | 4:14<br>4:32 | Action 2 and voice · `s03-teach-through-the-assistant.2`, `s03-teach-through-the-assistant.3`<br>Action 3 and voice · `s03-teach-through-the-assistant.4`, `s03-teach-through-the-assistant.5`, `s03-teach-through-the-assistant.6` |\n| B45 | T5 | 5:37 | Action 3 and voice · `s04-find-the-evidence.4`, `s04-find-the-evidence.5` |\n| B46 | T5 | 5:10 | Action 1 and voice · `s04-find-the-evidence.0`, `s04-find-the-evidence.1` |\n| B47 | T5 | 5:10 | Voice · `s04-find-the-evidence.1` |\n| B48 | T3 | 2:31 | Action 2 and voice · `s02-help-at-the-failure.2`, `s02-help-at-the-failure.3`, `s02-help-at-the-failure.4` |\n| B49 | T5 | 6:10 | Action 5 and voice · `s04-find-the-evidence.8`, `s04-find-the-evidence.9` |\n| B50 | T5 | 6:22 | Action 6 and voice · `s04-find-the-evidence.10`, `s04-find-the-evidence.11` |\n| B51 | T5<br>T5 | 5:56<br>6:22 | Action 4 and voice · `s04-find-the-evidence.6`, `s04-find-the-evidence.7`<br>Action 6 and voice · `s04-find-the-evidence.10`, `s04-find-the-evidence.11` |\n| B52 | T6 | 6:51 | Voice · `s05-close.0` |\n| B91 | T1 | 1:01 | Action 5 and voice · `s00-find-the-class.8`, `s00-find-the-class.9`, `s00-find-the-class.10` |\n| B94 | T1 | 0:47 | Voice · `s00-find-the-class.7` |",
+          "record": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I saw the recording notice before I started. It’s on my top bar and in my account menu.",
+          "during": 0,
+          "sources": [
+            "web/src/welcome.ts",
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "And I have the record: the class, Lena’s problem, and how we fixed it.",
+          "during": 0,
+          "sources": [
+            "web/src/welcome.ts",
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 9.4
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Part two follows Daniel as he runs the service for the school.",
+          "during": 0,
+          "sources": [
+            "web/src/welcome.ts",
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 15.7
+        }
+      ]
+    }
+  ]
+}

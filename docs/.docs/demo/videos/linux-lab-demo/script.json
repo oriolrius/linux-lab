@@ -1,0 +1,592 @@
+{
+  "title": "Linux Lab",
+  "subtitle": "Lena serves her first page",
+  "language": "en",
+  "page": "0.product/1.demo.md",
+  "characters": {
+    "NARRATOR": {
+      "role": "Product guide"
+    },
+    "TEACHER": {
+      "name": "Daniel",
+      "role": "Workshop instructor"
+    },
+    "STUDENT": {
+      "name": "Lena",
+      "role": "Workshop student"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s00-title",
+      "chapter": "Linux Lab",
+      "kind": "slide",
+      "direction": "The title card, without a voice.",
+      "hold": 3,
+      "slide": {
+        "style": "title",
+        "heading": "Linux Lab",
+        "sentence": "A real Linux machine for every student, in a browser tab"
+      },
+      "lines": []
+    },
+    {
+      "id": "s01-the-first-hour",
+      "chapter": "The first hour",
+      "kind": "slide",
+      "direction": "Show what the first hour of a usual lab goes to.",
+      "slide": {
+        "heading": "The first hour of a lab",
+        "bullets": [
+          "Install a virtual machine on each laptop",
+          "Repair the laptops that cannot run it",
+          "Start the exercise late"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "A workshop on containers can start with an hour spent setting up laptops.",
+          "during": 0
+        }
+      ]
+    },
+    {
+      "id": "s02-the-task",
+      "chapter": "One address, one task",
+      "kind": "slide",
+      "direction": "Hold the workshop task under the heading.",
+      "slide": {
+        "style": "task",
+        "heading": "Today's task",
+        "sentence": "Serve your own Hello world page with nginx in a Docker container, on port 8080 of your machine.",
+        "footnote": "Each student needs a current browser. Nothing more."
+      },
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "Daniel gives his class one address and the task on this slide.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Each student needs only a current browser. There is no installer, virtual machine to set up, or cloud machine to rent.",
+          "during": 0
+        }
+      ]
+    },
+    {
+      "id": "s03-join-the-workshop",
+      "chapter": "Join the workshop",
+      "kind": "console",
+      "direction": "Show the sign-in plate while Lena says the first line, then the welcome form. Hold on the recording notice. After Start, hold on the boot screen while the narrator speaks, then follow her to a new terminal tab.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Open the lab address and sign in with the school account. A plate stands in for the school's own sign-in page while Lena speaks.",
+          "expect": "The welcome form shows Lena's name, the workshop choices and the recording notice.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Choose the Containers workshop and press Start.",
+          "expect": "The boot screen lists the steps of the machine, and the Debian prompt is ready.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Open a new terminal tab.",
+          "expect": "A clean Debian prompt in a second tab of the Terminal window.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I open the address Daniel gave us and sign in with my school account.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "That's my name. I can see what the lab records before I start.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "In a few seconds, Lena has a terminal on her own Debian desktop.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "A real Linux kernel runs here, inside the browser tab on her device.",
+          "during": 1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I'll open a new terminal tab for today's exercise.",
+          "during": 2
+        }
+      ]
+    },
+    {
+      "id": "s04-write-the-page",
+      "chapter": "Write the page",
+      "kind": "console",
+      "direction": "Keep the terminal and its folder prompt in view as Lena writes the page.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Create and enter the project folder.",
+          "type": "mkdir hello && cd hello",
+          "expect": "The prompt shows the hello folder.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Write the page.",
+          "type": "echo '<h1>Hello, world!</h1>' > index.html",
+          "expect": "The prompt returns after Lena writes the heading to index.html.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Read the file back.",
+          "type": "cat index.html",
+          "expect": "The terminal prints the heading.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I'll keep my page in a folder of its own.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "One heading is enough. If I get those words back, I know the server found my file.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "In the first minute, Lena has already used the terminal to write her page.",
+          "during": 2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Debian gives her apt to install packages and sudo to run commands as the administrator.",
+          "during": 2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "These are the tools she can use later on a Linux server.",
+          "during": 2
+        }
+      ]
+    },
+    {
+      "id": "s05-start-the-container",
+      "chapter": "Start the container",
+      "kind": "console",
+      "direction": "Show Docker starting and fetching the image, then hold on the container ID. Shorten the wait only if it is longer than the voices, and label it.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Start the container.",
+          "type": "docker run -d --name hello -v \"$PWD\":/usr/share/nginx/html:ro nginx:alpine",
+          "expect": "Docker starts on first use and begins to download the image.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Wait for the image download; shorten the wait in the recording only when it is longer than the voices.",
+          "expect": "The download finishes and Docker prints the container ID.",
+          "timelapse": true
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I'll run nginx in a container and give it my folder to read.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Docker is already in the system image that the school gives each student.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "The first command starts Docker too. I'll wait for the image to finish downloading.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school's server sends the lab page and system image. Lena's own device does the computing.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "That keeps the school server small. Its cost does not grow with the hours students spend on the lab.",
+          "during": 1
+        }
+      ]
+    },
+    {
+      "id": "s06-test-the-connection",
+      "chapter": "Test the connection",
+      "kind": "console",
+      "direction": "Keep the failed connection above the container list so both fit on screen.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Request the page from the terminal.",
+          "type": "curl localhost:8080",
+          "expect": "The connection to localhost on port 8080 fails.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "List the running containers.",
+          "type": "docker ps",
+          "expect": "The hello row shows Up and the PORTS column shows only 80/tcp.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I'll try the port Daniel gave us before I open the page in a browser.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "No connection. Let me check whether the container is still running.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "It's up. I have a running container, but nothing answers on my machine.",
+          "during": 1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Daniel, could you look at this with me?",
+          "during": 1
+        }
+      ]
+    },
+    {
+      "id": "s07-find-lenas-terminal",
+      "chapter": "Find Lena’s terminal",
+      "kind": "backoffice",
+      "direction": "Show the live overview, then open Lena’s terminal. Frame the failed request and the PORTS column together.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "Open the live overview.",
+          "expect": "The online students appear with controls to watch each terminal.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Open Lena's live terminal.",
+          "expect": "Her failed request and the running container are visible; hold on the PORTS column.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "Here's my class. I can open any student's terminal from this list.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Daniel sees what Lena sees, down to each character she types.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "He can help from his desk without asking Lena to share her screen.",
+          "during": 1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I see your request and the container just below it. Let's look at that ports column together.",
+          "during": 1
+        }
+      ]
+    },
+    {
+      "id": "s08-check-the-ports",
+      "chapter": "Check the ports",
+      "kind": "split",
+      "direction": "Start on Daniel’s screen for Take control, cut to Lena’s screen for the notice, then keep Lena’s terminal above Daniel’s view while his keys appear on both. End on Lena’s screen for the second notice.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "Click Take control.",
+          "expect": "Lena sees the notice on her desktop.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Introduce the check in Lena's terminal.",
+          "type": "# Daniel here. Look at the ports of your container:",
+          "expect": "His comment appears on both screens as he types.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Check the published ports.",
+          "type": "docker port hello",
+          "expect": "The prompt returns with no output.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Type the port hint.",
+          "type": "# Nothing is published. Add -p 8080:80 to your docker run.",
+          "expect": "Lena sees the hint appear in her terminal.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Release control.",
+          "expect": "A second notice tells Lena that Daniel has let go.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "TEACHER",
+          "text": "I’ll type one check. Watch the line just below your command.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Okay. I can see the notice on my side.",
+          "during": 0
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "That row gives us the port inside the container.",
+          "during": 1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "What does Docker list for the port on your machine?",
+          "during": 2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Nothing. I gave the container my folder, but I never published a port.",
+          "during": 2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Right. Put your machine's port first and the container's port second.",
+          "during": 3
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Over to you, Lena.",
+          "during": 4
+        }
+      ]
+    },
+    {
+      "id": "s09-publish-the-port",
+      "chapter": "Publish the port",
+      "kind": "console",
+      "direction": "Follow Lena as she replaces the container and repeats her test. Hold on the returned HTML.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Remove the first container.",
+          "type": "docker rm -f hello",
+          "expect": "Docker prints hello.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Start the replacement with the port mapping.",
+          "type": "docker run -d --name hello -p 8080:80 -v \"$PWD\":/usr/share/nginx/html:ro nginx:alpine",
+          "expect": "Docker prints the new container ID.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Repeat the original request.",
+          "type": "curl localhost:8080",
+          "expect": "The terminal prints <h1>Hello, world!</h1>.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I'll remove this container. My page is still in the folder I made.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Same folder, same image. This time my machine sends requests on port 8080 to port 80 inside the container.",
+          "during": 1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I'll try the same request again so the port mapping is the only change.",
+          "during": 2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "There's the heading I wrote, with the tags on either side.",
+          "during": 2
+        }
+      ]
+    },
+    {
+      "id": "s10-open-the-page",
+      "chapter": "Open the page",
+      "kind": "console",
+      "direction": "Follow Lena to the Ports list in the top bar and to the Browser window of the lab desktop. Hold on the heading of her page.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "Open the Ports list in the top bar of the lab.",
+          "expect": "The list shows port 8080 of her machine.",
+          "timelapse": false
+        },
+        {
+          "who": "STUDENT",
+          "do": "Press Open for port 8080.",
+          "expect": "The Browser window of the lab desktop shows the heading “Hello, world!”",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "Now I'd like to see what someone reading the page would see.",
+          "during": 0
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Hello, world! That's my page, running right here on my machine.",
+          "during": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Lena can leave her files here. Her browser keeps the disk on this device for her next session.",
+          "during": 1
+        }
+      ]
+    },
+    {
+      "id": "s11-replay-the-session",
+      "chapter": "Replay the session",
+      "kind": "backoffice",
+      "direction": "After class: Lena has closed her terminal. Open her page in the backoffice, play the recording of her terminal and move along it to the port check.",
+      "screen": [
+        {
+          "who": "TEACHER",
+          "do": "Open Lena's student page after class.",
+          "expect": "Her terminal sessions appear under the Containers workshop, with a recording.",
+          "timelapse": false
+        },
+        {
+          "who": "TEACHER",
+          "do": "Play the recording of her terminal and move along it.",
+          "expect": "The player repeats the failed request, the port check and Lena's successful request.",
+          "timelapse": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "After class, Daniel can go back to the work each student did in this workshop.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The lab records each terminal session as text and keeps the timing.",
+          "during": 1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I can see where Lena checked the container and what she changed after my hint.",
+          "during": 1
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "That gives us a place to start when we discuss ports next time.",
+          "during": 1
+        }
+      ]
+    },
+    {
+      "id": "s12-what-the-class-gets",
+      "chapter": "What the class gets",
+      "kind": "slide",
+      "direction": "Show the three points together.",
+      "slide": {
+        "heading": "What the class gets",
+        "bullets": [
+          "Practice from the first minute",
+          "Help in the student's terminal",
+          "Work to review later"
+        ],
+        "footnote": "Made for learning tasks, not for heavy computing."
+      },
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "Everyone starts with the same tools, and each student has a machine of their own.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The instructor sees where a student gets stuck and helps with that step.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "One limit to know: heavy computing runs more slowly here than on a native machine.",
+          "during": 0
+        }
+      ]
+    },
+    {
+      "id": "s13-try-one-workshop",
+      "chapter": "Try one workshop",
+      "kind": "slide",
+      "direction": "Hold the two guide titles for the closing lines.",
+      "slide": {
+        "heading": "Try one workshop",
+        "bullets": [
+          "Your first lab",
+          "Plan a pilot"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "Start with “Your first lab” on the documentation site and follow it as a student.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Then read “Plan a pilot” and choose one workshop you already teach.",
+          "during": 0
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Try it with one class and measure how long it takes everyone to type their first command.",
+          "during": 0
+        }
+      ]
+    }
+  ]
+}

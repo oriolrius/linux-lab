@@ -1,0 +1,39 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (C) 2026 Oriol Rius */
+/* The look of the promo frames: the oriolrius.me palette and fonts, as in
+   ../../slides/slides.css. 1920x1080 at scale 1. */
+@font-face { font-family: "Ubuntu"; src: url("/fonts/oriolrius/890f3f233284fb97.woff2") format("woff2"); font-weight: 400; font-style: normal; }
+@font-face { font-family: "Ubuntu"; src: url("/fonts/oriolrius/e930ce9108bce70f.woff2") format("woff2"); font-weight: 500; font-style: normal; }
+@font-face { font-family: "Ubuntu"; src: url("/fonts/oriolrius/2a25badf90e3267d.woff2") format("woff2"); font-weight: 700; font-style: normal; }
+
+:root {
+  --navy: #151652;
+  --orange: #FF6600;
+  --white: #FFFFFF;
+  --pale: #DCE7F5;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; overflow: hidden; background: var(--navy); }
+#frame { position: relative; width: 1920px; height: 1080px; background: var(--navy); font-family: "Ubuntu", sans-serif; }
+#bg, #fg { position: absolute; left: 0; top: 0; }
+#card {
+  position: absolute;
+  border-radius: 20px;
+  overflow: hidden;
+  outline: 2px solid var(--white);
+  background: var(--navy);
+  box-shadow: 6px 6px 0 0 var(--pale), 0 0 24px rgba(21, 22, 82, 0.35);
+}
+#card[hidden] { display: none; }
+#card .rail {
+  height: 32px;
+  background: #22246e;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-left: 18px;
+}
+#card .rail i { width: 12px; height: 12px; border-radius: 50%; background: var(--pale); opacity: 0.55; }
+#card .rail i:first-child { background: var(--orange); opacity: 1; }
+#footage { display: block; }
+svg text { font-family: "Ubuntu", sans-serif; }

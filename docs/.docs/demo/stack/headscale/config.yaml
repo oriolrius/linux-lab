@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The demo's headscale (stack item W5): the settings of a deployment with local
+# names. Each student's console joins as a node tagged tag:student with a one-use key from
+# the backoffice; policy.hujson keeps the students apart. Browsers speak only WebSocket: the
+# control protocol (/ts2021) and DERP (/derp) go through proxy.mjs's TLS port 4764
+# (https://ts.campus.example:4764, mapped by the recording browsers). The containers' own
+# clients (the exit node, Daniel's client) use the same URL (the proxy's network alias) and
+# the DERP relay at the proxy's address (derp.server.ipv4), with the demo CA.
+server_url: https://ts.campus.example:4764
+listen_addr: 0.0.0.0:8080
+metrics_listen_addr: 127.0.0.1:9090
+grpc_listen_addr: 127.0.0.1:50443
+grpc_allow_insecure: false
+noise:
+  private_key_path: /var/lib/headscale/noise_private.key
+prefixes:
+  v4: 100.64.0.0/10
+  v6: fd7a:115c:a1e0::/48
+  allocation: sequential
+derp:
+  server:
+    enabled: true
+    region_id: 999
+    region_code: lab
+    region_name: Linux Lab demo
+    verify_clients: true
+    stun_listen_addr: 0.0.0.0:3478
+    private_key_path: /var/lib/headscale/derp_server_private.key
+    automatically_add_embedded_derp_region: true
+    ipv4: 10.47.0.10
+  urls: []
+  paths: []
+  auto_update_enabled: false
+disable_check_updates: true
+database:
+  type: sqlite
+  sqlite:
+    path: /var/lib/headscale/db.sqlite
+    write_ahead_log: true
+log:
+  level: info
+  format: text
+policy:
+  mode: file
+  path: /etc/headscale/policy.hujson
+dns:
+  magic_dns: true
+  base_domain: tn.campus.example
+  # The students' DNS through the exit node: the page asks the netmap's Resolvers, which
+  # headscale fills only with override_local_dns (else they are fallbacks, and the page asks
+  # 1.1.1.1). The server is the demo's resolver (../dns-demo.mjs), which knows the stack's
+  # public names (llm.campus.example, server.campus.example). The deployment has none.
+  override_local_dns: true
+  nameservers:
+    global: [10.47.0.33]
+unix_socket: /var/run/headscale/headscale.sock
+unix_socket_permission: "0770"
+logtail:
+  enabled: false

@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The cloud sandbox of the local demo stack (scope W6, variant B). up.sh adds this file to
+# compose.yaml (compose-files.sh). Local simulation: no real AWS account, invented amounts.
+#
+# - awssim: aws/mock.mjs, a mock of the AWS Innovation Sandbox portal and of the AWS
+#   services the backoffice reads, with state (aws/README.md). It is also the backoffice's
+#   DNS server: every AWS name resolves to its own address, where a connection is logged as
+#   blocked and closed. GET http://127.0.0.1:4770/_demo/blocked must say zero.
+# - backoffice: the backoffice with the endpoint settings and the token mode
+#   (deploy/README.md, AWS), pointed at the mock. LLDEMO_BACKOFFICE_AWS_IMAGE names its image
+#   (default: the stack's backoffice image, LLDEMO_BACKOFFICE_IMAGE).
+services:
+  awssim:
+    image: node:24.12-bookworm-slim
+    container_name: lldemo-awssim
+    user: "1000:1000"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 128m
+    pids_limit: 64
+    command: ["node", "/app/mock.mjs"]
+    environment:
+      MOCK_PORT: "4770"
+      DNS_PORT: "53"                 # the backoffice's DNS server (dns: below)
+      SINK_IP: 10.47.0.50          # the answer for every AWS name: this container
+      BLOCK_PORTS: "80,443"          # a connection here is a missed call to AWS: logged, closed
+      SCENE: backoffice              # the state at start; /_demo/reset changes it
+    volumes:
+      - ./aws:/app:ro
+    ports:
+      - 127.0.0.1:4770:4770   # the take steps (aws/step.sh) and checks: /_demo/...
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:4770/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.50
+
+  backoffice:
+    # The takes used a demo build, not pushed: the backoffice of console v1.20.1 plus the W6
+    # change, which is in the product now. aws/README.md, "The image", has the build command.
+    image: ${LLDEMO_BACKOFFICE_AWS_IMAGE:-${LLDEMO_BACKOFFICE_IMAGE:-lldemo/linux-lab-backoffice:local}}
+    dns: [10.47.0.50]
+    environment:
+      ISB_USERNAME: daniel.reyes                       # turns the AWS module on
+      ISB_TOKEN_FILE: /run/isb/tokens.json             # token mode: no browser, no password, no TOTP
+      ISB_PORTAL: http://awssim:4770                   # the ISB API is <portal>/api
+      ISB_ACCESS_PORTAL: http://awssim:4770/start
+      ISB_SSO_URL: http://awssim:4770/sso              # the access portal API
+      ISB_MANAGER_ROLE: IsbManagersPS
+      AWS_ENDPOINT_URL: http://awssim:4770             # every AWS service of the scan
+      AWS_SIGNIN_URL: http://awssim:4770/federation    # the console link
+      AWS_CONSOLE_URL: http://awssim:4770/console/{region}
+      SCAN_REGIONS: eu-west-1
+    volumes:
+      - ./aws/tokens.json:/run/isb/tokens.json:ro
+    depends_on:
+      awssim:
+        condition: service_healthy

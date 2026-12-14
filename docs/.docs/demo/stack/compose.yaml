@@ -1,0 +1,509 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Linux Lab local demo stack: the page, Wisp and backoffice images, a local
+# asciinema server with its database, a Kurento Media Server and an S3 store (RustFS) for the
+# desktop video, a LiteLLM with its database for the assistant, a headscale with an exit node,
+# a resolver, a test server and the instructor's client for the private network, and
+# proxy.mjs in place of oauth2-proxy and Keycloak. Ports bind 127.0.0.1 only. Start with ./up.sh (it makes the
+# secrets in $LLDEMO_SECRETS, default /var/tmp/linuxlab-demo/secrets, outside the
+# repository), stop with ./down.sh. See README.md.
+# Left out: Keycloak (proxy.mjs injects the identities and stands in for the admin API and
+# the token endpoint), TURN (one machine: the direct path connects).
+# Only the local LiteLLM leaves the machine: it forwards to the owner's gateway (litellm.yaml).
+#
+# Environment (all optional; ../README.md, Environment, has the list): LLDEMO_WEB_IMAGE,
+# LLDEMO_WISP_IMAGE, LLDEMO_BACKOFFICE_IMAGE, LLDEMO_DOCS_IMAGE and LLDEMO_LITELLM_IMAGE (the
+# images; README.md, What runs, has the build commands of the defaults), LLDEMO_S3_BUCKET,
+# LLDEMO_MODEL_1 and LLDEMO_MODEL_2 (the two model names of the gateway),
+# LLDEMO_PAGE_REWRITES (proxy.mjs). up.sh and down.sh pass the shell's environment on.
+name: lldemo
+
+x-hardening: &hardening
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  restart: unless-stopped
+
+services:
+  web:
+    <<: *hardening
+    # The catalogue build (W8): the page with every app group (./build-catalogue.sh). The
+    # takes used the build of console v1.20.1 with the catalogue-*.patch fixes.
+    image: ${LLDEMO_WEB_IMAGE:-lldemo/linux-lab-web:catalogue}
+    container_name: lldemo-web
+    mem_limit: 512m
+    pids_limit: 128
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+    networks: [lldemo]
+
+  wisp:
+    <<: *hardening
+    image: ${LLDEMO_WISP_IMAGE:-lldemo/linux-lab-wisp:local}
+    container_name: lldemo-wisp
+    mem_limit: 512m
+    pids_limit: 128
+    # The demo's copy of server.mjs: one private name (the local LiteLLM), see wisp-demo.mjs.
+    command: ["node", "/app/wisp-demo.mjs"]
+    volumes:
+      - ./wisp-demo.mjs:/app/wisp-demo.mjs:ro
+    environment:
+      PORT: "5001"
+      WISP_PRIVATE_NAMES: llm.campus.example
+      WISP_ALLOWED_ORIGINS: "https://lab.campus.example,http://localhost:4751,http://localhost:4752,http://localhost:4753,http://localhost:4754,http://localhost:4755,http://127.0.0.1:4751,http://127.0.0.1:4752,http://127.0.0.1:4753,http://127.0.0.1:4754,http://127.0.0.1:4755"
+      WISP_TRUSTED_PROXIES: 10.47.0.10
+      WISP_LOG: INFO
+    networks: [lldemo]
+
+  proxy:
+    <<: *hardening
+    image: node:24.12-bookworm-slim
+    container_name: lldemo-proxy
+    user: "1000:1000"
+    mem_limit: 128m
+    pids_limit: 64
+    command: ["node", "/app/proxy.mjs"]
+    environment:
+      PERSONAS: /app/personas.json
+      # HTTPS names for the recording (record/README.md): persona=port, one certificate.
+      TLS_LISTENERS: "daniel.reyes=4760,lena.hoffmann=4761,aina.puig=4762"
+      # More HTTPS ports, port=upstream: the docs site for the backoffice's Docs link
+      # (https://docs.campus.example) and headscale (https://ts.campus.example:4764, WebSockets).
+      TLS_STATIC: "4763=docs:3000,4764=headscale:8080"
+      # The page's tailnet (KW_TAILNET): this login server, headscale's key (read from
+      # HEADSCALE_KEY_URL) and the default exit node.
+      TAILNET_SERVER: https://ts.campus.example:4764
+      TAILNET_EXIT: lab-exit
+      HEADSCALE_KEY_URL: http://headscale:8080/key?v=130
+      # Text changes for a page that is built with a deployment's brand pack (proxy.mjs).
+      PAGE_REWRITES: '${LLDEMO_PAGE_REWRITES:-[]}'
+      TLS_CERT: /run/tls/server.crt
+      TLS_KEY: /run/tls/server.key
+    volumes:
+      - ./proxy.mjs:/app/proxy.mjs:ro
+      - ./personas.json:/app/personas.json:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/tls:/run/tls:ro
+    ports:
+      - 127.0.0.1:4750:4750   # instructor: Daniel Reyes (backoffice)
+      - 127.0.0.1:4751:4751   # student: Lena Hoffmann
+      - 127.0.0.1:4752:4752   # student: Aina Puig
+      - 127.0.0.1:4753:4753   # student: Marc Soler
+      - 127.0.0.1:4754:4754   # student: Yuki Tanaka
+      - 127.0.0.1:4755:4755   # student: Omar Haddad
+      - 127.0.0.1:4760:4760   # instructor over HTTPS (https://backoffice.campus.example)
+      - 127.0.0.1:4761:4761   # Lena over HTTPS (https://lab.campus.example)
+      - 127.0.0.1:4762:4762   # Aina over HTTPS (the same name, in her own recorded Chrome)
+      - 127.0.0.1:4763:4763   # the docs site over HTTPS (https://docs.campus.example)
+      - 127.0.0.1:4764:4764   # headscale over HTTPS (https://ts.campus.example:4764)
+    depends_on: [web, wisp, backoffice, docs, headscale]
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.10
+        aliases: [ts.campus.example]   # the tailnet clients' login server (TLS port 4764)
+
+  # The product's docs site (deploy/docs.Dockerfile, built from docs/ at this checkout:
+  # docker buildx build --load -f deploy/docs.Dockerfile -t lldemo/linux-lab-docs:local docs).
+  docs:
+    <<: *hardening
+    image: ${LLDEMO_DOCS_IMAGE:-lldemo/linux-lab-docs:local}
+    container_name: lldemo-docs
+    mem_limit: 256m
+    pids_limit: 64
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+    networks: [lldemo]
+
+  backoffice:
+    <<: *hardening
+    image: ${LLDEMO_BACKOFFICE_IMAGE:-lldemo/linux-lab-backoffice:local}
+    container_name: lldemo-backoffice
+    user: "1000:1000"
+    mem_limit: 256m
+    pids_limit: 64
+    environment:
+      UI_ADDR: ":8080"
+      PRESENCE_ADDR: ":8081"
+      TRUSTED_PROXIES: 10.47.0.10
+      ALLOWED_USERS: daniel.reyes
+      PRESENCE_TTL: 90s
+      # The personas' names come from proxy.mjs's stand-in of the Keycloak admin API.
+      KC_URL: http://proxy:8180
+      KC_REALM: campus
+      KC_CLIENT_ID: directory
+      KC_CLIENT_SECRET_FILE: /run/secrets/kc_reader
+      CONSOLE_CLIENT_ID: console
+      EMAIL_DOMAINS: campus.example
+      DB_PATH: /data/backoffice.db
+      PRACTICES: "Linux shell,Containers,Networking"   # the workshops of the welcome form and the backoffice
+      ASCIINEMA_DB_URL_FILE: /run/secrets/asciinema_db
+      ASCIINEMA_API: http://asciinema:4000
+      ASCIINEMA_URL: http://localhost:4759
+      WS_ORIGINS: lab.campus.example,backoffice.campus.example,localhost:4750,localhost:4751,localhost:4752,localhost:4753,localhost:4754,localhost:4755,127.0.0.1:*
+      # Desktop video (desktop.go, kurento.go): the local KMS, no TURN. The token comes from
+      # proxy.mjs's stand-in of Keycloak; KMS itself does not check it.
+      KURENTO_URL: ws://kurento:8888/kurento
+      KURENTO_TOKEN_URL: http://proxy:8180/realms/campus/protocol/openid-connect/token
+      KURENTO_CLIENT_SECRET_FILE: /run/secrets/kurento_app
+      KURENTO_RECORDINGS: file:///recordings
+      DESKTOP_DIR: /recordings
+      # Desktop clips in object storage (clips.go): the local S3 store.
+      DESKTOP_S3_ENDPOINT: http://s3:9000
+      DESKTOP_S3_BUCKET: ${LLDEMO_S3_BUCKET:-lab-desktops}
+      DESKTOP_S3_ACCESS_KEY: lldemo-desktops
+      DESKTOP_S3_SECRET_FILE: /run/secrets/s3_desktops
+      # Totals for Prometheus on their own port (published as 127.0.0.1:4758).
+      METRICS_ADDR: ":9100"
+      # The assistant (codewhale.go): the local LiteLLM. The guest reaches it by a demo name
+      # through Wisp (wisp-demo.mjs) or the exit node.
+      LITELLM_URL: http://litellm:4000
+      LITELLM_MASTER_KEY_FILE: /run/secrets/litellm_master_key
+      LITELLM_PUBLIC_URL: http://llm.campus.example:4000
+      LITELLM_MODELS: ${LLDEMO_MODEL_1:-example-fast},${LLDEMO_MODEL_2:-example-max}
+      # The private network (tailnet.go): the local headscale; up.sh makes its API key.
+      HEADSCALE_URL: http://headscale:8080
+      HEADSCALE_API_KEY_FILE: /run/secrets/headscale_api_key
+      TAILNET_PUBLIC_URL: https://ts.campus.example:4764
+      TAILNET_DOMAIN: tn.campus.example
+    volumes:
+      - ${LLDEMO_DATA:-/var/tmp/linuxlab-demo/data}/backoffice:/data
+      - ${LLDEMO_DATA:-/var/tmp/linuxlab-demo/data}/recordings:/recordings
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/kc_reader:/run/secrets/kc_reader:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/asciinema_db:/run/secrets/asciinema_db:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/kurento_app:/run/secrets/kurento_app:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/s3_desktops:/run/secrets/s3_desktops:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/litellm_master_key:/run/secrets/litellm_master_key:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/headscale_api_key:/run/secrets/headscale_api_key:ro
+    ports:
+      - 127.0.0.1:4758:9100   # GET /metrics (totals only), not behind the proxy
+    depends_on:
+      asciinema:
+        condition: service_started
+      kurento:
+        condition: service_started
+      s3:
+        condition: service_started
+      litellm:
+        condition: service_healthy
+      headscale:
+        condition: service_healthy
+    networks: [lldemo]
+
+  # The private network (W5): the deployment's headscale with local names
+  # (headscale/config.yaml, headscale/policy.hujson). Browsers reach it through proxy.mjs
+  # (TLS port 4764), the containers' clients too (the proxy's alias ts.campus.example: after a
+  # failed dial, a client with a plain HTTP login server tries only port 443).
+  headscale:
+    <<: *hardening
+    image: headscale/headscale:v0.29.8
+    container_name: lldemo-headscale
+    user: "0:0"   # the named volume is root's; no capability
+    mem_limit: 256m
+    pids_limit: 128
+    command: ["serve", "--config", "/etc/headscale/config.yaml"]
+    volumes:
+      - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ./headscale/policy.hujson:/etc/headscale/policy.hujson:ro
+      - lldemo-headscale:/var/lib/headscale
+    tmpfs:
+      - /var/run/headscale:mode=0770
+      - /tmp:mode=0700
+    healthcheck:
+      test: ["CMD", "headscale", "--config", "/etc/headscale/config.yaml", "health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.32
+
+  # The students' resolver through the exit node (dns-demo.mjs): the stack's public names.
+  dns:
+    <<: *hardening
+    image: node:24.12-bookworm-slim
+    container_name: lldemo-dns
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 64m
+    pids_limit: 32
+    command: ["node", "/app/dns-demo.mjs"]
+    environment:
+      DNS_NAMES: llm.campus.example=10.47.0.40,server.campus.example=10.47.0.35
+    volumes:
+      - ./dns-demo.mjs:/app/dns-demo.mjs:ro
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.33
+
+  # The tailnet's exit node (the page's default, TAILNET_EXIT): the students' internet
+  # traffic comes here instead of Wisp. Firewall: exit/firewall.sh. Tagged tag:exit (the
+  # policy approves its route); the one-use key that up.sh makes is read for the first
+  # login only. Control and DERP over TLS through the proxy, with the demo CA.
+  ts-exit:
+    image: tailscale/tailscale:v1.106.4
+    container_name: lldemo-ts-exit
+    hostname: lab-exit
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.forwarding: "1"
+    mem_limit: 256m
+    pids_limit: 128
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        sh /etc/exit/firewall.sh
+        export TS_AUTHKEY="$(cat /run/secrets/authkey 2>/dev/null || true)"
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_HOSTNAME: lab-exit
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_AUTH_ONCE: "true"
+      TS_ACCEPT_DNS: "false"
+      # The exit node forwards to its own network (the stack) only for advertised routes: the
+      # resolver, the test server and the LiteLLM (headscale/policy.hujson approves them).
+      TS_EXTRA_ARGS: --login-server=https://ts.campus.example:4764 --advertise-exit-node --advertise-routes=10.47.0.33/32,10.47.0.35/32,10.47.0.40/32 --netfilter-mode=off
+      SSL_CERT_FILE: /etc/lldemo/ca.crt
+    volumes:
+      - ./exit/firewall.sh:/etc/exit/firewall.sh:ro
+      - lldemo-ts-exit:/var/lib/tailscale
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/ts_exit_authkey:/run/secrets/authkey:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/tls/ca.crt:/etc/lldemo/ca.crt:ro
+    depends_on:
+      headscale:
+        condition: service_healthy
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.34
+
+  # The test server on the permitted side of the exit node's firewall (ping, traceroute,
+  # http://server.campus.example/).
+  testsrv:
+    <<: *hardening
+    image: node:24.12-bookworm-slim
+    container_name: lldemo-testsrv
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: 64m
+    pids_limit: 32
+    command: ["node", "-e", "require('http').createServer((q,s)=>s.end('Linux Lab test server\\n')).listen(80)"]
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.35
+
+  # Daniel's computer on the tailnet: a userspace client (headscale user daniel) with an HTTP
+  # proxy (127.0.0.1:4765). His recorded Chrome sends only the tailnet's names to it
+  # (record/rig.mjs, a PAC rule).
+  ts-daniel:
+    image: tailscale/tailscale:v1.106.4
+    container_name: lldemo-ts-daniel
+    hostname: daniel-laptop
+    restart: unless-stopped
+    cap_drop: [ALL]
+    mem_limit: 256m
+    pids_limit: 128
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        export TS_AUTHKEY="$(cat /run/secrets/authkey 2>/dev/null || true)"
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_HOSTNAME: daniel-laptop
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "true"
+      TS_AUTH_ONCE: "true"
+      TS_ACCEPT_DNS: "true"
+      TS_OUTBOUND_HTTP_PROXY_LISTEN: 0.0.0.0:1055
+      TS_EXTRA_ARGS: --login-server=https://ts.campus.example:4764
+      SSL_CERT_FILE: /etc/lldemo/ca.crt
+    volumes:
+      - lldemo-ts-daniel:/var/lib/tailscale
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/ts_daniel_authkey:/run/secrets/authkey:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/tls/ca.crt:/etc/lldemo/ca.crt:ro
+    ports:
+      - 127.0.0.1:4765:1055   # Daniel's tailnet HTTP proxy
+    depends_on:
+      headscale:
+        condition: service_healthy
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.36
+
+  # Desktop video: the page sends its frames (WebRTC) here; KMS records them to
+  # $LLDEMO_DATA/recordings, shared with the backoffice (both uid 1000). No published port:
+  # the browsers on this machine reach the container's address on the stack's bridge.
+  kurento:
+    image: kurento/kurento-media-server:7.3.0
+    container_name: lldemo-kurento
+    restart: unless-stopped
+    # KMS_UID makes the image's entrypoint move user kurento to uid 1000, which the image's
+    # user "ubuntu" holds: that user goes first.
+    entrypoint: ["/bin/bash", "-c", "userdel ubuntu 2>/dev/null; groupdel ubuntu 2>/dev/null; exec /entrypoint.sh"]
+    environment:
+      KMS_UID: "1000"
+      KMS_MIN_PORT: "40000"
+      KMS_MAX_PORT: "40199"
+      GST_DEBUG: "2,Kurento*:3"
+    volumes:
+      - ${LLDEMO_DATA:-/var/tmp/linuxlab-demo/data}/recordings:/recordings
+    mem_limit: 2g
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.30
+
+  # Object storage for the desktop clips: RustFS, an S3 server.
+  s3:
+    image: rustfs/rustfs:1.0.4
+    container_name: lldemo-s3
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: lldemo-desktops
+      RUSTFS_SECRET_KEY: ${S3_SECRET:?run ./up.sh}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ENABLE: "false"
+    volumes:
+      - lldemo-s3:/data
+    ports:
+      - 127.0.0.1:4757:9000   # S3 API (up.sh makes the bucket; checks list it)
+    mem_limit: 512m
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.31
+
+  # The assistant's LiteLLM, with its own database: the students' keys, their usage and
+  # costs are local. It forwards each request to the owner's gateway (litellm.yaml).
+  litellm:
+    image: ${LLDEMO_LITELLM_IMAGE:-ghcr.io/berriai/litellm:v1.108.12}
+    container_name: lldemo-litellm
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        export LITELLM_MASTER_KEY="$$(cat /run/secrets/litellm_master_key)"
+        UPSTREAM_KEY="$$(cat /run/secrets/upstream_key)" UPSTREAM_URL="$$(cat /run/secrets/upstream_url)"
+        DATABASE_URL="postgresql://litellm:$$(cat /run/secrets/litellm_db)@litellm-db:5432/litellm";
+        exec litellm --config /app/demo.yaml --port 4000
+    environment:
+      # The two models of litellm.yaml: the names that the gateway knows.
+      MODEL_1: ${LLDEMO_MODEL_1:-example-fast}
+      MODEL_2: ${LLDEMO_MODEL_2:-example-max}
+      UPSTREAM_MODEL_1: openai/${LLDEMO_MODEL_1:-example-fast}
+      UPSTREAM_MODEL_2: openai/${LLDEMO_MODEL_2:-example-max}
+      LITELLM_LOG: WARNING
+      LITELLM_TELEMETRY: "False"
+      DISABLE_ADMIN_UI: "True"
+      NO_DOCS: "True"
+    volumes:
+      - ./litellm.yaml:/app/demo.yaml:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/litellm_master_key:/run/secrets/litellm_master_key:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/litellm_db:/run/secrets/litellm_db:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/upstream-litellm-key:/run/secrets/upstream_key:ro
+      - ${LLDEMO_SECRETS:-/var/tmp/linuxlab-demo/secrets}/upstream-litellm-url:/run/secrets/upstream_url:ro
+    ports:
+      - 127.0.0.1:4756:4000   # checks from this machine (the master key is needed)
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request;urllib.request.urlopen('http://127.0.0.1:4000/health/liveliness')\""]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+    depends_on:
+      litellm-db:
+        condition: service_healthy
+    mem_limit: 2g
+    networks:
+      lldemo:
+        ipv4_address: 10.47.0.40
+        aliases: [llm.campus.example]
+
+  litellm-db:
+    image: postgres:16-bookworm
+    container_name: lldemo-litellm-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: litellm
+      POSTGRES_PASSWORD: ${LITELLM_DB_PASSWORD:?run ./up.sh}
+      POSTGRES_DB: litellm
+    volumes:
+      - lldemo-litellm-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U litellm -d litellm"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+    networks: [lldemo]
+
+  asciinema-db:
+    image: postgres:16-bookworm
+    container_name: lldemo-asciinema-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: asciinema
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run ./up.sh}
+      POSTGRES_DB: asciinema
+    volumes:
+      - lldemo-asciinema-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U asciinema -d asciinema"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    mem_limit: 512m
+    networks: [lldemo]
+
+  asciinema:
+    image: ghcr.io/asciinema/asciinema-server:20261206
+    container_name: lldemo-asciinema
+    restart: unless-stopped
+    environment:
+      URL_SCHEME: http
+      URL_HOST: localhost
+      URL_PORT: "4759"
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:?run ./up.sh}
+      DATABASE_URL: postgresql://asciinema:${POSTGRES_PASSWORD}@asciinema-db/asciinema
+      SIGN_UP_DISABLED: "true"
+      UPLOAD_AUTH_REQUIRED: "true"
+      DEFAULT_RECORDING_VISIBILITY: unlisted
+      DEFAULT_STREAM_VISIBILITY: unlisted
+      TZ: Europe/Madrid
+    volumes:
+      - lldemo-asciinema-data:/var/lib/asciinema
+      - lldemo-asciinema-cache:/var/cache/asciinema
+    ports:
+      - 127.0.0.1:4759:4000   # the asciinema server itself (links from the backoffice)
+    depends_on:
+      asciinema-db:
+        condition: service_healthy
+    mem_limit: 1g
+    networks: [lldemo]
+
+volumes:
+  lldemo-asciinema-pg:
+    name: lldemo-asciinema-pg
+  lldemo-asciinema-data:
+    name: lldemo-asciinema-data
+  lldemo-asciinema-cache:
+    name: lldemo-asciinema-cache
+  lldemo-s3:
+    name: lldemo-s3
+  lldemo-litellm-pg:
+    name: lldemo-litellm-pg
+  lldemo-headscale:
+    name: lldemo-headscale
+  lldemo-ts-exit:
+    name: lldemo-ts-exit
+  lldemo-ts-daniel:
+    name: lldemo-ts-daniel
+
+networks:
+  lldemo:
+    name: lldemo
+    ipam:
+      config:
+        - subnet: 10.47.0.0/24

@@ -1,0 +1,35 @@
+{
+  "url": "http://127.0.0.1:3900",
+  "voices": {
+    "NARRATOR": {
+      "profile": "linuxlab-narrator",
+      "model": "voxcpm2",
+      "language": "en",
+      "seed": 20261024,
+      "num_step": 32,
+      "tempo": 0.8
+    },
+    "TEACHER": {
+      "profile": "linuxlab-teacher",
+      "model": "voxcpm2",
+      "language": "en",
+      "seed": 4101,
+      "num_step": 32,
+      "tempo": 0.8
+    },
+    "STUDENT": {
+      "profile": "linuxlab-student",
+      "model": "voxcpm2",
+      "language": "en",
+      "seed": 4202,
+      "num_step": 32,
+      "tempo": 0.8
+    }
+  },
+  "pronunciation": [
+    {
+      "from": "8080",
+      "to": "eighty eighty"
+    }
+  ]
+}

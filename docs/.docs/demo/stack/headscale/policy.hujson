@@ -1,0 +1,41 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Oriol Rius
+//
+// The demo tailnet's policy: the deployment's, with the demo's instructor. Students'
+// consoles are tagged tag:student (pre-auth keys from the backoffice); the exit node
+// (service ts-exit) is tag:exit; Daniel's client belongs to headscale user "daniel".
+//   - Instructors reach everything.
+//   - Students reach the internet through the exit node (autogroup:internet), nothing else in
+//     the tailnet: not each other, not the exit node's own address. The exit node's firewall
+//     (../exit/firewall.sh) limits what they reach and refuses private ranges.
+//   - The demo only: autogroup:internet has no private address, and the stack's services that
+//     the students reach through the exit node are on the stack's private network (in the
+//     deployment they have public addresses): the resolver, the test server and the LiteLLM.
+{
+  "hosts": {
+    "lab-dns": "10.47.0.33/32",
+    "lab-server": "10.47.0.35/32",
+    "lab-llm": "10.47.0.40/32",
+  },
+  "groups": {
+    "group:instructors": ["daniel@"],
+  },
+  "tagOwners": {
+    "tag:student": ["group:instructors"],
+    "tag:exit": ["group:instructors"],
+  },
+  "autoApprovers": {
+    "exitNode": ["tag:exit"],
+    // The demo only: the exit node forwards to its own network only for advertised routes.
+    "routes": {
+      "10.47.0.33/32": ["tag:exit"],
+      "10.47.0.35/32": ["tag:exit"],
+      "10.47.0.40/32": ["tag:exit"],
+    },
+  },
+  "acls": [
+    { "action": "accept", "src": ["group:instructors"], "dst": ["*:*"] },
+    { "action": "accept", "src": ["tag:student"], "dst": ["autogroup:internet:*"] },
+    { "action": "accept", "src": ["tag:student"], "dst": ["lab-dns:53", "lab-server:*", "lab-llm:4000"] },
+  ],
+}

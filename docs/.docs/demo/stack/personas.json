@@ -1,0 +1,28 @@
+{
+  "_comment": "SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 Oriol Rius. Fake personas of the local demo stack (reserved .example domain; IP addresses from the documentation range 192.0.2.0/24, shown as the client address). One localhost port each; proxy.mjs injects the identity headers. accounts: more invented people of the school, registered in the directory stand-in but not in the class (Registered accounts, Account activity).",
+  "instructor": { "port": 4750, "ip": "192.0.2.10", "username": "daniel.reyes", "email": "daniel.reyes@campus.example", "first": "Daniel", "last": "Reyes" },
+  "students": [
+    { "port": 4751, "ip": "192.0.2.21", "username": "lena.hoffmann", "email": "lena.hoffmann@campus.example", "first": "Lena", "last": "Hoffmann" },
+    { "port": 4752, "ip": "192.0.2.22", "username": "aina.puig", "email": "aina.puig@campus.example", "first": "Aina", "last": "Puig" },
+    { "port": 4753, "ip": "192.0.2.23", "username": "marc.soler", "email": "marc.soler@campus.example", "first": "Marc", "last": "Soler" },
+    { "port": 4754, "ip": "192.0.2.24", "username": "yuki.tanaka", "email": "yuki.tanaka@campus.example", "first": "Yuki", "last": "Tanaka" },
+    { "port": 4755, "ip": "192.0.2.25", "username": "omar.haddad", "email": "omar.haddad@campus.example", "first": "Omar", "last": "Haddad" }
+  ],
+  "accounts": [
+    { "username": "clara.vidal", "email": "clara.vidal@campus.example", "first": "Clara", "last": "Vidal", "ip": "192.0.2.40", "created": "2026-09-03T09:00:00Z", "session": true },
+    { "username": "jonas.berg", "email": "jonas.berg@campus.example", "first": "Jonas", "last": "Berg", "ip": "192.0.2.41", "created": "2026-10-04T09:00:00Z", "session": true },
+    { "username": "priya.nair", "email": "priya.nair@campus.example", "first": "Priya", "last": "Nair", "ip": "192.0.2.42", "created": "2026-11-05T09:00:00Z", "session": true },
+    { "username": "mateo.rossi", "email": "mateo.rossi@campus.example", "first": "Mateo", "last": "Rossi", "ip": "192.0.2.43", "created": "2026-09-06T09:00:00Z", "session": true },
+    { "username": "sofia.lindqvist", "email": "sofia.lindqvist@campus.example", "first": "Sofia", "last": "Lindqvist", "ip": "192.0.2.44", "created": "2026-10-07T09:00:00Z", "session": false },
+    { "username": "hugo.martin", "email": "hugo.martin@campus.example", "first": "Hugo", "last": "Martin", "ip": "192.0.2.45", "created": "2026-11-08T09:00:00Z", "session": false },
+    { "username": "nadia.kowalski", "email": "nadia.kowalski@campus.example", "first": "Nadia", "last": "Kowalski", "ip": "192.0.2.46", "created": "2026-09-09T09:00:00Z", "session": false },
+    { "username": "leo.fischer", "email": "leo.fischer@campus.example", "first": "Leo", "last": "Fischer", "ip": "192.0.2.47", "created": "2026-10-10T09:00:00Z", "session": false },
+    { "username": "ines.duarte", "email": "ines.duarte@campus.example", "first": "Ines", "last": "Duarte", "ip": "192.0.2.48", "created": "2026-11-11T09:00:00Z", "session": false },
+    { "username": "tomas.novak", "email": "tomas.novak@campus.example", "first": "Tomas", "last": "Novak", "ip": "192.0.2.49", "created": "2026-09-12T09:00:00Z", "session": false },
+    { "username": "emma.laurent", "email": "emma.laurent@campus.example", "first": "Emma", "last": "Laurent", "ip": "192.0.2.50", "created": "2026-10-13T09:00:00Z", "session": false },
+    { "username": "ravi.menon", "email": "ravi.menon@campus.example", "first": "Ravi", "last": "Menon", "ip": "192.0.2.51", "created": "2026-11-14T09:00:00Z", "session": false },
+    { "username": "julia.serra", "email": "julia.serra@campus.example", "first": "Julia", "last": "Serra", "ip": "192.0.2.52", "created": "2026-09-15T09:00:00Z", "session": false },
+    { "username": "felix.wagner", "email": "felix.wagner@campus.example", "first": "Felix", "last": "Wagner", "ip": "192.0.2.53", "created": "2026-10-16T09:00:00Z", "session": false },
+    { "username": "zoe.adams", "email": "zoe.adams@campus.example", "first": "Zoe", "last": "Adams", "ip": "192.0.2.54", "created": "2026-11-17T09:00:00Z", "session": false }
+  ]
+}

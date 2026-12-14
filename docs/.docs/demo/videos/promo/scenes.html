@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (C) 2026 Oriol Rius -->
+<!-- The frames of the promo video. render.mjs loads this page, sets window.TL
+     (timeline.json) and calls window.frame(i) for each frame; nothing moves on
+     its own (no CSS transitions, no timers), so every frame is the same on
+     every run. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Linux Lab promo frames</title>
+<link rel="stylesheet" href="/scenes.css">
+</head>
+<body>
+<div id="frame">
+  <svg id="bg" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+  <div id="card" hidden>
+    <div class="rail"><i></i><i></i><i></i></div>
+    <img id="footage" alt="">
+  </div>
+  <svg id="fg" width="1920" height="1080" viewBox="0 0 1920 1080" aria-hidden="true"></svg>
+</div>
+<script src="/scenes.js"></script>
+</body>
+</html>

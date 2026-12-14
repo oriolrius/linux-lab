@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The local LiteLLM of the demo stack (service litellm in compose.yaml). The backoffice makes
+# the students' keys here and reads their usage from here, as in a deployment. Each request
+# goes on to the owner's LiteLLM gateway with one demo key that has a budget: its address and
+# the key are files in $LLDEMO_SECRETS (upstream-litellm-url, upstream-litellm-key), never in
+# the repository. The two models are names that the gateway knows: MODEL_1 and MODEL_2 in the
+# service's environment (compose.yaml: LLDEMO_MODEL_1, LLDEMO_MODEL_2; LiteLLM reads a value
+# "os.environ/NAME" from the environment). The prices and the limits here are examples: put
+# those of your gateway's models, so that the local costs are real. The second model has no
+# price: its requests cost 0 here.
+model_list:
+  - model_name: os.environ/MODEL_1
+    litellm_params:
+      model: os.environ/UPSTREAM_MODEL_1
+      api_base: os.environ/UPSTREAM_URL
+      api_key: os.environ/UPSTREAM_KEY
+    model_info:
+      mode: chat
+      input_cost_per_token: 0.000001
+      output_cost_per_token: 0.000002
+      max_input_tokens: 200000
+      max_output_tokens: 32000
+      supports_function_calling: true
+  - model_name: os.environ/MODEL_2
+    litellm_params:
+      model: os.environ/UPSTREAM_MODEL_2
+      api_base: os.environ/UPSTREAM_URL
+      api_key: os.environ/UPSTREAM_KEY
+    model_info:
+      mode: chat
+      max_input_tokens: 200000
+      max_output_tokens: 32000
+      supports_function_calling: true
+
+litellm_settings:
+  drop_params: true
+  telemetry: false
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  database_url: os.environ/DATABASE_URL
+  store_model_in_db: false
+  disable_spend_logs: false

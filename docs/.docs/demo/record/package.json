@@ -1,0 +1,10 @@
+{
+  "name": "linuxlab-demo-record",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Playwright helpers for the Linux Lab demo recording (local demo stack, ../stack).",
+  "dependencies": {
+    "playwright-core": "1.66.0"
+  }
+}

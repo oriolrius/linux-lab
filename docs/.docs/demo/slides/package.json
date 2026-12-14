@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Slides and overlays of the Linux Lab demo video. SPDX-License-Identifier: MIT. Copyright (C) 2026 Oriol Rius",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "dependencies": {
+    "playwright-core": "1.65.2"
+  }
+}

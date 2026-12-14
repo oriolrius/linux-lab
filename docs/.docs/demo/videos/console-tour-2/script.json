@@ -1,0 +1,1092 @@
+{
+  "_comment": "SPDX-License-Identifier: GPL-2.0-or-later. Copyright (C) 2026 Oriol Rius",
+  "title": "Linux Lab",
+  "subtitle": "Share, move and recover",
+  "language": "en",
+  "page": "0.product/5.console-tour-2.md",
+  "characters": {
+    "NARRATOR": {
+      "role": "Product guide"
+    },
+    "TEACHER": {
+      "name": "Daniel",
+      "role": "Workshop instructor"
+    },
+    "STUDENT": {
+      "name": "Lena",
+      "role": "Workshop student"
+    }
+  },
+  "plates": {
+    "demo": {
+      "heading": "Demo class: invented people",
+      "sentence": "Lena, Daniel and their classmates are invented. The lab and the backoffice run as released, on a local copy.",
+      "note": "The school sign-in page is not in this recording."
+    }
+  },
+  "overlays": {
+    "sim": {
+      "text": "Local simulation: no real account, invented amounts"
+    },
+    "first": {
+      "text": "First computer"
+    },
+    "library": {
+      "text": "The computer of the library"
+    },
+    "practice": {
+      "text": "Imported practice copy"
+    }
+  },
+  "who": {
+    "aina": {
+      "name": "Aina",
+      "role": "Student"
+    }
+  },
+  "scenes": [
+    {
+      "id": "s00-your-machine-on-the-schools-network",
+      "chapter": "Your machine on the school's network",
+      "kind": "split",
+      "direction": "R1 · 0:00 to 1:25. Prepare Lena’s first profile with guide running on 8080, the saved heading “Lena’s field guide”, an active assistant and an htop terminal. Open Settings. Right-click its Dock tile and remove the pin before the take; leave Settings running. Use a fresh second profile for the library and Aina’s third display for the network check. Off camera run aws/step.sh reset console on a clean take database. Lena has no lease. Aina already has a lease in this fixture: capture only her Network panel and terminal, with her cloud card outside the frame throughout R1. Check the first and last transition frames. No cloud amount appears before R8. Confirm zero in both aws/step.sh blocked counters before and after the take. Never press Credentials or Open console. Use the neutral Linux Lab / Console Backoffice mastheads. Keep names and client addresses within the demo class. Rest the pointer on each result. Hold the evidence at readable size. Replace [elapsed] with the real wall time removed. For an unexpected idle wait over three seconds, label the cut with its operation and elapsed time. Times below are edit targets; set final offsets from the timed rehearsal. Voice offsets below are seconds from the action cue. Match each result line to its first readable frame. Adjust the edit to the approved voice in rehearsal. AINA denotes Aina’s screen; she has no spoken part. EDIT is the coverage appendix; stop capture before it. Use a demo device name for Daniel on every device list. Replace TEST_IP with the permitted test server address and NODE_IP with Lena’s address from this take wherever used.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**0:00** · Show “Demo class: invented people”. Reveal Lena’s running course site and open Network from the top bar. Record the private node name and IPv4 for R6. Frame network mode, path, selected exit and devices. Voice at +0.5, +6.6, +11.2 s. Sources: `web/src/components/TailscalePanel.tsx`, `web/src/components/applets/Network.tsx`.",
+          "expect": "The course heading and the named exit node are readable. The device list includes Daniel’s computer and the exit.",
+          "timelapse": false,
+          "rows": [
+            "C56"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**0:16** · In the console run ping -c 2 followed by traceroute -n -m 6 -w 1 against the same numeric IPv4 of W5’s permitted local test server. Substitute the actual test address for TEST_IP in both commands. Hold the destination hop and prior echo replies. Then run which git curl ssh mtr tmux python3 kubectl and hold its paths. Frame the short command and its results together. Lena’s first line starts on the first echo reply; the narrator’s line starts on the paths. Voice at +5.5, +14.6, +18.9 s. Sources: `deploy/README.md`, `web/src/tailscale.ts`, `guest/distro/debian/build.sh`.",
+          "type": "ping -c 2 TEST_IP && traceroute -n -m 6 -w 1 TEST_IP",
+          "expect": "Both commands reach the test server. The Network panel names the exit. The trace can report numeric hops.",
+          "timelapse": false,
+          "rows": [
+            "C63",
+            "C23",
+            "C66"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**0:40** · From Daniel’s joined instructor computer open http:// plus the exact DNS name from Lena’s panel plus :8080/. Keep the address visible. Voice at +1.2, +7.2, +11.5 s. Sources: `web/src/tailscale.ts`, `backoffice/tailnet.go`.",
+          "expect": "The matching node name and “Lena’s field guide” appear together.",
+          "timelapse": false,
+          "rows": [
+            "C64"
+          ]
+        },
+        {
+          "who": "AINA",
+          "do": "**0:57** · Show Aina’s own labelled window. Open her Network device list. At her prompt try the same service using Lena’s numeric IP in place of NODE_IP. Hold its actual timeout. Cut directly to the cropped Network panel; keep the cloud widget outside both the shot and transitions. Voice at +2.6, +12.6, +21.1 s. Sources: `deploy/README.md`.",
+          "type": "curl --noproxy '*' --connect-timeout 3 http://NODE_IP:8080/",
+          "expect": "Daniel and the exit appear in Aina’s list. Lena is absent. The address that served Daniel gives Aina no response.",
+          "timelapse": false,
+          "rows": [
+            "C65"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "Lena’s Linux Lab machine runs in her browser. Her course site runs in a container.",
+          "during": 0,
+          "sources": [
+            "web/src/components/TailscalePanel.tsx",
+            "web/src/components/applets/Network.tsx"
+          ],
+          "offsetSeconds": 0.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Daniel, could you read my field guide from your computer?",
+          "during": 0,
+          "sources": [
+            "web/src/components/TailscalePanel.tsx",
+            "web/src/components/applets/Network.tsx"
+          ],
+          "offsetSeconds": 6.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Here’s the way out of my machine, through our school’s exit node.",
+          "during": 0,
+          "sources": [
+            "web/src/components/TailscalePanel.tsx",
+            "web/src/components/applets/Network.tsx"
+          ],
+          "offsetSeconds": 11.2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Ping gets an answer. Traceroute gets all the way to our test server.",
+          "during": 1,
+          "sources": [
+            "deploy/README.md",
+            "web/src/tailscale.ts",
+            "guest/distro/debian/build.sh"
+          ],
+          "offsetSeconds": 5.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The paths below are tools already installed in Lena’s course image.",
+          "during": 1,
+          "sources": [
+            "deploy/README.md",
+            "web/src/tailscale.ts",
+            "guest/distro/debian/build.sh"
+          ],
+          "offsetSeconds": 14.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "SSH gets me to other servers. For files I use SCP or SFTP.",
+          "during": 1,
+          "sources": [
+            "deploy/README.md",
+            "web/src/tailscale.ts",
+            "guest/distro/debian/build.sh"
+          ],
+          "offsetSeconds": 18.9
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Give me the machine name from your Network panel, Lena.",
+          "during": 2,
+          "sources": [
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 1.2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Try it on port 8080.",
+          "during": 2,
+          "sources": [
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 7.2
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "I’ve got your field guide. Let’s see who else can read it.",
+          "during": 2,
+          "sources": [
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 11.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Aina’s device list shows the instructor and the exit node. Look for Lena.",
+          "during": 3,
+          "sources": [
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 2.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "No Lena. What if Aina types her address directly?",
+          "during": 3,
+          "sources": [
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 12.6
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The request times out. Daniel reached the page, but another student can’t.",
+          "during": 3,
+          "sources": [
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 21.1
+        }
+      ]
+    },
+    {
+      "id": "s01-the-desktop-and-the-keys",
+      "chapter": "The desktop and the keys",
+      "kind": "console",
+      "direction": "R2 · 1:25 to 2:15.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**1:25** · With htop already running in its own terminal, press Ctrl-A and release. Hold the keyboard picture and hints. Press the lit digit for htop’s tab. Frame its foreground program name. Voice at +1.3, +8.6 s. Sources: `web/src/keys.ts`, `web/src/components/KeysHud.tsx`, `web/src/termtabs.ts`.",
+          "expect": "The HUD disappears and the matching numbered tab with htop comes forward.",
+          "timelapse": false,
+          "rows": [
+            "C19",
+            "C20",
+            "C96"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**1:37** · Focus the Browser window. Press Ctrl-A then Left. In the Dock right-click the running, unpinned Settings tile with its dot. Click Keep in Dock and reopen the menu to show its changed state. Voice at +1.3, +8.8 s. Sources: `web/src/keys.ts`, `web/src/components/Dock.tsx`, `web/src/components/DockStack.tsx`.",
+          "expect": "Browser snaps left. The app now has a pin in the Dock.",
+          "timelapse": false,
+          "rows": [
+            "C36",
+            "C37"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**1:51** · Open Settings → Desktop. Select GNOME, KDE Plasma and Windows 2000 in turn. Hold the changed layout with work open each time. Restore the lab theme, which the demo stack lists as “Campus”. Click Reload inside the guest Browser. Voice at +2, +9.8, +18.1 s. Sources: `web/src/components/DesktopSettings.tsx`.",
+          "expect": "Three different desktops frame the open site. A fresh request on 8080 returns Lena’s field guide after the last switch.",
+          "timelapse": false,
+          "rows": [
+            "C45"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "Control A shows the keys. I’ll use the number for my process viewer.",
+          "during": 0,
+          "sources": [
+            "web/src/keys.ts",
+            "web/src/components/KeysHud.tsx",
+            "web/src/termtabs.ts"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "There’s its name on the tab.",
+          "during": 0,
+          "sources": [
+            "web/src/keys.ts",
+            "web/src/components/KeysHud.tsx",
+            "web/src/termtabs.ts"
+          ],
+          "offsetSeconds": 8.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "An arrow puts the browser on one side. That dot means Settings is running.",
+          "during": 1,
+          "sources": [
+            "web/src/keys.ts",
+            "web/src/components/Dock.tsx",
+            "web/src/components/DockStack.tsx"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll pin it here. I’ll need it again before I move.",
+          "during": 1,
+          "sources": [
+            "web/src/keys.ts",
+            "web/src/components/Dock.tsx",
+            "web/src/components/DockStack.tsx"
+          ],
+          "offsetSeconds": 8.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Different desktop, same open windows. This one looks like Windows 2000.",
+          "during": 2,
+          "sources": [
+            "web/src/components/DesktopSettings.tsx"
+          ],
+          "offsetSeconds": 2
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The school sets the look. Lena can choose a desktop she knows.",
+          "during": 2,
+          "sources": [
+            "web/src/components/DesktopSettings.tsx"
+          ],
+          "offsetSeconds": 9.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Back to ours. Reload the page, and the server still answers.",
+          "during": 2,
+          "sources": [
+            "web/src/components/DesktopSettings.tsx"
+          ],
+          "offsetSeconds": 18.1
+        }
+      ]
+    },
+    {
+      "id": "s02-check-the-machine",
+      "chapter": "Check the machine",
+      "kind": "console",
+      "direction": "R3 · 2:15 to 3:20.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**2:15** · While the container handles a request, click CPU, Memory and Disk in turn. Hold each panel with its units readable. Voice at +0.5, +5.9 s. Sources: `web/src/components/applets/Cpu.tsx`, `web/src/components/applets/Memory.tsx`, `web/src/components/applets/Disk.tsx`.",
+          "expect": "CPU activity, used memory, disk use and disk reads and writes appear.",
+          "timelapse": false,
+          "rows": [
+            "C54",
+            "C55"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**2:25** · Open Control Center. Hold state and uptime. Click System. Under Overview find the actual nginx process. Keep process name and resource columns together. Voice at +0.6, +4.7 s. Sources: `web/src/components/ControlCenter.tsx`, `web/src/components/Overview.tsx`.",
+          "expect": "Running, time since boot and the web server process are legible.",
+          "timelapse": false,
+          "rows": [
+            "C59",
+            "C86"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**2:35** · In System click Environment, then Kernel log. Frame only neutral nonsecret system details. Click Copy diagnostics and hold its confirmation without pasting the clipboard. Exclude host paths and identifying user-agent strings from the frame. Voice at +0.3, +5.3 s. Sources: `web/src/components/SystemInfo.tsx`.",
+          "expect": "Environment values, real kernel messages and copy confirmation are visible in order.",
+          "timelapse": false,
+          "rows": [
+            "C87"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**2:45** · Settings → Machine. Read CPUs, memory and swap. Note original CPU count, change it by one and point to the pending mark. Restore the exact original count before leaving. Voice at +0.8, +7 s. Sources: `web/src/components/Options.tsx`.",
+          "expect": "The pending mark appears on change and clears on restore.",
+          "timelapse": false,
+          "rows": [
+            "C30"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**2:56** · Open Display and sound. Frame the selected terminal font and size without changing either. Voice at +0.7, +5.7 s. Sources: `web/src/components/Options.tsx`, `web/src/components/applets/Serial.tsx`, `docs/1.sdk/17.serial.md`, `web/src/components/applets/Bluetooth.tsx`, `docs/1.sdk/18.bluetooth.md`, `web/src/components/applets/Usb.tsx`, `docs/1.sdk/19.usb.md`.",
+          "expect": "The font and size settings are legible.",
+          "timelapse": false,
+          "rows": [
+            "C14",
+            "C89",
+            "C90",
+            "C91"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**3:07** · Open Settings → Storage. Hold disk size, the site storage bar with limit and actual status. Keep the indicator color and its text legible. Voice at +1, +7 s. Sources: `web/src/components/StorageQuota.tsx`, `web/src/components/Options.tsx`.",
+          "expect": "This browser reports either persistent or best effort. Capture the real result.",
+          "timelapse": false,
+          "rows": [
+            "C78",
+            "C100"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "Before I move this site, I want to know what it needs.",
+          "during": 0,
+          "sources": [
+            "web/src/components/applets/Cpu.tsx",
+            "web/src/components/applets/Memory.tsx",
+            "web/src/components/applets/Disk.tsx"
+          ],
+          "offsetSeconds": 0.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Look at the meters while the server handles a request.",
+          "during": 0,
+          "sources": [
+            "web/src/components/applets/Cpu.tsx",
+            "web/src/components/applets/Memory.tsx",
+            "web/src/components/applets/Disk.tsx"
+          ],
+          "offsetSeconds": 5.9
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Here’s how long my machine has been running.",
+          "during": 1,
+          "sources": [
+            "web/src/components/ControlCenter.tsx",
+            "web/src/components/Overview.tsx"
+          ],
+          "offsetSeconds": 0.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "In the process list there’s nginx, the program that actually serves my page.",
+          "during": 1,
+          "sources": [
+            "web/src/components/ControlCenter.tsx",
+            "web/src/components/Overview.tsx"
+          ],
+          "offsetSeconds": 4.7
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "If something goes wrong, these messages tell me what the kernel saw.",
+          "during": 2,
+          "sources": [
+            "web/src/components/SystemInfo.tsx"
+          ],
+          "offsetSeconds": 0.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "One click copies the diagnostics for the person who runs the lab.",
+          "during": 2,
+          "sources": [
+            "web/src/components/SystemInfo.tsx"
+          ],
+          "offsetSeconds": 5.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "A second processor would let me try Kubernetes. That change needs a reboot.",
+          "during": 3,
+          "sources": [
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 0.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll put it back until I’ve moved my site.",
+          "during": 3,
+          "sources": [
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 7
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "The terminal font and size are mine to set. I’ll keep these.",
+          "during": 4,
+          "sources": [
+            "web/src/components/Options.tsx",
+            "web/src/components/applets/Serial.tsx",
+            "docs/1.sdk/17.serial.md",
+            "web/src/components/applets/Bluetooth.tsx",
+            "docs/1.sdk/18.bluetooth.md",
+            "web/src/components/applets/Usb.tsx",
+            "docs/1.sdk/19.usb.md"
+          ],
+          "offsetSeconds": 0.7
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Compatible browsers also connect serial devices, Bluetooth Low Energy devices and USB hardware.",
+          "during": 4,
+          "sources": [
+            "web/src/components/Options.tsx",
+            "web/src/components/applets/Serial.tsx",
+            "docs/1.sdk/17.serial.md",
+            "web/src/components/applets/Bluetooth.tsx",
+            "docs/1.sdk/18.bluetooth.md",
+            "web/src/components/applets/Usb.tsx",
+            "docs/1.sdk/19.usb.md"
+          ],
+          "offsetSeconds": 5.7
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "And where’s the work itself? Storage shows what this browser keeps.",
+          "during": 5,
+          "sources": [
+            "web/src/components/StorageQuota.tsx",
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 1
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Persistent storage has protection. With best effort, the browser can reclaim space under pressure.",
+          "during": 5,
+          "sources": [
+            "web/src/components/StorageQuota.tsx",
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "s03-stop-and-come-back",
+      "chapter": "Stop and come back",
+      "kind": "console",
+      "direction": "R4 · 3:20 to 3:50.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**3:20** · At a fresh terminal run the counter. Let at least three values print. Click Control Center → Suspend. Record the last displayed number and hold the stopped state. Leave this counter terminal in front through Resume. Voice at +1.9, +10 s. Sources: `web/src/session.ts`, `web/src/components/ControlCenter.tsx`.",
+          "type": "i=0; while true; do echo \"$i\"; i=$((i+1)); sleep 1; done",
+          "expect": "The terminal stops printing. Resume is available.",
+          "timelapse": false,
+          "rows": [
+            "C82"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**3:34** · Click Resume. Label any shortened wait “Resume · [elapsed]”. Show the last old number followed by its successor. Stop the loop with Ctrl-C. Show the codewhale tab. Voice at +1.8, +9.6 s. Sources: `web/src/session.ts`, `web/src/components/ControlCenter.tsx`, `web/src/autosuspend.ts`, `web/src/components/Options.tsx`.",
+          "expect": "The counter continues in sequence. The assistant tab is present again.",
+          "timelapse": true,
+          "rows": [
+            "C82",
+            "C83"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "Before moving, I’ll stop here for a moment. Watch the last number.",
+          "during": 0,
+          "sources": [
+            "web/src/session.ts",
+            "web/src/components/ControlCenter.tsx"
+          ],
+          "offsetSeconds": 1.9
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Suspend. The terminal has stopped counting.",
+          "during": 0,
+          "sources": [
+            "web/src/session.ts",
+            "web/src/components/ControlCenter.tsx"
+          ],
+          "offsetSeconds": 10
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Resume. There’s the next number, and my assistant tab is back too.",
+          "during": 1,
+          "sources": [
+            "web/src/session.ts",
+            "web/src/components/ControlCenter.tsx",
+            "web/src/autosuspend.ts",
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Phones and tablets suspend hidden tabs by default. On computers it’s a setting.",
+          "during": 1,
+          "sources": [
+            "web/src/session.ts",
+            "web/src/components/ControlCenter.tsx",
+            "web/src/autosuspend.ts",
+            "web/src/components/Options.tsx"
+          ],
+          "offsetSeconds": 9.6
+        }
+      ]
+    },
+    {
+      "id": "s04-take-the-work-out",
+      "chapter": "Take the work out",
+      "kind": "console",
+      "direction": "R5 · 3:50 to 4:30.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**3:50** · In Lena’s first profile enter the two marker writes below. Read them back with cat ~/course-note /data/disk-note. Use sudo for the direct disk marker. Open Settings → Storage. Voice at +2.8, +13.3 s. Sources: `web/src/data.ts`, `web/src/components/Settings.tsx`.",
+          "type": "echo 'Home note 17' > ~/course-note && echo 'Disk note 42' | sudo tee /data/disk-note",
+          "expect": "The home marker reads “Home note 17”. The disk marker reads “Disk note 42”.",
+          "timelapse": false,
+          "rows": [
+            "C79"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**4:10** · Click Export in Storage. Label the wait “Disk export · [elapsed]”. Show the completed local download and its nonzero size. Keep the file private for R6. Show the neutral filename and size in the browser download list; keep the host file manager off screen. Voice at +2.7, +12.7 s. Sources: `web/src/data.ts`, `web/src/components/Settings.tsx`, `web/src/wayland/copyout.ts`.",
+          "expect": "The export exists on the host. No exported contents appear in the recording.",
+          "timelapse": true,
+          "rows": [
+            "C79",
+            "C104"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll leave a note in my home folder and another on the data disk.",
+          "during": 0,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx"
+          ],
+          "offsetSeconds": 2.8
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Remember those two numbers. I’ll look for both after the move.",
+          "during": 0,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx"
+          ],
+          "offsetSeconds": 13.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Export gives me one file with my whole disk. I’ll keep it private.",
+          "during": 1,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "web/src/wayland/copyout.ts"
+          ],
+          "offsetSeconds": 2.7
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "For just one or two files, a graphical file manager copies them out.",
+          "during": 1,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "web/src/wayland/copyout.ts"
+          ],
+          "offsetSeconds": 12.7
+        }
+      ]
+    },
+    {
+      "id": "s05-move-to-a-second-computer",
+      "chapter": "Move to a second computer",
+      "kind": "split",
+      "direction": "R6 · 4:30 to 5:45.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**4:30** · Use Lena’s display for two labelled, separately stored profiles. Cut full-size between “First computer” and “The computer of the library”. Cover library sign-in with its plate. The seat dialog comes before welcome. Hold the first browser, OS, invented address and start time. Click Use this window; cut to the first window saving and ending, then back to the library welcome form. Select Containers and Start. Keep the course image download, first boot, Node setup and private-network join under “First boot on this computer · [elapsed]”. End on the ready library machine. Voice at +1.5, +9.5, +16.5 s. Sources: `web/src/seat.ts`, `web/public/ended.html`.",
+          "expect": "The old window stops. Only the library window runs Lena’s session.",
+          "timelapse": true,
+          "rows": [
+            "C04"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**4:53** · In the library profile open Network and compare node name and IPv4 with the R1 frame. Verify off camera that the join-key count did not grow. At the shell run ll ~ then ls ~/field-guide/index.html. Voice at +1.6, +9.5 s. Sources: `docs/0.product/11.faq.md`, `web/src/tailscale.ts`, `backoffice/tailnet.go`.",
+          "expect": "The name and address match R1. The clean home listing has no field-guide folder and ls reports the missing file.",
+          "timelapse": false,
+          "rows": [
+            "C95",
+            "C64"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**5:08** · Settings → Storage → click “Import…”. Read the replacement warning, have the rig intercept Choose file and supply the private R5 export directly. Keep the native file chooser and host path out of every frame. Show the restart, cutting only the wait with “Import and restart · [elapsed]”. Voice at +1.3, +7.6 s. Sources: `web/src/data.ts`, `web/src/components/Settings.tsx`, `docs/0.product/9.security.md`.",
+          "expect": "The library profile boots from the imported disk.",
+          "timelapse": true,
+          "rows": [
+            "C79",
+            "C110"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**5:22** · Run the command below in the library shell. Then run docker start guide to restart the course container. If Docker startup takes time label “Container start · [elapsed]”. In W7 verify docker start guide, the imported mount and the page served to Daniel before accepting the move. Voice at +1.9, +9.5 s. Sources: `web/src/data.ts`, `web/src/components/Settings.tsx`, `docs/0.product/11.faq.md`.",
+          "type": "cat ~/course-note /data/disk-note && ls ~/field-guide/index.html",
+          "expect": "Both unique marker strings appear beside the saved file name. Docker reports guide.",
+          "timelapse": true,
+          "rows": [
+            "C79",
+            "C95"
+          ]
+        },
+        {
+          "who": "TEACHER",
+          "do": "**5:37** · On Daniel’s computer use the exact R1 saved address, with a fresh reload. Hold the real response and address bar together. Voice at +1.8 s. Sources: `web/src/tailscale.ts`, `backoffice/tailnet.go`.",
+          "expect": "Lena’s heading returns from the same name on port 8080 after the move.",
+          "timelapse": false,
+          "rows": [
+            "C64"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "At the library my browser finds my other session. I recognize its start time.",
+          "during": 0,
+          "sources": [
+            "web/src/seat.ts",
+            "web/public/ended.html",
+            "web/src/main.tsx",
+            "web/src/codewhale.ts",
+            "web/src/tailscale.ts"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll use this window. Watch the first machine save and stop.",
+          "during": 0,
+          "sources": [
+            "web/src/seat.ts",
+            "web/public/ended.html",
+            "web/src/main.tsx",
+            "web/src/codewhale.ts",
+            "web/src/tailscale.ts"
+          ],
+          "offsetSeconds": 9.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "This computer downloads the image and joins the course network on its first boot.",
+          "during": 0,
+          "sources": [
+            "web/src/seat.ts",
+            "web/public/ended.html",
+            "web/src/main.tsx",
+            "web/src/codewhale.ts",
+            "web/src/tailscale.ts"
+          ],
+          "offsetSeconds": 16.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "My network name and address followed me. Did the course folder come too?",
+          "during": 1,
+          "sources": [
+            "docs/0.product/11.faq.md",
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 1.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "No such file. My disk is still in the first browser.",
+          "during": 1,
+          "sources": [
+            "docs/0.product/11.faq.md",
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 9.5
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll import my saved disk file on this library computer.",
+          "during": 2,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 1.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "On a shared computer, export your work and reset the lab disk before leaving.",
+          "during": 2,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "docs/0.product/9.security.md"
+          ],
+          "offsetSeconds": 7.6
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Both numbers match. The import brought my course folder back too.",
+          "during": 3,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "docs/0.product/11.faq.md"
+          ],
+          "offsetSeconds": 1.9
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll start the container again. Daniel, try that same address.",
+          "during": 3,
+          "sources": [
+            "web/src/data.ts",
+            "web/src/components/Settings.tsx",
+            "docs/0.product/11.faq.md"
+          ],
+          "offsetSeconds": 9.5
+        },
+        {
+          "speaker": "TEACHER",
+          "text": "Same name, same heading. Your server is answering from the library computer.",
+          "during": 4,
+          "sources": [
+            "web/src/tailscale.ts",
+            "backoffice/tailnet.go"
+          ],
+          "offsetSeconds": 1.8
+        }
+      ]
+    },
+    {
+      "id": "s06-when-the-system-breaks",
+      "chapter": "When the system breaks",
+      "kind": "console",
+      "direction": "R7 · 5:45 to 6:45.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**5:45** · Keep the library copy labelled “Imported practice copy”. In its console remove the shell on this disposable guest only, then use Control Center → Reboot and confirm. Label any cut “Reboot · [elapsed]”. Hold the automatic boot reason. Voice at +2.1, +11.4 s. Sources: `web/src/components/ControlCenter.tsx`, `.agents/data-disk.md`, `web/src/boot.ts`, `test/distro.test.ts`.",
+          "type": "sudo rm /bin/sh && sync",
+          "expect": "The console reports “kw-overlay: SAFE MODE: /bin/sh is missing”. Retain the original export.",
+          "timelapse": true,
+          "rows": [
+            "C33",
+            "C81"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**6:01** · In the clean rescue shell run the command below. Frame both outputs. Read the actual reason first. If automatic recovery fails rehearsal, flag the change and use a clearly labelled manual safe boot and matching voice only after review. Voice at +1.8, +9.2 s. Sources: `.agents/data-disk.md`, `web/src/boot.ts`, `test/distro.test.ts`.",
+          "type": "cat /data/disk-note; cat ~/course-note",
+          "expect": "The direct disk marker prints. The home marker is missing in the clean system.",
+          "timelapse": false,
+          "rows": [
+            "C81"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**6:17** · On this imported Debian disk remove only the overlay marker for the missing shell using the repair command. In Control Center click Reboot again. Label “Restart after repair · [elapsed]”. Voice at +2.3, +11.1 s. Sources: `.agents/data-disk.md`, `web/src/boot.ts`, `web/src/components/Settings.tsx`, `web/public/reset.html`, `test/distro.test.ts`.",
+          "type": "sudo rm -f /data/distros/debian/upper/bin/sh /data/distros/debian/upper/usr/bin/sh",
+          "expect": "The repaired guest starts normally. No SAFE MODE message appears.",
+          "timelapse": true,
+          "rows": [
+            "C81",
+            "C80"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**6:34** · At the ordinary prompt in the library copy run the verification command. Voice at +3.3 s. Sources: `.agents/data-disk.md`, `web/src/boot.ts`, `test/distro.test.ts`.",
+          "type": "cat ~/course-note /data/disk-note",
+          "expect": "The home note “Home note 17” is readable again beside “Disk note 42”.",
+          "timelapse": false,
+          "rows": [
+            "C81"
+          ]
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "STUDENT",
+          "text": "This is my practice copy. I’ll break it on purpose and try a reboot.",
+          "during": 0,
+          "sources": [
+            "web/src/components/ControlCenter.tsx",
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 2.1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "The boot message names the missing shell.",
+          "during": 0,
+          "sources": [
+            "web/src/components/ControlCenter.tsx",
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 11.4
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "The clean system sees my disk note. Where’s my home note?",
+          "during": 1,
+          "sources": [
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 1.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "The lab sets the changes aside. Lena gets a working shell for the repair.",
+          "during": 1,
+          "sources": [
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 9.2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "I’ll remove the mark hiding the shell, then start the machine again.",
+          "during": 2,
+          "sources": [
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "web/src/components/Settings.tsx",
+            "web/public/reset.html",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 2.3
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Reset would erase the disk. This repair keeps her changes.",
+          "during": 2,
+          "sources": [
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "web/src/components/Settings.tsx",
+            "web/public/reset.html",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 11.1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Both notes again. Even the one in my home folder came back.",
+          "during": 3,
+          "sources": [
+            ".agents/data-disk.md",
+            "web/src/boot.ts",
+            "test/distro.test.ts"
+          ],
+          "offsetSeconds": 3.3
+        }
+      ]
+    },
+    {
+      "id": "s07-the-cloud-card-and-log-out",
+      "chapter": "The cloud card, and log out",
+      "kind": "console",
+      "direction": "R8 · 6:45 to 7:28.",
+      "screen": [
+        {
+          "who": "STUDENT",
+          "do": "**6:45** · Display “Local simulation: no real account, invented amounts” before changing the mock from no lease to active. Keep the label across the entire card shot. Label any cut “Sandbox lease update · [elapsed]”. Expand the desktop AWS Sandbox card. During the labelled cut run aws/step.sh lena-active off camera. Wait for Lena’s own card poll. Voice at +1.2, +9.1 s. Sources: `docs/0.product/10.deployment.md`, `docs/0.teaching/1.first-lab.md`, `backoffice/student_aws.go`, `deploy/README.md`.",
+          "expect": "Lena’s active lease, time left and spent against budget are visible.",
+          "timelapse": true,
+          "rows": [
+            "C93"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**7:00** · Frame the expanded card with spend by service, the resources that bill and scan time under the same label. Voice at +0.8, +7.3 s. Sources: `docs/0.product/10.deployment.md`, `docs/0.teaching/1.first-lab.md`, `backoffice/student_aws.go`.",
+          "expect": "The active scanned lease has service detail, resource names and a scan time.",
+          "timelapse": false,
+          "rows": [
+            "C93",
+            "C26"
+          ]
+        },
+        {
+          "who": "STUDENT",
+          "do": "**7:12** · Click Lena’s name → Log out, confirm and hold the save and neutral signed-out page. Keep simulation label until the card leaves the frame. Voice at +1.5, +8.8 s. Sources: `docs/0.teaching/1.first-lab.md`.",
+          "expect": "The session ends on the demo’s signed-out page.",
+          "timelapse": false,
+          "rows": [
+            "C08"
+          ]
+        },
+        {
+          "who": "EDIT",
+          "do": "End capture at 7:28.\n\n## Row id → scene → line or action\n\n16.6 seconds per primary live row on average. Times mark the action start. Add the voice offsets shown above for the spoken cues.\n\n| Row id | Scene | Time | Line or action |\n| --- | --- | --- | --- |\n| C04 | R6 | 4:30 | Action 1 and voice · `s05-move-to-a-second-computer.0`, `s05-move-to-a-second-computer.1`, `s05-move-to-a-second-computer.2` |\n| C08 | R8 | 7:12 | Action 3 and voice · `s07-the-cloud-card-and-log-out.4`, `s07-the-cloud-card-and-log-out.5` |\n| C100 | R3 | 3:07 | Action 6 and voice · `s02-check-the-machine.10`, `s02-check-the-machine.11` |\n| C104 | R5 | 4:10 | Voice · `s04-take-the-work-out.3` |\n| C110 | R6 | 5:08 | Voice · `s05-move-to-a-second-computer.6` |\n| C14 | R3 | 2:56 | Action 5 and voice · `s02-check-the-machine.8`, `s02-check-the-machine.9` |\n| C19 | R2 | 1:25 | Action 1 and voice · `s01-the-desktop-and-the-keys.0`, `s01-the-desktop-and-the-keys.1` |\n| C20 | R2 | 1:25 | Action 1 and voice · `s01-the-desktop-and-the-keys.0`, `s01-the-desktop-and-the-keys.1` |\n| C23 | R1 | 0:16 | Voice · `s00-your-machine-on-the-schools-network.4` |\n| C26 | R8 | 7:00 | Voice · `s07-the-cloud-card-and-log-out.3` |\n| C30 | R3 | 2:45 | Action 4 and voice · `s02-check-the-machine.6`, `s02-check-the-machine.7` |\n| C33 | R7 | 5:45 | Action 1 and voice · `s06-when-the-system-breaks.0`, `s06-when-the-system-breaks.1` |\n| C36 | R2 | 1:37 | Action 2 and voice · `s01-the-desktop-and-the-keys.2`, `s01-the-desktop-and-the-keys.3` |\n| C37 | R2 | 1:37 | Action 2 and voice · `s01-the-desktop-and-the-keys.2`, `s01-the-desktop-and-the-keys.3` |\n| C45 | R2 | 1:51 | Action 3 and voice · `s01-the-desktop-and-the-keys.4`, `s01-the-desktop-and-the-keys.5`, `s01-the-desktop-and-the-keys.6` |\n| C54 | R3 | 2:15 | Action 1 and voice · `s02-check-the-machine.0`, `s02-check-the-machine.1` |\n| C55 | R3 | 2:15 | Action 1 and voice · `s02-check-the-machine.0`, `s02-check-the-machine.1` |\n| C56 | R1 | 0:00 | Action 1 and voice · `s00-your-machine-on-the-schools-network.0`, `s00-your-machine-on-the-schools-network.1`, `s00-your-machine-on-the-schools-network.2` |\n| C59 | R3 | 2:25 | Action 2 and voice · `s02-check-the-machine.2`, `s02-check-the-machine.3` |\n| C63 | R1 | 0:16 | Action 2 and voice · `s00-your-machine-on-the-schools-network.3`, `s00-your-machine-on-the-schools-network.4`, `s00-your-machine-on-the-schools-network.5` |\n| C64 | R1<br>R6<br>R6 | 0:40<br>4:53<br>5:37 | Action 3 and voice · `s00-your-machine-on-the-schools-network.6`, `s00-your-machine-on-the-schools-network.7`, `s00-your-machine-on-the-schools-network.8`<br>Action 2 and voice · `s05-move-to-a-second-computer.3`, `s05-move-to-a-second-computer.4`<br>Action 5 and voice · `s05-move-to-a-second-computer.9` |\n| C65 | R1 | 0:57 | Action 4 and voice · `s00-your-machine-on-the-schools-network.9`, `s00-your-machine-on-the-schools-network.10`, `s00-your-machine-on-the-schools-network.11` |\n| C66 | R1 | 0:16 | Voice · `s00-your-machine-on-the-schools-network.5` |\n| C78 | R3 | 3:07 | Action 6 and voice · `s02-check-the-machine.10`, `s02-check-the-machine.11` |\n| C79 | R5<br>R5<br>R6<br>R6 | 3:50<br>4:10<br>5:08<br>5:22 | Action 1 and voice · `s04-take-the-work-out.0`, `s04-take-the-work-out.1`<br>Action 2 and voice · `s04-take-the-work-out.2`, `s04-take-the-work-out.3`<br>Action 3 and voice · `s05-move-to-a-second-computer.5`, `s05-move-to-a-second-computer.6`<br>Action 4 and voice · `s05-move-to-a-second-computer.7`, `s05-move-to-a-second-computer.8` |\n| C80 | R7 | 6:17 | Voice · `s06-when-the-system-breaks.5` |\n| C81 | R7<br>R7<br>R7<br>R7 | 5:45<br>6:01<br>6:17<br>6:34 | Action 1 and voice · `s06-when-the-system-breaks.0`, `s06-when-the-system-breaks.1`<br>Action 2 and voice · `s06-when-the-system-breaks.2`, `s06-when-the-system-breaks.3`<br>Action 3 and voice · `s06-when-the-system-breaks.4`, `s06-when-the-system-breaks.5`<br>Action 4 and voice · `s06-when-the-system-breaks.6` |\n| C82 | R4<br>R4 | 3:20<br>3:34 | Action 1 and voice · `s03-stop-and-come-back.0`, `s03-stop-and-come-back.1`<br>Action 2 and voice · `s03-stop-and-come-back.2`, `s03-stop-and-come-back.3` |\n| C83 | R4 | 3:34 | Voice · `s03-stop-and-come-back.3` |\n| C86 | R3 | 2:25 | Action 2 and voice · `s02-check-the-machine.2`, `s02-check-the-machine.3` |\n| C87 | R3 | 2:35 | Action 3 and voice · `s02-check-the-machine.4`, `s02-check-the-machine.5` |\n| C89 | R3 | 2:56 | Voice · `s02-check-the-machine.9` |\n| C90 | R3 | 2:56 | Voice · `s02-check-the-machine.9` |\n| C91 | R3 | 2:56 | Voice · `s02-check-the-machine.9` |\n| C93 | R8<br>R8 | 6:45<br>7:00 | Action 1 and voice · `s07-the-cloud-card-and-log-out.0`, `s07-the-cloud-card-and-log-out.1`<br>Action 2 and voice · `s07-the-cloud-card-and-log-out.2`, `s07-the-cloud-card-and-log-out.3` |\n| C95 | R6<br>R6 | 4:53<br>5:22 | Action 2 and voice · `s05-move-to-a-second-computer.3`, `s05-move-to-a-second-computer.4`<br>Action 4 and voice · `s05-move-to-a-second-computer.7`, `s05-move-to-a-second-computer.8` |\n| C96 | R2 | 1:25 | Action 1 and voice · `s01-the-desktop-and-the-keys.0`, `s01-the-desktop-and-the-keys.1` |",
+          "record": false
+        }
+      ],
+      "lines": [
+        {
+          "speaker": "NARRATOR",
+          "text": "This cloud sandbox is a local simulation. There’s no real account. The amounts are invented.",
+          "during": 0,
+          "sources": [
+            "docs/0.product/10.deployment.md",
+            "docs/0.teaching/1.first-lab.md",
+            "backoffice/student_aws.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 1.2
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "My lease is active. Here’s how much time and budget I have left.",
+          "during": 0,
+          "sources": [
+            "docs/0.product/10.deployment.md",
+            "docs/0.teaching/1.first-lab.md",
+            "backoffice/student_aws.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 9.1
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "That instance still costs money. The scan time tells me how fresh this is.",
+          "during": 1,
+          "sources": [
+            "docs/0.product/10.deployment.md",
+            "docs/0.teaching/1.first-lab.md",
+            "backoffice/student_aws.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 0.8
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Terraform and the AWS command line come with the course image.",
+          "during": 1,
+          "sources": [
+            "docs/0.product/10.deployment.md",
+            "docs/0.teaching/1.first-lab.md",
+            "backoffice/student_aws.go",
+            "deploy/README.md"
+          ],
+          "offsetSeconds": 7.3
+        },
+        {
+          "speaker": "STUDENT",
+          "text": "Log out. The machine saves my files before it signs me out.",
+          "during": 2,
+          "sources": [
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 1.5
+        },
+        {
+          "speaker": "NARRATOR",
+          "text": "Lena moved computers and repaired a broken system. She kept a disk file to carry home.",
+          "during": 2,
+          "sources": [
+            "docs/0.teaching/1.first-lab.md"
+          ],
+          "offsetSeconds": 8.8
+        }
+      ]
+    }
+  ]
+}

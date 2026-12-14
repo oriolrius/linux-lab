@@ -1,0 +1,17 @@
+{
+  "lines": {
+    "s00-your-machine-on-the-schools-network.5": {
+      "say": "S S H gets me to other servers. For files I use S C P or S F T P."
+    },
+    "s01-the-desktop-and-the-keys.4": {
+      "say": "Different desktop, same open windows. This one looks like Windows two thousand."
+    },
+    "s07-the-cloud-card-and-log-out.3": {
+      "say": "Terraform and the A W S command line come with the course image."
+    },
+    "s00-your-machine-on-the-schools-network.6": {
+      "tempo": 0.7,
+      "seed": 4111
+    }
+  }
+}
