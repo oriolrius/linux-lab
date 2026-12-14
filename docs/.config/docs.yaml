@@ -1,13 +1,61 @@
 # yaml-language-server: $schema=https://unpkg.com/undocs-nightly/schema/config.json
-name: unkernel
-shortDescription: Linux on WebAssembly
-description: A real Linux kernel, compiled to WebAssembly. Boot Alpine, Debian or your own aarch64 Linux userland in Node or the browser.
+# The documentation site of Linux Lab: the product (0.product), teaching with it
+# (0.teaching), the engine's SDK (1.sdk, upstream's pages, kept at their upstream
+# path) and how it is built (2.architecture).
+# 0.product and 0.teaching share the prefix 0 on purpose: sections with the same
+# number sort by name, so both stay in front of 1.sdk without renaming it.
+name: Linux Lab
+# The public address (GitHub Pages, .docs/static): absolute links and the
+# social card use it, also on the instructors' copy on our own server.
+url: https://linuxlab.oriolrius.me
+shortDescription: A real Linux machine for every student, in a browser tab
+description: Linux Lab gives every student a real Linux machine that runs in a browser tab, with nothing to install, and gives the instructor a live view of the whole class. Its engine is unkernel, a Linux kernel compiled to WebAssembly.
 
-themeColor: purple
-github: pithings/unkernel
+# The look and feel is oriolrius.me's (.docs/components/OriolriusTheme.vue):
+# amber is the picker's hue that the theme maps to the oriolrius.me orange.
+themeColor: amber
 
-# No landing page: `/` is the intro page (index.md).
-landing: false
+# No `github`: this site is not the engine's repository, and a GitHub mark in
+# the header reads as "the source of this product". The footer notes, the home
+# page and 2.architecture/1.engine.md credit the engine. The author is a social
+# (an object is taken as it is).
+# The logo, the favicon and the social card come from .docs/public/icon.svg,
+# which is Linux Lab's mark here (upstream's file is unkernel's mark: keep ours
+# on a merge).
+socials:
+  author:
+    icon: i-lucide-user-round
+    label: Oriol Rius, the author (oriolrius.me)
+    to: https://oriolrius.me
+  oriolrius-blog:
+    icon: i-lucide-notebook-pen
+    label: The author's blog (oriolrius.blog)
+    to: https://oriolrius.blog
+  oriolrius-cat:
+    icon: i-lucide-globe
+    label: The author's personal website (oriolrius.cat)
+    to: https://oriolrius.cat
+
+# The first note is the oriolrius.me mark (.docs/public/brand, copied from the
+# oriolrius.me site); OriolriusTheme.vue sizes it and swaps it in dark mode.
+footer:
+  notes:
+    - "[![oriolrius.me](/brand/logo-framed-orange.svg)](https://oriolrius.me)"
+    - "**Linux Lab**, a real Linux machine for every student, in a browser tab. Made by [Oriol Rius](https://oriolrius.me)."
+    - "Its engine is [unkernel](https://github.com/pithings/unkernel), open source, by Pooya Parsa."
+
+# `/` is the landing page, .docs/pages/index.vue. There is no docs-root index.md:
+# upstream's one is 2.architecture/1.engine.md, so that upstream's changes to it
+# still merge.
+landing: true
+
+redirects:
+  /engine: /architecture/engine
+  /product/backoffice-tour: /product/backoffice-tour-1
+  /product/console-tour: /product/console-tour-1
+  /product/overview: /product
+  /product/video: /product/demo
+  /teaching/students: /teaching
 
 # Cross-origin isolated (COEP require-corp, CORP cross-origin), so the
 # cross-origin isolated page (web/) can embed the docs in its Docs window.

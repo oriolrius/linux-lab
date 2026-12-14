@@ -1,0 +1,292 @@
+WEBVTT
+
+1
+00:00:01.424 --> 00:00:05.965
+<v Narrator>Each student in Linux Lab gets a
+Linux machine in a browser tab.
+
+2
+00:00:06.186 --> 00:00:11.368
+<v Daniel>I’m Daniel. From the backoffice I see
+who’s here for my Containers class.
+
+3
+00:00:11.588 --> 00:00:16.115
+<v Daniel>Five students so far, and more
+live terminals than students.
+
+4
+00:00:16.335 --> 00:00:21.477
+<v Narrator>The neighboring cards count their
+desktops and open tabs across the class.
+
+5
+00:00:21.697 --> 00:00:23.361
+<v Daniel>Here’s Lena in Containers.
+
+6
+00:00:23.361 --> 00:00:27.082
+<v Daniel>Each button opens one of her
+terminals, or her desktop.
+
+7
+00:00:27.301 --> 00:00:31.361
+<v Narrator>Each open tab sends a
+heartbeat every thirty seconds.
+
+8
+00:00:31.581 --> 00:00:35.788
+<v Daniel>We’ve got two people in Containers
+today. Where are the other three?
+
+9
+00:00:36.008 --> 00:00:41.543
+<v Narrator>The school sets the workshop names. Each
+tile counts the students who chose it.
+
+10
+00:00:43.812 --> 00:00:48.511
+<v Daniel>Omar just closed his last tab.
+Watch the number of students online.
+
+11
+00:00:48.732 --> 00:00:52.849
+<v Daniel>Four now. There’s Omar
+under Recently offline.
+
+12
+00:00:57.074 --> 00:01:04.127
+<v Narrator>A closed tab says goodbye at once. Without
+a goodbye, the lab waits ninety seconds.
+
+13
+00:01:08.367 --> 00:01:13.463
+<v Daniel>Omar still has a student record here.
+His earlier work stays available.
+
+14
+00:01:13.683 --> 00:01:17.970
+<v Daniel>I’ll search for part of our workshop
+name and keep only people online.
+
+15
+00:01:24.540 --> 00:01:28.791
+<v Daniel>That leaves Lena and Aina.
+Let’s see how Lena’s getting on.
+
+16
+00:01:29.951 --> 00:01:34.833
+<v Daniel>This is Lena’s page. Here’s the video
+we have from her earlier session.
+
+17
+00:01:35.052 --> 00:01:39.123
+<v Narrator>Her machine also has a name on
+the school’s private network.
+
+18
+00:01:39.343 --> 00:01:45.148
+<v Daniel>There’s the date she chose Containers. Her
+assistant and sandbox have tabs here too.
+
+19
+00:01:48.518 --> 00:01:52.996
+<v Daniel>Aina, first. Her web server
+sends back the heading she wrote.
+
+20
+00:01:57.670 --> 00:02:03.973
+<v Lena>Mine says 403 Forbidden. Daniel,
+does that mean my server stopped?
+
+21
+00:02:08.976 --> 00:02:12.964
+<v Lena>I’ll look for the file in my
+course folder. There it is.
+
+22
+00:02:13.184 --> 00:02:15.982
+<v Daniel>I see that listing on
+your lab desktop too.
+
+23
+00:02:16.204 --> 00:02:22.486
+<v Narrator>One picture each second, just of the
+lab. Her other browser tabs stay private.
+
+24
+00:02:23.944 --> 00:02:27.794
+<v Daniel>Lena, I’m taking your exercise
+terminal for a moment.
+
+25
+00:02:28.014 --> 00:02:31.433
+<v Lena>I see your name on the notice.
+Go ahead, I’m watching.
+
+26
+00:02:31.652 --> 00:02:37.372
+<v Daniel>Your server answered. Let’s ask Docker
+which folder the server actually reads.
+
+27
+00:02:40.598 --> 00:02:45.735
+<v Lena>There’s the problem. It reads the empty
+folder. My page is somewhere else.
+
+28
+00:02:45.956 --> 00:02:49.948
+<v Daniel>I’ll send the whole command together
+so you can follow what changes.
+
+29
+00:02:58.410 --> 00:03:03.532
+<v Lena>That starts the container again with my
+course folder where the server looks.
+
+30
+00:03:03.752 --> 00:03:07.806
+<v Narrator>The fix happens in the student’s
+own terminal, in front of her.
+
+31
+00:03:08.248 --> 00:03:12.537
+<v Daniel>Your turn, Lena. Try asking
+the server for your page again.
+
+32
+00:03:13.137 --> 00:03:16.759
+<v Lena>I see you’ve let go. And
+there’s my heading this time!
+
+33
+00:03:26.383 --> 00:03:31.084
+<v Daniel>Lena has an assistant in her lab.
+Here’s what she’s used so far.
+
+34
+00:03:31.305 --> 00:03:34.690
+<v Narrator>Keep that request count in
+mind for the next check.
+
+35
+00:03:36.801 --> 00:03:41.126
+<v Daniel>Lena, I’ll ask your assistant how
+to check that folder next time.
+
+36
+00:03:43.812 --> 00:03:46.913
+<v Lena>Your question just appeared
+in my assistant tab.
+
+37
+00:03:52.497 --> 00:03:57.337
+<v Lena>It explains what it’s looking for.
+Now watch the command in my terminal.
+
+38
+00:04:05.831 --> 00:04:07.800
+<v Daniel>What did you find out from the answer?
+
+39
+00:04:08.021 --> 00:04:12.554
+<v Lena>Now I know which folder the server
+reads, and how to check it myself.
+
+40
+00:04:16.920 --> 00:04:20.105
+<v Daniel>Let’s look at her usage now
+that the assistant has answered.
+
+41
+00:04:20.325 --> 00:04:25.967
+<v Narrator>Both totals went up. One question can
+take several requests to the model.
+
+42
+00:04:26.504 --> 00:04:30.819
+<v Lena>Class is over. I’ll sign out
+and let the recording finish.
+
+43
+00:04:35.901 --> 00:04:39.958
+<v Narrator>Each student has a recording account
+linked to their school email.
+
+44
+00:04:40.179 --> 00:04:44.930
+<v Daniel>There’s her earlier Linux shell workshop.
+I want today’s Containers session.
+
+45
+00:04:46.194 --> 00:04:48.994
+<v Daniel>I’ll keep just the sessions
+that have a recording.
+
+46
+00:04:49.215 --> 00:04:52.768
+<v Daniel>Watch what happened when Lena
+asked the server for her page.
+
+47
+00:04:55.969 --> 00:05:00.815
+<v Narrator>Daniel skips from the refusal to the
+new mount and Lena’s successful check.
+
+48
+00:05:08.795 --> 00:05:13.111
+<v Daniel>The text replay has our commands.
+I want the picture Lena saw.
+
+49
+00:05:13.331 --> 00:05:18.685
+<v Daniel>This desktop clip has finished uploading.
+The button tells me where it’s stored.
+
+50
+00:05:18.905 --> 00:05:21.264
+<v Daniel>Remember when Lena looked for her file?
+
+51
+00:05:30.132 --> 00:05:34.215
+<v Lena>There’s my listing again. You
+caught it on the desktop recording.
+
+52
+00:05:35.390 --> 00:05:39.058
+<v Daniel>I’ll open the downloaded video
+and play it on my computer.
+
+53
+00:05:41.753 --> 00:05:46.131
+<v Lena>There’s my file again, right
+where we paused the first clip.
+
+54
+00:05:51.612 --> 00:05:54.696
+<v Daniel>I’ll keep the address of
+this clip for our next class.
+
+55
+00:05:54.916 --> 00:05:59.458
+<v Narrator>A signed-in instructor who opens
+that link gets the same recording.
+
+56
+00:06:09.882 --> 00:06:13.077
+<v Lena>I saw the recording
+notice before I started.
+
+57
+00:06:13.077 --> 00:06:16.326
+<v Lena>It’s on my top bar and in my account menu.
+
+58
+00:06:16.546 --> 00:06:21.302
+<v Daniel>And I have the record: the class,
+Lena’s problem, and how we fixed it.
+
+59
+00:06:21.522 --> 00:06:25.770
+<v Narrator>Part two follows Daniel as he
+runs the service for the school.

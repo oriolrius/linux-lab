@@ -1,0 +1,129 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml systems
+!include puml-theme-oriolrius.puml
+title Linux Lab · systems (reference deployment)
+top to bottom direction
+skinparam nodesep 28
+skinparam ranksep 55
+
+' Arrow colours: orange = student's page, navy = backoffice,
+' slate dashed = guest network (tailnet, exit node), grey = storage.
+!$P = "#FF6600"
+!$B = "#151652"
+!$N = "#54595F"
+!$S = "#9A9A9A"
+
+actor "Student" as student
+actor "Instructor" as instructor
+
+node "Student's browser" as sbrowser {
+  component "Linux Lab page\nunkernel.wasm + kwemu\nDebian guest" as page <<key>>
+  database "Data disk\nOPFS / IndexedDB" as disk
+}
+
+node "Instructor's machine" as imachine {
+  component "Browser" as ibrowser
+  component "tailscale\nclient" as itail
+}
+
+node "Server · Docker" as server {
+  component "Nginx Proxy Manager\nTLS, host names" as npm
+
+  frame "lab stack" as stack {
+    component "auth\noauth2-proxy" as auth
+    component "backoffice-auth\noauth2-proxy" as boauth
+    component "web\npage, kernel,\ndistro images" as web
+    component "wisp\nWisp proxy" as wisp
+    component "backoffice\nGo + Vue" as bo <<accent>>
+    database "backoffice.db\nSQLite" as bodb
+    component "isb-browser\nLightpanda CDP" as isbb
+    component "headscale\n+ DERP relay" as hs
+    component "ts-exit\nexit node" as exit
+    component "exit-filter\nnginx SNI / Host" as exf
+    component "docs\nthis site\n(or a static host)" as docs
+  }
+
+  frame "Identity provider · Keycloak" as kc {
+    component "students' realm\nemail code" as students
+    component "staff realm\ninstructors" as staff
+  }
+  frame "Terminal recorder · asciinema" as asc {
+    component "asciinema-server" as ascs
+    database "asciinema-db\nPostgreSQL" as ascdb
+  }
+  frame "Media server · Kurento" as kur {
+    component "Kurento\nMedia Server" as kms
+    storage "recordings\nclips < 6 h" as rec
+  }
+  component "TURN server\ncoturn" as turn
+  frame "LLM gateway · LiteLLM" as llmf {
+    component "LiteLLM gateway\nvirtual keys" as litellm
+    component "Lightpanda MCP" as lpmcp
+  }
+}
+
+node "Storage server" as storage {
+  database "Object storage (S3)\nterminal recordings,\ndesktop clips" as s3
+}
+
+cloud "Internet" as inet
+cloud "AWS Innovation\nSandbox" as isb
+cloud "LLM providers" as llm
+
+' Student's page
+student -[$P]-> page
+page -[$P]- disk
+page -[$P]-> npm : HTTPS, WSS
+npm -[$P]-> auth : lab address
+auth -[$P]-> students : OIDC
+auth -[$P]-> web
+auth -[$P]-> wisp : /wisp/
+auth -[$P]-> bo : /api/student\n/api/presence
+wisp -[$P]-> inet : TCP
+page -[$P,dashed]-> turn : WebRTC
+turn -[$P,dashed]-> kms : 1 fps video
+
+' Guest network
+npm -[$N]-> hs : tailnet address
+page -[$N,dashed]-> exit : WireGuard\nover DERP
+exit -[$N]-> exf : internal hosts
+exit -[$N]-> inet : guest traffic
+exf -[$N]-> litellm : Codewhale
+itail -[$N,dashed]-> hs : tailnet
+
+' Instructor and backoffice
+instructor -[$B]-> ibrowser
+instructor -[$B]-> itail
+ibrowser -[$B]-> npm : backoffice address
+npm -[$B]-> boauth
+boauth -[$B]-> staff : OIDC
+boauth -[$B]-> bo
+npm -[$B]-> docs : docs address
+bo -[$B]-> students : sessions
+bo -[$B]-> hs : pre-auth keys
+bo -[$B]-> ascs : terminal streams
+bo -[$B]-> ascdb : accounts
+bo -[$B]-> kms : signalling
+bo -[$B]-> litellm : student keys
+bo -[$B]-> isbb
+isbb -[$B]-> isb : sign-in
+bo -[$B]-> isb : leases, spend
+
+' Storage
+bo -[$S]-> bodb
+kms -[$S]-> rec
+bo -[$S]-> rec : remux
+bo -[$S]-> s3 : desktop clips
+ascs -[$S]-> s3 : .cast.zst
+litellm -[$B]-> lpmcp
+litellm -[$B]-> llm
+
+legend right
+  <color:#FF6600>━━</color> student's page
+  <color:#151652>━━</color> instructor and backoffice
+  <color:#54595F>━━</color> guest network (tailnet)
+  <color:#9A9A9A>━━</color> storage
+  dashed: WebRTC, WireGuard
+endlegend
+@enduml

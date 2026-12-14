@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: MIT
+# Copyright (C) 2026 Oriol Rius
+#
+# Builds the Linux Lab docs site as static files and deploys it to GitHub
+# Pages. This file comes from the source repository, oriolrius/linux-lab
+# (docs/.docs/static/github/workflows/pages.yml), whose publish.sh copies it here.
+name: Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: .docs/static/build.sh --domain linuxlab.oriolrius.me
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: .output/public
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

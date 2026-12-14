@@ -1,0 +1,342 @@
+WEBVTT
+
+1
+00:00:00.171 --> 00:00:05.284
+<v Daniel>I’m Daniel. I teach here and run
+Linux Lab on our school’s servers.
+
+2
+00:00:05.504 --> 00:00:09.252
+<v Narrator>The school chooses each module
+and keeps the recordings.
+
+3
+00:00:09.252 --> 00:00:12.999
+<v Narrator>Only listed instructors get
+in with a school sign-in.
+
+4
+00:00:13.218 --> 00:00:16.420
+<v Daniel>We set which email domains
+get access and which
+
+5
+00:00:16.420 --> 00:00:19.141
+<v Daniel>proxies and browser origins we trust.
+
+6
+00:00:27.091 --> 00:00:31.378
+<v Daniel>Here’s the sign-in record:
+who, when, and from where.
+
+7
+00:00:31.598 --> 00:00:36.543
+<v Narrator>The server log also records each take
+and release of instructor control.
+
+8
+00:00:41.580 --> 00:00:46.218
+<v Daniel>Omar’s assistant keeps failing. Is
+his school account enabled? Yes.
+
+9
+00:00:53.390 --> 00:00:57.867
+<v Daniel>Let’s look at the last seven
+days. The dates here use UTC.
+
+10
+00:00:58.087 --> 00:01:02.138
+<v Narrator>The gateway prices each request
+from its own price list.
+
+11
+00:01:02.358 --> 00:01:08.546
+<v Daniel>Two days of class work. Lena’s requests
+went through. What happened to Omar’s?
+
+12
+00:01:14.266 --> 00:01:18.008
+<v Narrator>Omar kept requesting a model
+outside his allowed list.
+
+13
+00:01:18.008 --> 00:01:20.426
+<v Narrator>Daniel opens the student record.
+
+14
+00:01:23.364 --> 00:01:28.705
+<v Daniel>That’s Omar’s alias and issue date.
+Even I never see the key itself.
+
+15
+00:01:28.926 --> 00:01:32.909
+<v Daniel>I’ll revoke this one to stop the
+retries while we check his session.
+
+16
+00:01:40.971 --> 00:01:44.771
+<v Daniel>Look at his next request in my
+player. The service refuses it.
+
+17
+00:01:44.993 --> 00:01:49.198
+<v Narrator>The school chooses the models
+and tools its students may use.
+
+18
+00:01:53.724 --> 00:01:57.465
+<v Daniel>Let’s try the same question after
+Omar starts his machine again.
+
+19
+00:02:06.470 --> 00:02:11.038
+<v Daniel>He has an answer now. Same
+alias, new issue date.
+
+20
+00:02:25.532 --> 00:02:29.415
+<v Daniel>Back on the class page,
+Omar’s key shows Active again.
+
+21
+00:02:29.635 --> 00:02:35.386
+<v Narrator>His new requests add to his old totals.
+His usage history stays with him.
+
+22
+00:02:38.911 --> 00:02:43.585
+<v Daniel>Here’s our private network. How many
+student machines have joined today?
+
+23
+00:02:43.805 --> 00:02:47.860
+<v Narrator>The school keeps each machine’s
+identity across browsers.
+
+24
+00:02:48.080 --> 00:02:52.187
+<v Daniel>A join key works once. Here’s
+who gets through after that.
+
+25
+00:02:52.405 --> 00:02:56.194
+<v Narrator>Instructors reach students.
+Students stay apart.
+
+26
+00:02:56.194 --> 00:03:00.026
+<v Narrator>The exit refuses traffic
+to private addresses.
+
+27
+00:03:00.247 --> 00:03:04.500
+<v Daniel>I’ll find Lena’s machine. Its
+record tells me who owns it.
+
+28
+00:03:06.529 --> 00:03:09.647
+<v Daniel>This name and address are
+the ones I need for her site.
+
+29
+00:03:09.867 --> 00:03:14.164
+<v Daniel>Under Other machines I see my
+own computer and our exit node.
+
+30
+00:03:18.480 --> 00:03:23.229
+<v Narrator>Without this network, a proxy
+carries the lab page’s web traffic.
+
+31
+00:03:23.229 --> 00:03:26.205
+<v Narrator>It refuses private addresses and mail.
+
+32
+00:03:26.425 --> 00:03:30.080
+<v Daniel>Let’s open that name on
+port 8080 from my computer.
+
+33
+00:03:30.300 --> 00:03:35.051
+<v Lena>That’s my field guide, Daniel. You’re
+reading it from my browser tab.
+
+34
+00:03:36.415 --> 00:03:41.570
+<v Narrator>Here’s Aina’s device list:
+Daniel and the exit. No Lena.
+
+35
+00:03:41.790 --> 00:03:46.786
+<v Narrator>Aina tries Lena’s address directly.
+Watch what happens to the request.
+
+36
+00:03:48.501 --> 00:03:50.281
+<v Daniel>My computer reached Lena.
+
+37
+00:03:51.666 --> 00:03:55.020
+<v Narrator>Aina’s request times out
+even with the address.
+
+38
+00:03:59.436 --> 00:04:04.598
+<v Daniel>Is the school receiving desktop video?
+Here’s the health of our media server.
+
+39
+00:04:04.818 --> 00:04:09.554
+<v Narrator>Incoming video shows up even before
+an instructor opens the player.
+
+40
+00:04:10.931 --> 00:04:15.707
+<v Daniel>Aina’s recorder is running. I’ll
+open her desktop in another tab.
+
+41
+00:04:25.308 --> 00:04:29.805
+<v Daniel>Watch the viewer count on her stream.
+It just went from zero to one.
+
+42
+00:04:30.025 --> 00:04:34.509
+<v Daniel>Here’s Lena’s share of the finished
+clips. Remember the count and size.
+
+43
+00:04:39.938 --> 00:04:42.425
+<v Narrator>Her profile shows the same figures.
+
+44
+00:04:42.425 --> 00:04:46.390
+<v Narrator>The school chooses who keeps
+and reads this evidence.
+
+45
+00:04:46.610 --> 00:04:50.802
+<v Daniel>That bucket check came after Lena’s
+upload. The local queue is below it.
+
+46
+00:04:57.374 --> 00:05:02.830
+<v Narrator>A failed upload stays on disk for
+ten retries, five minutes apart.
+
+47
+00:05:03.051 --> 00:05:06.495
+<v Daniel>Our monitoring service reads
+these same totals here.
+
+48
+00:05:06.715 --> 00:05:10.967
+<v Narrator>It gets figures for the service
+without a list of student names.
+
+49
+00:05:11.605 --> 00:05:16.623
+<v Narrator>The cloud sandbox is a local
+simulation. There’s no real account.
+
+50
+00:05:16.623 --> 00:05:18.753
+<v Narrator>The amounts are invented.
+
+51
+00:05:18.974 --> 00:05:24.464
+<v Daniel>Normally the backoffice signs in with a
+one-time code. I’ll refresh the leases.
+
+52
+00:05:27.849 --> 00:05:33.127
+<v Lena>My request is waiting. Does that
+budget cover our exercise, Daniel?
+
+53
+00:05:33.347 --> 00:05:38.771
+<v Daniel>It does. I could deny it, or review
+it on your page. I’ll approve it here.
+
+54
+00:05:40.349 --> 00:05:44.557
+<v Daniel>Keep your card open, Lena. What
+happens when it checks again?
+
+55
+00:05:49.184 --> 00:05:53.709
+<v Lena>It says Active now, and
+there’s the time my lease ends.
+
+56
+00:05:53.929 --> 00:05:59.110
+<v Daniel>Marc is well inside his budget. The
+seventy percent warning card reads zero.
+
+57
+00:06:01.656 --> 00:06:06.372
+<v Daniel>This line counts a lease I can’t open.
+My role doesn’t cover that account.
+
+58
+00:06:06.592 --> 00:06:10.687
+<v Narrator>That lease belongs to Aina.
+Here’s the view from her seat.
+
+59
+00:06:10.906 --> 00:06:16.097
+<v Narrator>She gets her total against the budget.
+The service has no scan for her account.
+
+60
+00:06:16.317 --> 00:06:18.353
+<v Daniel>My role covers Marc’s account.
+
+61
+00:06:18.353 --> 00:06:22.830
+<v Daniel>I can request temporary credentials
+or a one-time console link.
+
+62
+00:06:23.050 --> 00:06:25.235
+<v Daniel>Two figures, each with its date:
+
+63
+00:06:25.235 --> 00:06:28.986
+<v Daniel>the portal’s lease total
+and the scan’s cost detail.
+
+64
+00:06:29.206 --> 00:06:34.401
+<v Daniel>Follow the charge down to the service
+and region. That instance still bills.
+
+65
+00:06:34.915 --> 00:06:39.892
+<v Daniel>Here’s a write in Marc’s account, and
+my earlier request for credentials.
+
+66
+00:06:41.920 --> 00:06:47.246
+<v Narrator>Instructors leave a record too. Each
+entry names the person and role.
+
+67
+00:06:52.849 --> 00:06:56.622
+<v Daniel>Our guides open here, with our
+school’s own name and look.
+
+68
+00:06:58.525 --> 00:07:01.298
+<v Narrator>Each page load checks for a new release.
+
+69
+00:07:01.298 --> 00:07:05.103
+<v Narrator>A student’s second window
+saves and stops the first.
+
+70
+00:07:05.323 --> 00:07:09.702
+<v Daniel>I choose which services to run.
+The records stay with our school.

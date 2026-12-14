@@ -1,0 +1,29 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml journey
+!include puml-theme-oriolrius.puml
+title Linux Lab · a student's lab session
+
+start
+:Open the lab's address in a browser;
+:Sign in with the school's account;
+:Choose the workshop;
+:The Linux machine starts in the tab;
+note right
+  Nothing is installed
+  on the device.
+end note
+repeat
+  :Try a step of the lab;
+  if (Does it work?) then (yes)
+    :Go to the next step;
+  else (no)
+    :Read the error;
+    :Ask the AI assistant,\nor the instructor types\nin the same terminal;
+    :Fix it and try again;
+  endif
+repeat while (Is the lab done?) is (not yet) not (yes)
+:Log out: the files stay on the disk;
+:Come back later, at home or in class:\nthe same machine, the same files;
+stop
+@enduml

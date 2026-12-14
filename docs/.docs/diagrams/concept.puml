@@ -1,0 +1,41 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml concept
+!include puml-theme-oriolrius.puml
+title Linux Lab · the idea
+left to right direction
+skinparam nodesep 30
+skinparam ranksep 70
+
+actor "Student" as student
+actor "Instructor" as instructor
+
+node "The student's own device" as device {
+  frame "One browser tab" as tab {
+    component "A real Linux machine\nLinux kernel, Debian,\nthe tools of the course" as machine <<key>>
+    database "The student's disk\nkept in the browser" as disk
+  }
+}
+
+node "The school's server" as server {
+  component "Lab page\nserved like any web page" as page
+  component "Class services\nlogin, live view,\nrecordings, AI assistant" as services <<accent>>
+  component "Network proxy\nthe machine's way\nto the internet" as proxy
+}
+
+cloud "Internet\npackages, git, cloud" as inet
+
+student --> machine : types commands
+machine -- disk : files stay here
+tab --> page : loads the page once
+machine --> services : terminals and desktop,\nlive
+machine --> proxy : network traffic
+proxy --> inet
+services <-- instructor : watches, helps,\nreplays
+
+legend right
+  The machine computes on the student's device.
+  The server only serves the page, carries the
+  network traffic and keeps what the class records.
+endlegend
+@enduml

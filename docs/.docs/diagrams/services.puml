@@ -1,0 +1,43 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml services
+!include puml-theme-oriolrius.puml
+title Codewhale key and AWS sandbox
+autonumber "<b>0"
+
+actor "Student" as student
+actor "Instructor" as inst
+participant "Linux Lab page\n+ guest" as page <<key>>
+participant "backoffice" as bo
+database "backoffice.db\nSQLite" as db
+participant "LiteLLM\nLLM gateway" as llm
+participant "isb-browser\nLightpanda" as isbb
+participant "AWS Innovation\nSandbox" as isb <<ext>>
+
+== Codewhale key (every boot) ==
+page -> bo : POST /api/student/codewhale
+bo -> db : key of the student?
+opt no key, or LiteLLM no longer has it
+  bo -> llm : make key console-<email> (master key)
+  bo -> db : keep the key (LiteLLM keeps only its hash)
+end
+bo --> page : apiKey, baseUrl, model, mcpUrl
+page -> page : vm.exec: write ~~/.codewhale
+student -> page : codewhale
+page -> llm : chat + Lightpanda MCP (through the exit node)
+inst -> bo : LLM page: usage, Revoke key
+bo -> llm : daily activity by key, delete key
+
+== AWS sandbox (backoffice, in the background) ==
+bo -> isbb : sign in (CDP): password + TOTP
+isbb -> isb : Identity Center
+isb --> bo : ISB token (refresh every hour)
+loop poll
+  bo -> isb : leases, lease requests
+  bo -> isb : Cost Explorer, resources, CloudTrail\n(accounts where the instructor has a role)
+end
+inst -> bo : Approve / Deny a lease request
+bo -> isb : review
+page -> bo : GET /api/student/aws (every 60 s)
+bo --> page : lease, time left, spend (from the poll)
+@enduml

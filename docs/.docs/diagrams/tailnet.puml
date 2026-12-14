@@ -1,0 +1,44 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml tailnet
+!include puml-theme-oriolrius.puml
+title Tailnet and exit node
+autonumber "<b>0"
+
+actor "Instructor" as inst
+participant "Linux Lab page\nSDK tailscale" as page <<key>>
+participant "backoffice" as bo
+database "backoffice.db\nSQLite" as db
+participant "headscale\n+ DERP relay" as hs
+participant "ts-exit\nexit node" as exit
+participant "exit-filter\nnginx" as exf
+participant "Internet" as inet <<ext>>
+
+== Join ==
+page -> bo : POST /api/student/tailnet {key, have}
+bo -> db : node identity of the student?
+alt the student has a node
+  bo --> page : host name + node identity
+else first node
+  bo -> hs : POST /api/v1/preauthkey (tag:student, one use, 15 min)
+  bo --> page : host name + pre-auth key
+end
+page -> hs : register (WebSocket /ts2021)
+hs --> page : address, netmap (only the instructors)
+page -> bo : POST /api/student/tailnet/node {state, ipv4}
+bo -> hs : delete the student's other nodes, rename this one
+bo -> db : keep the node identity
+
+== Guest traffic ==
+page -> hs : WireGuard over DERP (WebSocket /derp)
+hs -> exit : relay
+alt internet
+  exit -> inet : ping, UDP, every TCP port\n(no private ranges, no SMTP)
+else an internal host name (LLM gateway, ...)
+  exit -> exf : HTTPS, SNI / Host in allow.map
+end
+
+== Instructor ==
+inst -> hs : tailscale up (instructor's user)
+inst -> page : ssh, http to <host> (policy: instructors reach every node)
+@enduml

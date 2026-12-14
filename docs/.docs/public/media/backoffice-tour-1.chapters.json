@@ -1,0 +1,35 @@
+{
+  "duration": 387.067,
+  "chapters": [
+    {
+      "id": "s00-find-the-class",
+      "title": "Find the class",
+      "start": 0
+    },
+    {
+      "id": "s01-find-lena",
+      "title": "Find Lena",
+      "start": 64.533
+    },
+    {
+      "id": "s02-help-at-the-failure",
+      "title": "Help at the failure",
+      "start": 105.567
+    },
+    {
+      "id": "s03-teach-through-the-assistant",
+      "title": "Teach through the assistant",
+      "start": 197.167
+    },
+    {
+      "id": "s04-find-the-evidence",
+      "title": "Find the evidence",
+      "start": 266.367
+    },
+    {
+      "id": "s05-close",
+      "title": "Close",
+      "start": 367.033
+    }
+  ]
+}

@@ -1,0 +1,83 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml platform
+!include puml-theme-oriolrius.puml
+title Linux Lab · building blocks
+top to bottom direction
+skinparam nodesep 26
+skinparam ranksep 60
+
+' Arrow colours: orange = the student's page, navy = the instructor and the
+' class services, slate dashed = the private network.
+!$P = "#FF6600"
+!$B = "#151652"
+!$N = "#54595F"
+
+actor "Student" as student
+actor "Instructor" as instructor
+
+node "Student's browser" as sbrowser {
+  component "Lab page\ndesktop, terminals, windows" as page <<key>>
+  component "Engine\nunkernel: Linux kernel\nand arm64 CPU in WebAssembly" as engine <<key>>
+  database "Data disk\nin the browser" as disk
+}
+
+node "Instructor's browser" as ibrowser {
+  component "Backoffice page\nlive class, students,\nrecordings, usage" as bopage
+}
+
+node "Your server · containers" as server {
+  frame "Core · always" as core {
+    component "web\nthe page, the kernel,\nthe system image" as web
+    component "wisp\nnetwork proxy" as wisp
+    storage "System image\nDebian with the\ntools of the course" as image
+  }
+  frame "Class services · choose what you need" as class {
+    component "Login\nOpenID Connect proxy" as auth
+    component "backoffice\npresence, workshops,\nsessions, control" as bo <<accent>>
+    database "backoffice\ndatabase" as bodb
+    component "Terminal recorder\nasciinema server" as asc
+    component "Desktop recorder\nmedia server + TURN" as media
+    component "Private network\nheadscale + exit node" as tailnet
+    component "AI gateway\none key per student" as llm
+  }
+}
+
+cloud "Your identity provider" as idp
+cloud "Internet" as inet
+cloud "LLM providers\nor your own models" as models
+cloud "Cloud sandbox\naccounts" as sandbox
+database "Object storage\nS3 compatible" as s3
+
+student -[$P]-> page
+page -[$P]- engine
+engine -[$P]- disk
+page -[$P]-> web : loads once
+web -[$P]- image
+engine -[$P]-> wisp : TCP
+wisp -[$P]-> inet
+page -[$P]-> auth : sign in
+auth -[$P]-> idp
+page -[$P]-> bo : presence,\nterminal streams
+page -[$P,dashed]-> media : desktop video
+engine -[$N,dashed]-> tailnet : WireGuard
+tailnet -[$N]-> inet : exit node
+
+instructor -[$B]-> bopage
+bopage -[$B]-> bo
+bo -[$B]-> bodb
+bo -[$B]-> asc
+bo -[$B]-> media
+bo -[$B]-> tailnet : node keys
+bo -[$B]-> llm : student keys
+bo -[$B]-> sandbox : leases, spend
+llm -[$B]-> models
+asc -[$B]-> s3
+media -[$B]-> s3 : clips
+
+legend right
+  <color:#FF6600>━━</color> the student's page
+  <color:#151652>━━</color> the instructor and the class services
+  <color:#54595F>━━</color> the private network
+endlegend
+@enduml

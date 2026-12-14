@@ -1,0 +1,45 @@
+{
+  "duration": 447.1,
+  "chapters": [
+    {
+      "id": "s00-your-machine-on-the-schools-network",
+      "title": "Your machine on the school's network",
+      "start": 0
+    },
+    {
+      "id": "s01-the-desktop-and-the-keys",
+      "title": "The desktop and the keys",
+      "start": 90.5
+    },
+    {
+      "id": "s02-check-the-machine",
+      "title": "Check the machine",
+      "start": 133.2
+    },
+    {
+      "id": "s03-stop-and-come-back",
+      "title": "Stop and come back",
+      "start": 196.8
+    },
+    {
+      "id": "s04-take-the-work-out",
+      "title": "Take the work out",
+      "start": 233.267
+    },
+    {
+      "id": "s05-move-to-a-second-computer",
+      "title": "Move to a second computer",
+      "start": 271.067
+    },
+    {
+      "id": "s06-when-the-system-breaks",
+      "title": "When the system breaks",
+      "start": 352.967
+    },
+    {
+      "id": "s07-the-cloud-card-and-log-out",
+      "title": "The cloud card, and log out",
+      "start": 406.933
+    }
+  ]
+}

@@ -1,0 +1,35 @@
+{
+  "duration": 431,
+  "chapters": [
+    {
+      "id": "s00-who-gets-in-and-what-stays",
+      "title": "Who gets in, and what stays",
+      "start": 0
+    },
+    {
+      "id": "s01-the-assistant-use-cost-keys",
+      "title": "The assistant: use, cost, keys",
+      "start": 46.633
+    },
+    {
+      "id": "s02-the-private-network",
+      "title": "The private network",
+      "start": 155.8
+    },
+    {
+      "id": "s03-the-recordings-from-the-stream-to-the-storage",
+      "title": "The recordings: from the stream to the storage",
+      "start": 235.967
+    },
+    {
+      "id": "s04-the-cloud-sandbox",
+      "title": "The cloud sandbox",
+      "start": 311.6
+    },
+    {
+      "id": "s05-close",
+      "title": "Close",
+      "start": 409
+    }
+  ]
+}

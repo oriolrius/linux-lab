@@ -1,0 +1,35 @@
+{
+  "duration": 464.1,
+  "chapters": [
+    {
+      "id": "s00-join",
+      "title": "Join",
+      "start": 0
+    },
+    {
+      "id": "s01-the-apps-of-the-course",
+      "title": "The apps of the course",
+      "start": 67.1
+    },
+    {
+      "id": "s02-build-the-course-site",
+      "title": "Build the course site",
+      "start": 116.833
+    },
+    {
+      "id": "s03-get-help",
+      "title": "Get help",
+      "start": 299.033
+    },
+    {
+      "id": "s04-your-work-stays",
+      "title": "Your work stays",
+      "start": 405.533
+    },
+    {
+      "id": "s05-close",
+      "title": "Close",
+      "start": 450.8
+    }
+  ]
+}

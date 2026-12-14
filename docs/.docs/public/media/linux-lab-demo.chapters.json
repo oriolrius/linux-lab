@@ -1,0 +1,75 @@
+{
+  "duration": 287.133,
+  "chapters": [
+    {
+      "id": "s00-title",
+      "title": "Linux Lab",
+      "start": 0
+    },
+    {
+      "id": "s01-the-first-hour",
+      "title": "The first hour",
+      "start": 3
+    },
+    {
+      "id": "s02-the-task",
+      "title": "One address, one task",
+      "start": 9.467
+    },
+    {
+      "id": "s03-join-the-workshop",
+      "title": "Join the workshop",
+      "start": 23.567
+    },
+    {
+      "id": "s04-write-the-page",
+      "title": "Write the page",
+      "start": 52.533
+    },
+    {
+      "id": "s05-start-the-container",
+      "title": "Start the container",
+      "start": 79
+    },
+    {
+      "id": "s06-test-the-connection",
+      "title": "Test the connection",
+      "start": 113.267
+    },
+    {
+      "id": "s07-find-lenas-terminal",
+      "title": "Find Lena’s terminal",
+      "start": 131.6
+    },
+    {
+      "id": "s08-check-the-ports",
+      "title": "Check the ports",
+      "start": 153.533
+    },
+    {
+      "id": "s09-publish-the-port",
+      "title": "Publish the port",
+      "start": 187.967
+    },
+    {
+      "id": "s10-open-the-page",
+      "title": "Open the page",
+      "start": 212.8
+    },
+    {
+      "id": "s11-replay-the-session",
+      "title": "Replay the session",
+      "start": 229.4
+    },
+    {
+      "id": "s12-what-the-class-gets",
+      "title": "What the class gets",
+      "start": 250.467
+    },
+    {
+      "id": "s13-try-one-workshop",
+      "title": "Try one workshop",
+      "start": 268.667
+    }
+  ]
+}

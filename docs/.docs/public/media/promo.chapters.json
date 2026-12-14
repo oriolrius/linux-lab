@@ -1,0 +1,30 @@
+{
+  "duration": 102.0667,
+  "chapters": [
+    {
+      "id": "p01-boot",
+      "title": "Linux in a browser tab",
+      "start": 0
+    },
+    {
+      "id": "p05-class",
+      "title": "Help a student in class",
+      "start": 19.8333
+    },
+    {
+      "id": "p09-assistant",
+      "title": "AI help, recordings and the class network",
+      "start": 42.3333
+    },
+    {
+      "id": "p13-disk",
+      "title": "Save the work, watch the budget",
+      "start": 72.0667
+    },
+    {
+      "id": "p15-school",
+      "title": "Run it at your school",
+      "start": 86.0667
+    }
+  ]
+}

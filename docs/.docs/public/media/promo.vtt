@@ -1,0 +1,120 @@
+WEBVTT
+
+1
+00:00:00.250 --> 00:00:04.104
+In Linux Lab, each student
+starts with one tab.
+
+2
+00:00:04.817 --> 00:00:08.678
+That tab boots a real Linux
+kernel on the student’s device.
+
+3
+00:00:09.817 --> 00:00:15.360
+On one desktop, a student edits a page,
+runs Docker and checks the result.
+
+4
+00:00:16.083 --> 00:00:19.018
+The launcher puts the
+course apps within reach.
+
+5
+00:00:20.083 --> 00:00:23.852
+Lena’s container runs,
+but her page won’t open.
+
+6
+00:00:23.852 --> 00:00:25.536
+Daniel finds her row.
+
+7
+00:00:26.250 --> 00:00:30.292
+From his desk, her instructor
+sees the request that failed.
+
+8
+00:00:31.250 --> 00:00:33.960
+Daniel takes control and checks the port.
+
+9
+00:00:33.960 --> 00:00:36.471
+Both keyboards work in the same shell.
+
+10
+00:00:37.250 --> 00:00:40.263
+Lena publishes the port herself.
+
+11
+00:00:40.263 --> 00:00:41.864
+There’s her page.
+
+12
+00:00:42.583 --> 00:00:46.665
+Each student’s AI assistant
+explains commands in the terminal.
+
+13
+00:00:46.665 --> 00:00:49.628
+Its requests go through
+the school’s gateway.
+
+14
+00:00:50.350 --> 00:00:52.602
+Each student has a separate key.
+
+15
+00:00:52.602 --> 00:00:55.206
+The school sees each student’s usage.
+
+16
+00:00:55.917 --> 00:01:00.430
+With recordings on, instructors
+replay terminal sessions after class.
+
+17
+00:01:00.430 --> 00:01:03.897
+The school keeps those
+recordings in its own storage.
+
+18
+00:01:04.617 --> 00:01:09.355
+On the school’s private network,
+instructors reach each machine by name.
+
+19
+00:01:09.355 --> 00:01:11.593
+Students cannot reach one another.
+
+20
+00:01:12.317 --> 00:01:16.244
+Students suspend their work
+and resume in the same browser.
+
+21
+00:01:16.244 --> 00:01:18.907
+They can also save their disk to a file.
+
+22
+00:01:20.317 --> 00:01:25.264
+The cloud sandbox shows students their
+remaining time and how much they’ve spent.
+
+23
+00:01:26.317 --> 00:01:29.964
+Your school hosts the service
+and chooses the modules.
+
+24
+00:01:29.964 --> 00:01:35.165
+Each lab uses the student’s processor,
+so there’s no student machine to rent.
+
+25
+00:01:36.317 --> 00:01:39.192
+Start with a workshop you already teach.
+
+26
+00:01:39.192 --> 00:01:41.349
+Give each student a Linux tab.

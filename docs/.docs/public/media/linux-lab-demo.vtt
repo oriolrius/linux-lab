@@ -1,0 +1,288 @@
+WEBVTT
+
+1
+00:00:03.600 --> 00:00:08.740
+<v Narrator>A workshop on containers can start
+with an hour spent setting up laptops.
+
+2
+00:00:10.067 --> 00:00:14.357
+<v Narrator>Daniel gives his class one address
+and the task on this slide.
+
+3
+00:00:14.607 --> 00:00:17.499
+<v Narrator>Each student needs only a current browser.
+
+4
+00:00:17.499 --> 00:00:22.864
+<v Narrator>There is no installer, virtual machine
+to set up, or cloud machine to rent.
+
+5
+00:00:23.589 --> 00:00:28.529
+<v Lena>I open the address Daniel gave us
+and sign in with my school account.
+
+6
+00:00:28.749 --> 00:00:33.324
+<v Lena>That's my name. I can see what
+the lab records before I start.
+
+7
+00:00:37.009 --> 00:00:41.953
+<v Narrator>In a few seconds, Lena has a
+terminal on her own Debian desktop.
+
+8
+00:00:42.172 --> 00:00:47.300
+<v Narrator>A real Linux kernel runs here,
+inside the browser tab on her device.
+
+9
+00:00:47.519 --> 00:00:52.138
+<v Lena>I'll open a new terminal
+tab for today's exercise.
+
+10
+00:00:53.059 --> 00:00:56.253
+<v Lena>I'll keep my page in a folder of its own.
+
+11
+00:00:56.703 --> 00:00:58.377
+<v Lena>One heading is enough.
+
+12
+00:00:58.377 --> 00:01:03.066
+<v Lena>If I get those words back, I
+know the server found my file.
+
+13
+00:01:03.286 --> 00:01:08.239
+<v Narrator>In the first minute, Lena has already
+used the terminal to write her page.
+
+14
+00:01:08.459 --> 00:01:11.562
+<v Narrator>Debian gives her apt
+to install packages and
+
+15
+00:01:11.562 --> 00:01:14.724
+<v Narrator>sudo to run commands as the administrator.
+
+16
+00:01:14.946 --> 00:01:18.581
+<v Narrator>These are the tools she can
+use later on a Linux server.
+
+17
+00:01:19.503 --> 00:01:24.132
+<v Lena>I'll run nginx in a container
+and give it my folder to read.
+
+18
+00:01:24.350 --> 00:01:29.266
+<v Narrator>Docker is already in the system image
+that the school gives each student.
+
+19
+00:01:29.484 --> 00:01:35.188
+<v Lena>The first command starts Docker too. I'll
+wait for the image to finish downloading.
+
+20
+00:01:35.406 --> 00:01:39.490
+<v Narrator>The school's server sends the
+lab page and system image.
+
+21
+00:01:39.490 --> 00:01:42.388
+<v Narrator>Lena's own device does the computing.
+
+22
+00:01:42.607 --> 00:01:44.873
+<v Narrator>That keeps the school server small.
+
+23
+00:01:44.873 --> 00:01:49.216
+<v Narrator>Its cost does not grow with the
+hours students spend on the lab.
+
+24
+00:01:53.789 --> 00:01:58.950
+<v Lena>I'll try the port Daniel gave us
+before I open the page in a browser.
+
+25
+00:01:59.170 --> 00:02:03.395
+<v Lena>No connection. Let me check whether
+the container is still running.
+
+26
+00:02:03.616 --> 00:02:08.494
+<v Lena>It's up. I have a running container,
+but nothing answers on my machine.
+
+27
+00:02:08.713 --> 00:02:11.189
+<v Lena>Daniel, could you look at this with me?
+
+28
+00:02:12.121 --> 00:02:16.950
+<v Daniel>Here's my class. I can open any
+student's terminal from this list.
+
+29
+00:02:17.532 --> 00:02:22.269
+<v Narrator>Daniel sees what Lena sees, down
+to each character she types.
+
+30
+00:02:22.490 --> 00:02:26.800
+<v Narrator>He can help from his desk without
+asking Lena to share her screen.
+
+31
+00:02:27.020 --> 00:02:30.296
+<v Daniel>I see your request and the
+container just below it.
+
+32
+00:02:30.296 --> 00:02:33.129
+<v Daniel>Let's look at that ports column together.
+
+33
+00:02:33.952 --> 00:02:38.447
+<v Daniel>I’ll type one check. Watch the
+line just below your command.
+
+34
+00:02:38.667 --> 00:02:41.714
+<v Lena>Okay. I can see the notice on my side.
+
+35
+00:02:42.071 --> 00:02:45.243
+<v Daniel>That row gives us the
+port inside the container.
+
+36
+00:02:48.328 --> 00:02:51.313
+<v Daniel>What does Docker list for
+the port on your machine?
+
+37
+00:02:51.532 --> 00:02:56.782
+<v Lena>Nothing. I gave the container my
+folder, but I never published a port.
+
+38
+00:02:57.000 --> 00:03:01.552
+<v Daniel>Right. Put your machine's port first
+and the container's port second.
+
+39
+00:03:04.707 --> 00:03:06.626
+<v Daniel>Over to you, Lena.
+
+40
+00:03:08.385 --> 00:03:12.978
+<v Lena>I'll remove this container. My
+page is still in the folder I made.
+
+41
+00:03:13.199 --> 00:03:15.088
+<v Lena>Same folder, same image.
+
+42
+00:03:15.088 --> 00:03:21.662
+<v Lena>This time my machine sends requests on
+port 8080 to port 80 inside the container.
+
+43
+00:03:23.493 --> 00:03:28.657
+<v Lena>I'll try the same request again so
+the port mapping is the only change.
+
+44
+00:03:28.879 --> 00:03:32.409
+<v Lena>There's the heading I wrote,
+with the tags on either side.
+
+45
+00:03:33.234 --> 00:03:37.125
+<v Lena>Now I'd like to see what someone
+reading the page would see.
+
+46
+00:03:37.344 --> 00:03:42.018
+<v Lena>Hello, world! That's my page,
+running right here on my machine.
+
+47
+00:03:42.238 --> 00:03:44.352
+<v Narrator>Lena can leave her files here.
+
+48
+00:03:44.352 --> 00:03:48.992
+<v Narrator>Her browser keeps the disk on
+this device for her next session.
+
+49
+00:03:50.134 --> 00:03:55.599
+<v Narrator>After class, Daniel can go back to the
+work each student did in this workshop.
+
+50
+00:03:55.819 --> 00:04:00.712
+<v Narrator>The lab records each terminal
+session as text and keeps the timing.
+
+51
+00:04:00.931 --> 00:04:05.247
+<v Daniel>I can see where Lena checked the container
+and what she changed after my hint.
+
+52
+00:04:05.468 --> 00:04:09.179
+<v Daniel>That gives us a place to start
+when we discuss ports next time.
+
+53
+00:04:11.067 --> 00:04:16.470
+<v Narrator>Everyone starts with the same tools, and
+each student has a machine of their own.
+
+54
+00:04:16.719 --> 00:04:21.300
+<v Narrator>The instructor sees where a student
+gets stuck and helps with that step.
+
+55
+00:04:21.550 --> 00:04:27.944
+<v Narrator>One limit to know: heavy computing runs
+more slowly here than on a native machine.
+
+56
+00:04:29.267 --> 00:04:32.626
+<v Narrator>Start with “Your first
+lab” on the documentation
+
+57
+00:04:32.626 --> 00:04:35.065
+<v Narrator>site and follow it as a student.
+
+58
+00:04:35.315 --> 00:04:40.458
+<v Narrator>Then read “Plan a pilot” and choose
+one workshop you already teach.
+
+59
+00:04:40.708 --> 00:04:43.517
+<v Narrator>Try it with one class
+and measure how long it
+
+60
+00:04:43.517 --> 00:04:46.401
+<v Narrator>takes everyone to type
+their first command.

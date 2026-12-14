@@ -1,0 +1,327 @@
+WEBVTT
+
+1
+00:00:00.820 --> 00:00:06.348
+<v Narrator>In Linux Lab, each student runs a
+Linux machine inside a browser tab.
+
+2
+00:00:06.568 --> 00:00:11.067
+<v Lena>I’m Lena. Today I’m building a
+field guide for my Containers class.
+
+3
+00:00:11.289 --> 00:00:15.847
+<v Lena>I signed in with my school account.
+The form remembers my workshop.
+
+4
+00:00:15.847 --> 00:00:18.973
+<v Lena>Before I start, there’s
+a recording notice.
+
+5
+00:00:19.193 --> 00:00:22.488
+<v Lena>My instructor, Daniel,
+sees what I do in the lab.
+
+6
+00:00:25.231 --> 00:00:29.073
+<v Narrator>Each terminal makes a text
+recording under the workshop name.
+
+7
+00:00:29.293 --> 00:00:35.823
+<v Narrator>The desktop sends one picture each second.
+Lena’s other browser tabs stay private.
+
+8
+00:00:36.043 --> 00:00:40.653
+<v Lena>Under a second from Start to the
+prompt, with the course image cached.
+
+9
+00:00:40.876 --> 00:00:43.957
+<v Narrator>The machine started
+behind the welcome form.
+
+10
+00:00:45.297 --> 00:00:50.903
+<v Lena>Recorded stays beside my name. The
+account menu tells me what that means.
+
+11
+00:00:52.243 --> 00:00:57.582
+<v Lena>My assistant has a tab already.
+First, what system am I running?
+
+12
+00:01:00.727 --> 00:01:06.710
+<v Narrator>Linux 7.3 and Debian 13,
+running on Lena’s own computer.
+
+13
+00:01:07.132 --> 00:01:12.127
+<v Lena>I need an editor for my page. Here’s
+the catalogue my school chose.
+
+14
+00:01:12.348 --> 00:01:16.273
+<v Narrator>A lab without a catalogue
+shows just the system apps.
+
+15
+00:01:18.093 --> 00:01:22.936
+<v Lena>One click starts the install.
+I’ll open the package log.
+
+16
+00:01:24.867 --> 00:01:28.767
+<v Narrator>The installer shows which
+step the machine has reached.
+
+17
+00:01:31.796 --> 00:01:35.912
+<v Lena>There’s my editor. The dot on
+its tile means it’s running.
+
+18
+00:01:38.503 --> 00:01:41.600
+<v Lena>The process viewer opens
+in its own terminal.
+
+19
+00:01:42.428 --> 00:01:46.720
+<v Narrator>It came with the course image.
+There’s no package download here.
+
+20
+00:01:50.500 --> 00:01:55.419
+<v Lena>Kubernetes is dim. Its tip
+says I need two processors.
+
+21
+00:01:56.860 --> 00:02:01.660
+<v Lena>A new tab for the site. There’s
+room for nine beside the console.
+
+22
+00:02:07.476 --> 00:02:12.681
+<v Lena>My prompt shows the folder, Git branch
+and whether my last command worked.
+
+23
+00:02:12.993 --> 00:02:17.702
+<v Lena>I’ll drop my instructor’s handout on
+the shell that’s in my course folder.
+
+24
+00:02:18.909 --> 00:02:24.444
+<v Narrator>There’s the file. Sent from the Transfers
+panel, it would go to Downloads.
+
+25
+00:02:24.664 --> 00:02:29.033
+<v Lena>A separate terminal for checks. I’ll
+put it where I can read the output.
+
+26
+00:02:36.163 --> 00:02:38.921
+<v Lena>That leaves my exercise tab free.
+
+27
+00:02:39.141 --> 00:02:41.218
+<v Lena>Here’s the page from the handout.
+
+28
+00:02:54.291 --> 00:02:59.042
+<v Lena>I’ll save a title I can recognize
+when the server sends it back.
+
+29
+00:03:01.551 --> 00:03:05.734
+<v Lena>I want a tree view of the
+files my server will read.
+
+30
+00:03:05.954 --> 00:03:11.006
+<v Narrator>Lena installs the missing tool with
+administrator rights inside her own lab.
+
+31
+00:03:17.270 --> 00:03:23.124
+<v Lena>One nginx container, with my folder
+as its web root. Compose is here too.
+
+32
+00:03:24.652 --> 00:03:28.863
+<v Narrator>The machine in her browser pulls that
+image straight from the internet.
+
+33
+00:03:38.475 --> 00:03:41.744
+<v Lena>My check in the second
+window gets the heading back.
+
+34
+00:03:44.161 --> 00:03:48.785
+<v Lena>Ports found my server on
+8080. I’ll open it from here.
+
+35
+00:03:49.004 --> 00:03:52.776
+<v Lena>There’s the page, in a
+browser window inside the lab.
+
+36
+00:03:52.995 --> 00:03:57.758
+<v Lena>Page on the left, editor above the
+terminal. Now I can watch both.
+
+37
+00:04:06.237 --> 00:04:10.857
+<v Lena>I’ll give the guide my name, save
+the file and reload the page.
+
+38
+00:04:15.256 --> 00:04:19.810
+<v Lena>There’s the new heading. I’m done
+with the extra shell for checks.
+
+39
+00:04:22.024 --> 00:04:27.132
+<v Lena>The next step is in the public student
+guide. I’ll open it beside my site.
+
+40
+00:04:36.339 --> 00:04:40.267
+<v Narrator>The Web window checks the address
+before it loads the guide.
+
+41
+00:04:40.487 --> 00:04:45.474
+<v Lena>I’ll copy this command from the
+guide and paste it into my terminal.
+
+42
+00:04:54.640 --> 00:04:58.646
+<v Lena>Good. I’m still in the folder
+that my container serves.
+
+43
+00:05:05.385 --> 00:05:10.392
+<v Lena>One more check from inside the
+container. Why can’t Docker find it?
+
+44
+00:05:10.612 --> 00:05:15.766
+<v Narrator>Her assistant has its own key. The
+first boot installed Node for it.
+
+45
+00:05:15.987 --> 00:05:20.596
+<v Lena>I’ll click in the assistant and
+ask about the error I just got.
+
+46
+00:05:32.028 --> 00:05:36.502
+<v Lena>That notice says a program is
+typing. I can watch it work.
+
+47
+00:05:49.775 --> 00:05:55.723
+<v Narrator>The lab asks for one command per step,
+with an explanation before and after.
+
+48
+00:05:55.942 --> 00:05:59.277
+<v Narrator>It asks for a pause
+after about five steps.
+
+49
+00:05:59.277 --> 00:06:02.270
+<v Narrator>The assistant still has full rights.
+
+50
+00:06:02.489 --> 00:06:06.423
+<v Lena>Guide, with an e. I’ll make
+that correction myself.
+
+51
+00:06:11.085 --> 00:06:14.584
+<v Lena>There’s the heading from the
+file inside my container.
+
+52
+00:06:14.803 --> 00:06:19.708
+<v Narrator>Her instructor, Daniel, has the exercise
+terminal open in the backoffice.
+
+53
+00:06:19.927 --> 00:06:24.605
+<v Daniel>Nice fix, Lena. Let’s see what
+the server sends to a reader.
+
+54
+00:06:27.059 --> 00:06:31.761
+<v Lena>Your name’s on the notice, and
+your command just returned my page.
+
+55
+00:06:31.981 --> 00:06:37.470
+<v Lena>Daniel let go. I’ll list my files
+once more before closing this shell.
+
+56
+00:06:37.690 --> 00:06:42.977
+<v Lena>There’s the confirmation. I’ve finished
+the exercise, so I’ll close the tab.
+
+57
+00:06:45.537 --> 00:06:50.759
+<v Lena>A fresh boot closed my windows. Does
+the shell remember my last command?
+
+58
+00:06:59.130 --> 00:07:03.263
+<v Lena>There’s the listing again.
+My course file is still here.
+
+59
+00:07:03.483 --> 00:07:08.175
+<v Lena>My editor stayed installed. I’ll open
+the file from the shell this time.
+
+60
+00:07:10.717 --> 00:07:15.515
+<v Narrator>Without a catalogue, students can
+install the same editor with apt.
+
+61
+00:07:15.735 --> 00:07:19.047
+<v Narrator>The work stays in this
+browser on this computer.
+
+62
+00:07:19.266 --> 00:07:21.023
+<v Narrator>The processor is emulated.
+
+63
+00:07:21.023 --> 00:07:25.413
+<v Narrator>Heavy calculations run much
+slower than on a physical machine.
+
+64
+00:07:25.632 --> 00:07:30.381
+<v Narrator>The lab needs a recent browser. The
+supported versions are on screen.
+
+65
+00:07:31.803 --> 00:07:36.498
+<v Lena>That’s my site, from a handout to
+a page my instructor could read.
+
+66
+00:07:36.718 --> 00:07:42.801
+<v Narrator>In part two Lena takes her work to another
+computer and repairs a failed boot.

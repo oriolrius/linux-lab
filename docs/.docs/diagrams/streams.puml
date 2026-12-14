@@ -1,0 +1,56 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml streams
+!include puml-theme-oriolrius.puml
+title Terminal and desktop streams
+autonumber "<b>0"
+
+actor "Instructor" as inst
+participant "Linux Lab page" as page <<key>>
+participant "backoffice" as bo
+database "asciinema-db\nPostgreSQL" as adb
+participant "asciinema\nterminal recorder" as asc
+participant "Identity provider\nstaff realm" as kc
+participant "coturn\nTURN server" as turn
+participant "Kurento\nMedia Server" as kms
+collections "recordings\nWebM files, server" as rec
+queue "clip queue" as q
+database "Object storage\n(S3)" as s3
+
+== Terminal stream (one for each terminal) ==
+page -> bo : POST /api/student/streams {tab, term, cols, rows}
+bo -> adb : find the account by email, or make it
+bo -> asc : create a live stream
+bo --> page : stream id
+page -> bo : WS /api/student/streams/{id}/ws (asciicast v3)
+bo -> asc : producer WebSocket
+asc -> s3 : recording .cast.zst (at the end)
+inst -> bo : Watch live
+bo -> asc : viewer WebSocket (ALiS)
+
+== Take control ==
+inst -> bo : keys: /api/streams/{id}/control
+bo -> page : keys on the control WebSocket
+page -> page : terminal input, toast "instructor took control"
+
+== Desktop stream ==
+page -> bo : WS /api/student/desktop/ws
+bo -> kc : token of the backoffice's client
+bo -> kms : GET /turn/credentials
+bo --> page : config {iceServers}
+page -> bo : offer (SDP)
+bo -> kms : pipeline: WebRtcEndpoint + RecorderEndpoint (JSON-RPC)
+bo --> page : answer (SDP)
+page -> turn : VP8 video, 1 fps
+turn -> kms : media
+kms -> rec : WebM clip (at most 6 h)
+inst -> bo : Watch live
+bo -> kms : one WebRtcEndpoint for each viewer
+
+== Clip ends ==
+kms -> rec : last frame
+bo -> q : the clip
+q -> q : ffmpeg remux (-c copy)
+q -> s3 : desktops/<email>/<workshop>/...webm
+q -> rec : delete the local file
+@enduml

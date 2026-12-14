@@ -1,0 +1,65 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml login
+!include puml-theme-oriolrius.puml
+title Student login and boot
+autonumber "<b>0"
+
+actor "Student" as student
+participant "Linux Lab page\n(browser tab)" as page <<key>>
+boundary "auth\noauth2-proxy" as auth
+participant "Identity provider\nstudents' realm" as kc
+participant "web" as web
+participant "backoffice" as bo
+database "backoffice.db\nSQLite" as db
+database "Data disk\nOPFS / IndexedDB" as disk
+
+== Sign in ==
+student -> page : open the lab address
+page -> auth : GET /
+auth --> page : no cookie: go to the identity provider
+page -> kc : sign in with the email
+kc --> student : email with a code
+student -> kc : code
+kc --> auth : OIDC callback (id_token)
+auth --> page : session cookie
+page -> auth : GET / (cookie)
+auth -> web : + X-Forwarded-Email
+web --> page : page, unkernel.wasm
+
+== One session per student ==
+page -> bo : POST /api/student/session {tab}
+alt no other live tab
+  bo --> page : 200 ok
+else another window holds the session
+  bo --> page : 409 {other: since, browser, ip}
+  page -> student : "Use this window" or "Cancel"
+  student -> page : Use this window
+  page -> bo : POST /api/student/session {tab, takeover}
+  bo ->> bo : old tab: {type: ended} on its control WebSocket
+  bo --> page : 200 ok
+end
+
+== Welcome form ==
+page -> bo : GET /api/student/me
+bo --> page : name, email
+student -> page : practice (P1, P2, P3)
+page -> bo : POST /api/student/practice
+bo -> db : save the answer
+
+== Boot ==
+page -> web : GET /distros/debian.erofs (Range)
+page -> disk : overlay root, the student's files
+page -> bo : POST /api/presence/beat (every 30 s)
+note over page, bo
+  Then the workshop services connect:
+  terminal and desktop streams, tailnet, Codewhale key.
+  The boot screen writes one line for each.
+end note
+
+== Log out ==
+student -> page : Log out
+page -> disk : save the file systems
+page -> auth : /oauth2/sign_out
+auth -> kc : end the session (id_token)
+@enduml

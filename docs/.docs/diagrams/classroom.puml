@@ -1,0 +1,33 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml classroom
+!include puml-theme-oriolrius.puml
+title Linux Lab · help in the student's own terminal
+
+actor "Student" as student
+participant "Linux Lab page\n(the student's tab)" as page <<key>>
+participant "Class services" as services
+database "Recordings" as rec
+actor "Instructor" as instructor
+
+student -> page : types a command, it fails
+page -> services : the terminal, live
+services -> rec : keep the session,\nby student and workshop
+instructor -> services : opens the live terminal
+services --> instructor : what the student sees
+instructor -> services : **Take control**
+services -> page : the instructor's keys
+page --> student : notice: "the instructor\ntook control of a terminal"
+note over student, page
+  One shell, two keyboards:
+  both can type.
+end note
+instructor -> services : types the fix
+services -> page
+page --> student : the fix shows in the terminal
+instructor -> services : lets go
+page --> student : notice: control released
+instructor -> services : later: replays the session
+services -> rec
+rec --> instructor : the recording
+@enduml

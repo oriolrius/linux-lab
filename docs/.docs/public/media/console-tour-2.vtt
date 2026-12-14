@@ -1,0 +1,332 @@
+WEBVTT
+
+1
+00:00:00.522 --> 00:00:03.821
+<v Narrator>Lena’s Linux Lab machine
+runs in her browser.
+
+2
+00:00:03.821 --> 00:00:06.660
+<v Narrator>Her course site runs in a container.
+
+3
+00:00:06.880 --> 00:00:10.556
+<v Lena>Daniel, could you read my
+field guide from your computer?
+
+4
+00:00:10.776 --> 00:00:15.248
+<v Lena>Here’s the way out of my machine,
+through our school’s exit node.
+
+5
+00:00:23.359 --> 00:00:28.383
+<v Lena>Ping gets an answer. Traceroute
+gets all the way to our test server.
+
+6
+00:00:33.332 --> 00:00:38.681
+<v Narrator>The paths below are tools already
+installed in Lena’s course image.
+
+7
+00:00:38.901 --> 00:00:47.084
+<v Lena>SSH gets me to other servers.
+For files I use SCP or SFTP.
+
+8
+00:00:47.785 --> 00:00:52.095
+<v Daniel>Give me the machine name from
+your Network panel, Lena.
+
+9
+00:00:54.306 --> 00:00:56.994
+<v Lena>Try it on port 8080.
+
+10
+00:01:03.754 --> 00:01:07.198
+<v Daniel>I’ve got your field guide.
+Let’s see who else can read it.
+
+11
+00:01:07.419 --> 00:01:13.139
+<v Narrator>Aina’s device list shows the instructor
+and the exit node. Look for Lena.
+
+12
+00:01:13.359 --> 00:01:17.607
+<v Narrator>No Lena. What if Aina
+types her address directly?
+
+13
+00:01:24.510 --> 00:01:30.111
+<v Narrator>The request times out. Daniel reached
+the page, but another student can’t.
+
+14
+00:01:31.511 --> 00:01:36.681
+<v Lena>Control A shows the keys. I’ll use
+the number for my process viewer.
+
+15
+00:01:36.902 --> 00:01:38.879
+<v Lena>There’s its name on the tab.
+
+16
+00:01:39.100 --> 00:01:44.648
+<v Lena>An arrow puts the browser on one side.
+That dot means Settings is running.
+
+17
+00:01:44.867 --> 00:01:49.062
+<v Lena>I’ll pin it here. I’ll need
+it again before I move.
+
+18
+00:01:49.730 --> 00:01:56.039
+<v Lena>Different desktop, same open windows.
+This one looks like Windows 2000.
+
+19
+00:02:02.310 --> 00:02:07.256
+<v Narrator>The school sets the look. Lena
+can choose a desktop she knows.
+
+20
+00:02:07.476 --> 00:02:11.847
+<v Lena>Back to ours. Reload the page,
+and the server still answers.
+
+21
+00:02:13.213 --> 00:02:16.844
+<v Lena>Before I move this site, I
+want to know what it needs.
+
+22
+00:02:17.063 --> 00:02:20.522
+<v Lena>Look at the meters while the
+server handles a request.
+
+23
+00:02:22.231 --> 00:02:24.966
+<v Lena>Here’s how long my
+machine has been running.
+
+24
+00:02:25.186 --> 00:02:31.439
+<v Lena>In the process list there’s nginx, the
+program that actually serves my page.
+
+25
+00:02:31.658 --> 00:02:35.935
+<v Lena>If something goes wrong, these
+messages tell me what the kernel saw.
+
+26
+00:02:36.565 --> 00:02:41.120
+<v Narrator>One click copies the diagnostics
+for the person who runs the lab.
+
+27
+00:02:41.339 --> 00:02:47.259
+<v Lena>A second processor would let me try
+Kubernetes. That change needs a reboot.
+
+28
+00:02:47.480 --> 00:02:50.730
+<v Lena>I’ll put it back until I’ve moved my site.
+
+29
+00:02:50.950 --> 00:02:55.040
+<v Lena>The terminal font and size are
+mine to set. I’ll keep these.
+
+30
+00:02:55.260 --> 00:02:59.185
+<v Narrator>Compatible browsers also
+connect serial devices,
+
+31
+00:02:59.185 --> 00:03:03.147
+<v Narrator>Bluetooth Low Energy
+devices and USB hardware.
+
+32
+00:03:03.367 --> 00:03:08.784
+<v Lena>And where’s the work itself? Storage
+shows what this browser keeps.
+
+33
+00:03:09.005 --> 00:03:11.521
+<v Narrator>Persistent storage has protection.
+
+34
+00:03:11.521 --> 00:03:16.384
+<v Narrator>With best effort, the browser
+can reclaim space under pressure.
+
+35
+00:03:20.128 --> 00:03:25.818
+<v Lena>Before moving, I’ll stop here for
+a moment. Watch the last number.
+
+36
+00:03:31.291 --> 00:03:34.475
+<v Lena>Suspend. The terminal
+has stopped counting.
+
+37
+00:03:40.176 --> 00:03:45.854
+<v Lena>Resume. There’s the next number,
+and my assistant tab is back too.
+
+38
+00:03:46.075 --> 00:03:52.865
+<v Narrator>Phones and tablets suspend hidden tabs
+by default. On computers it’s a setting.
+
+39
+00:03:54.252 --> 00:03:59.039
+<v Lena>I’ll leave a note in my home folder
+and another on the data disk.
+
+40
+00:04:07.067 --> 00:04:11.076
+<v Lena>Remember those two numbers. I’ll
+look for both after the move.
+
+41
+00:04:11.297 --> 00:04:15.876
+<v Lena>Export gives me one file with my
+whole disk. I’ll keep it private.
+
+42
+00:04:25.778 --> 00:04:30.668
+<v Narrator>For just one or two files, a graphical
+file manager copies them out.
+
+43
+00:04:33.135 --> 00:04:39.162
+<v Lena>At the library my browser finds my other
+session. I recognize its start time.
+
+44
+00:04:39.381 --> 00:04:44.176
+<v Lena>I’ll use this window. Watch the
+first machine save and stop.
+
+45
+00:04:46.661 --> 00:04:49.323
+<v Narrator>This computer downloads
+the image and joins
+
+46
+00:04:49.323 --> 00:04:51.813
+<v Narrator>the course network on its first boot.
+
+47
+00:04:57.423 --> 00:05:02.453
+<v Lena>My network name and address followed
+me. Did the course folder come too?
+
+48
+00:05:06.807 --> 00:05:10.707
+<v Lena>No such file. My disk is
+still in the first browser.
+
+49
+00:05:10.927 --> 00:05:15.544
+<v Lena>I’ll import my saved disk
+file on this library computer.
+
+50
+00:05:22.856 --> 00:05:28.464
+<v Narrator>On a shared computer, export your work
+and reset the lab disk before leaving.
+
+51
+00:05:31.277 --> 00:05:36.295
+<v Lena>Both numbers match. The import
+brought my course folder back too.
+
+52
+00:05:38.489 --> 00:05:43.372
+<v Lena>I’ll start the container again.
+Daniel, try that same address.
+
+53
+00:05:46.323 --> 00:05:52.563
+<v Daniel>Same name, same heading. Your server
+is answering from the library computer.
+
+54
+00:05:53.965 --> 00:05:58.775
+<v Lena>This is my practice copy. I’ll break
+it on purpose and try a reboot.
+
+55
+00:06:04.760 --> 00:06:07.966
+<v Lena>The boot message names the missing shell.
+
+56
+00:06:09.029 --> 00:06:12.806
+<v Lena>The clean system sees my disk
+note. Where’s my home note?
+
+57
+00:06:13.324 --> 00:06:18.868
+<v Narrator>The lab sets the changes aside. Lena
+gets a working shell for the repair.
+
+58
+00:06:19.087 --> 00:06:23.679
+<v Lena>I’ll remove the mark hiding the
+shell, then start the machine again.
+
+59
+00:06:31.412 --> 00:06:35.924
+<v Narrator>Reset would erase the disk.
+This repair keeps her changes.
+
+60
+00:06:42.304 --> 00:06:46.515
+<v Lena>Both notes again. Even the one
+in my home folder came back.
+
+61
+00:06:49.172 --> 00:06:54.222
+<v Narrator>This cloud sandbox is a local
+simulation. There’s no real account.
+
+62
+00:06:54.222 --> 00:06:56.335
+<v Narrator>The amounts are invented.
+
+63
+00:06:58.749 --> 00:07:02.941
+<v Lena>My lease is active. Here’s how
+much time and budget I have left.
+
+64
+00:07:03.161 --> 00:07:08.347
+<v Lena>That instance still costs money. The
+scan time tells me how fresh this is.
+
+65
+00:07:08.566 --> 00:07:13.265
+<v Narrator>Terraform and the AWS command
+line come with the course image.
+
+66
+00:07:13.484 --> 00:07:18.247
+<v Lena>Log out. The machine saves my
+files before it signs me out.
+
+67
+00:07:19.281 --> 00:07:22.996
+<v Narrator>Lena moved computers and
+repaired a broken system.
+
+68
+00:07:22.996 --> 00:07:25.797
+<v Narrator>She kept a disk file to carry home.
