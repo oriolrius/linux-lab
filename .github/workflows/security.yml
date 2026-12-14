@@ -1,0 +1,196 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Keeps secrets and private data out of this public repository, and known vulnerabilities
+# out of its dependencies (SECURITY.md).
+#
+# The repository holds upstream's history (pithings/unkernel) and Linux Lab's commits on top
+# of it. gitleaks and the public-safety check read Linux Lab's commits only: upstream's
+# history is public already, and its content is not ours to change.
+#
+# The logs of this workflow are public. A check prints how many findings it has, and never a
+# value or a position: a log is one more copy of the data, and it stays when the data is gone
+# from the repository. Run the same check on your machine to see each finding.
+name: Security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UPSTREAM_URL: https://github.com/pithings/unkernel.git
+
+jobs:
+  gitleaks:
+    name: Secrets (gitleaks, own commits)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      # The image is pinned by digest. Dependabot does not see it: update it by hand, and
+      # run scripts/test-gitleaks-own.sh with the new one.
+      GITLEAKS_IMAGE: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch upstream
+        run: git fetch --no-tags --quiet "$UPSTREAM_URL" main:refs/remotes/upstream/main
+      # The files, the commit messages and the tag. A scan that gitleaks does not complete is
+      # a failure: gitleaks itself gives "no leaks found" when git stops with an error.
+      - name: gitleaks
+        run: scripts/gitleaks-own.sh --summary
+      # The wrapper against this image, in new repositories with a made-up token.
+      - name: Tests of the wrapper
+        if: ${{ !cancelled() }}
+        run: scripts/test-gitleaks-own.sh
+
+  # The two jobs that have a secret use the environment "private-checks". Its secrets go only
+  # to a run on main (the environment's branch rule), so the workflow of a pull request or of
+  # another branch cannot read them, whatever it says. "deployment: false": the environment
+  # is here for its secrets, and no deployment is recorded.
+  ggshield:
+    name: Secrets (GitGuardian)
+    if: github.event_name != 'pull_request' && github.repository == 'oriolrius/linux-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: private-checks
+      deployment: false
+    steps:
+      # Only the two steps that need the key get it.
+      - name: Check the GitGuardian API key
+        id: key
+        env:
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+        run: |
+          if [ -n "$GITGUARDIAN_API_KEY" ]; then
+            echo "present=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::GitGuardian scan skipped. Add the secret GITGUARDIAN_API_KEY (scope scan) to the environment private-checks."
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.present == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # The report goes nowhere (the log is public): the result of the step says if a secret
+      # is there, and the GitGuardian dashboard has the details. What ggshield says about its
+      # own work still goes to the log (the commits that it reads, an error of the service).
+      - uses: GitGuardian/ggshield-action@60b8b0ad58c307757756e0aa127e23170ef73c2f # v1.57.0
+        if: steps.key.outputs.present == 'true'
+        with:
+          args: --output=/dev/null
+        env:
+          GITGUARDIAN_API_KEY: ${{ secrets.GITGUARDIAN_API_KEY }}
+          GITHUB_PUSH_BEFORE_SHA: ${{ github.event.before }}
+          GITHUB_PUSH_BASE_SHA: ${{ github.event.base }}
+          GITHUB_PULL_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          GITHUB_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      - name: What to do
+        if: failure() && steps.key.outputs.present == 'true'
+        run: echo "::error::GitGuardian found a secret, or could not run. See the GitGuardian dashboard, or run ggshield on your machine."
+
+  # The generic rules: hosts, addresses, home paths, identifiers, file names, authors. This job
+  # has no secret, so it can run the code of a pull request.
+  public-safety:
+    name: Private data (generic rules)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch upstream
+        run: git fetch --no-tags --quiet "$UPSTREAM_URL" main:refs/remotes/upstream/main
+      - name: Tests of the checker
+        run: python3 -I scripts/test_check_public_safety.py
+      - name: Tree
+        if: ${{ !cancelled() }}
+        run: python3 -I scripts/check_public_safety.py --require-upstream --summary --all
+      # On a pull request the checkout is GitHub's merge commit: read the commits of the pull
+      # request itself. A new author goes into scripts/public-safety-allow.txt.
+      - name: History and authors
+        if: ${{ !cancelled() }}
+        env:
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+        run: python3 -I scripts/check_public_safety.py --require-upstream --summary --check-authors --history "${PR_HEAD:-HEAD}"
+
+  # The private denylist: the names that must never be here. It runs only the code that is on
+  # main already (a push to main, the schedule), never the code of a pull request, and never
+  # in a fork. --private-only fails when the secret is empty: a run without the list is not
+  # clean.
+  private-denylist:
+    name: Private data (private denylist)
+    if: github.event_name != 'pull_request' && github.repository == 'oriolrius/linux-lab'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: private-checks
+      deployment: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch upstream
+        run: git fetch --no-tags --quiet "$UPSTREAM_URL" main:refs/remotes/upstream/main
+      - name: Tree and history
+        env:
+          PUBLIC_SAFETY_DENYLIST: ${{ secrets.PUBLIC_SAFETY_DENYLIST }}
+        run: |
+          status=0
+          python3 -I scripts/check_public_safety.py --require-upstream --private-only --summary --all || status=$?
+          python3 -I scripts/check_public_safety.py --require-upstream --private-only --summary --history || status=$?
+          exit "$status"
+
+  commits:
+    name: Conventional commits (commitizen)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install commitizen
+        run: pipx install 'commitizen==4.20.1'
+      # cz prints the message that it refuses: keep it out of the log.
+      - name: cz check
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if ! cz check --rev-range "$BASE..$HEAD" > /dev/null 2>&1; then
+            echo "::error::A commit message is not a Conventional Commit (type(scope): subject). Run on your machine: cz check --rev-range origin/main..HEAD"
+            exit 1
+          fi
+
+  dependency-review:
+    name: Dependency review
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write # the summary comment when the review fails
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+        with:
+          fail-on-severity: moderate # also blocks malware advisories
+          comment-summary-in-pr: on-failure

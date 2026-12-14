@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# gitleaks for this repository: the default rules, less what was checked and is no secret.
+# The local hooks and the Security workflow use it on the commits that upstream does not have
+# (scripts/gitleaks-own.sh: upstream's history is public already, and its false positives are
+# not ours to list).
+[extend]
+useDefault = true
+
+# The demo's AWS mock (docs/.docs/demo/stack/aws/tokens.json) holds JWTs with the header
+# {"alg":"none","typ":"JWT"}: they have no signature and no real issuer ("local-simulation").
+# The rule has no path on purpose: a token with this header is unsigned in any file, so it
+# gives no access to anything.
+[[allowlists]]
+description = "unsigned JWTs (alg none) of the demo's AWS mock"
+regexTarget = "match"
+regexes = ['''eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0\.''']

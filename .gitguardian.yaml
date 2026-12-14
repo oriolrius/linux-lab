@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# ggshield (GitGuardian): what was checked and is no secret.
+version: 2
+secret:
+  ignored_matches:
+    - name: unsigned JWT (alg none) of the demo's AWS mock, docs/.docs/demo/stack/aws/tokens.json
+      match: c8cd2096fa723785898188a7020855ee60d8de2eb03adb9334ef01242d48bf4a
+    - name: the error text of a required variable, not a password, docs/.docs/demo/stack/compose.yaml
+      match: 5cb57dcbfb87080235fa11c22b5156fa7a049701e3ad0e336646c680000f5328
