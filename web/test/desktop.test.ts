@@ -634,6 +634,20 @@ describe("pins", () => {
 		assert.deepEqual(shown(createDesktop({ storage, apps, pins: opts })), ["terminal"]);
 	});
 
+	test("a retired default leaves a stored list once, and pinning it again sticks", () => {
+		const ret = { defaults: ["terminal"], retired: ["docs"] };
+		const storage = memoryStorage({ pins: JSON.stringify(["docs", "terminal", "doom"]) });
+		const d = createDesktop({ storage, apps, pins: ret });
+		assert.deepEqual(shown(d), ["terminal", "doom"]);
+		assert.deepEqual(JSON.parse(storage.get("pins")!), ["terminal", "doom"]);
+		d.pins.pin({ app: "docs" });
+		assert.deepEqual(shown(createDesktop({ storage, apps, pins: ret })), ["terminal", "doom", "docs"]);
+		// A fresh profile only remembers it.
+		const fresh = memoryStorage();
+		assert.deepEqual(shown(createDesktop({ storage: fresh, apps, pins: ret })), ["terminal"]);
+		assert.equal(fresh.get("pins"), null);
+	});
+
 	test("pins follow the apps registered later, and changes in the storage elsewhere", () => {
 		let notify: ((key: string | null) => void) | null = null;
 		const mem = memoryStorage({ pins: JSON.stringify(["doom", "terminal"]), "pins-added": "[\"docs\"]" });

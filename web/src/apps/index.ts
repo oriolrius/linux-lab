@@ -4,7 +4,7 @@
 // group, named after its id, with an index.ts that declares it and lists its
 // apps, one file each (types.ts). The groups are listed here in the order the
 // launcher shows them: the page's own apps (inline, at the top level), then
-// the folders.
+// the folders. A build with KW_APPS shows only the groups it names.
 // A new app: a file in its group's folder, added to that folder's index.ts.
 // A new group: a folder with an index.ts (defineGroup()), added below.
 // The groups are registered in the page's desktop (wm.ts desktop.apps), whose
@@ -23,9 +23,11 @@ import tools from "./tools/index.ts";
 import type { App, Group } from "./types.ts";
 import { desktop as pageDesktop } from "../wm.ts";
 
-export const GROUPS: Group[] = [system, agents, tools, runtimes, servers, linux, browsers, desktop, games, media, gl];
-/** Every app, hidden ones too, in the groups' order. */
-export const APPS: App[] = GROUPS.flatMap((g) => g.apps);
+const ALL_GROUPS: Group[] = [system, agents, tools, runtimes, servers, linux, browsers, desktop, games, media, gl];
+/** The groups the launcher shows: the build's (KW_APPS, vite.config.ts), else all of them. */
+export const GROUPS: Group[] = __KW_APPS__.length ? ALL_GROUPS.filter((g) => __KW_APPS__.includes(g.id)) : ALL_GROUPS;
+/** Every app, hidden ones and those of groups the build leaves out too, in the groups' order: a window still finds its app (appwindows.ts). */
+export const APPS: App[] = ALL_GROUPS.flatMap((g) => g.apps);
 
 // Registered once per evaluation: a hot update that runs this module again takes the old groups back first.
 const unregister = pageDesktop.apps.add(GROUPS);

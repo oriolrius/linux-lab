@@ -147,7 +147,7 @@ export function resumeChoice(request: ResumeRequest, dataDisk: boolean): "resume
 	return dataDisk ? "ask" : "keep";
 }
 
-/** The page's own reloads (Reboot, Resume, the fallbacks to one CPU, data disk import and reset) set this: no question then. */
+/** The page's own reloads (Reboot, Resume, the fallbacks to one CPU, data disk import and reset) and the campus theme's Log out set this: no question then. */
 let leaving = false;
 export function allowLeave(): void { leaving = true; }
 export const pageLeaving = (): boolean => leaving;

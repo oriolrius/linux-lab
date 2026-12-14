@@ -8,7 +8,10 @@
 // page's own theme has none. main.tsx awaits initTheme() before the first
 // render, so the saved theme is the first one drawn; a theme that fails to
 // load leaves the one shown (at start: the page's own). A profile without
-// a choice gets DEFAULT_THEME.
+// a choice, or with one that this build does not have, gets DEFAULT_THEME.
+// index.html's first paint knows the same themes from the build
+// (vite.config.ts themeIds(): the page's own, then each
+// themes/<id>/index.tsx), so each theme listed here is such a directory.
 import { useSyncExternalStore } from "react";
 import { store } from "../prefs.ts";
 import type { ThemeInfo, ThemeModule, ThemeParts } from "./types.ts";
@@ -18,11 +21,13 @@ export type { ThemeInfo, ThemeModule, ThemeParts, WindowTitleProps } from "./typ
 /** The page's own theme: no module, every part the page's. */
 export const OWN_THEME = "unkernel";
 /**
- * The theme of a profile that chose none, by the device (index.html's script
- * decides the same, for the first paint): iOS on an iPhone or iPad (an iPad
- * says Macintosh, with touch points), Android on an Android device, else KDE.
+ * The theme of a profile that chose none (index.html's script decides the
+ * same, for the first paint): the build's (KW_DESKTOP_THEME, vite.config.ts),
+ * else by the device: iOS on an iPhone or iPad (an iPad says Macintosh, with
+ * touch points), Android on an Android device, else KDE.
  */
 export const DEFAULT_THEME = ((): string => {
+	if (__KW_DESKTOP_THEME__) return __KW_DESKTOP_THEME__;
 	const ua = navigator.userAgent;
 	if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return "ios";
 	return /Android/.test(ua) ? "android" : "kde";
@@ -35,8 +40,11 @@ export const THEMES: ThemeInfo[] = [
 	{ id: "ios", name: "iOS", load: () => import("./ios/index.tsx") },
 	{ id: "android", name: "Android", load: () => import("./android/index.tsx") },
 	{ id: "win2k", name: "Windows 2000", load: () => import("./win2k/index.tsx") },
+	// Named by the build's brand pack (vite.config.ts KW_BRAND).
+	{ id: "campus", name: __KW_BRAND__.themeName, load: () => import("./campus/index.tsx") },
 ];
 
+/** `id` if it is a theme of this build, else DEFAULT_THEME (no choice, or a saved one that this build does not have). */
 const known = (id: string | null | undefined): string => (THEMES.some((t) => t.id === id) ? id! : DEFAULT_THEME);
 
 interface Shown { id: string; parts: Partial<ThemeParts>; scheme?: "light" | "dark" }

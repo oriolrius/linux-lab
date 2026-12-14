@@ -10,6 +10,8 @@
 // - A default added after profiles stored their own list (`later`) is added
 //   to the end of a stored list once, and remembered under `addedKey`
 //   (default "pins-added"), so that removing it again sticks.
+// - A default taken out (`retired`) is removed from a stored list once, and
+//   remembered there too (as `-<key>`), so that pinning it again sticks.
 // - Entries that cannot be shown now (resolve() gives nothing: an app the
 //   registry no longer has, a hidden one, a group with nothing to show) are
 //   kept in the stored list, so one that comes back is shown again, but they
@@ -51,6 +53,8 @@ export interface PinsOptions<A extends AppDef<any> = AppDef> {
 	defaults?: readonly string[];
 	/** Defaults a stored list predates: each is added to it once. Default none. */
 	later?: readonly string[];
+	/** Former defaults: each is removed from a stored list once. Default none. */
+	retired?: readonly string[];
 	/** Default "pins". */
 	key?: string;
 	/** Default "pins-added". */
@@ -89,7 +93,7 @@ export interface Pins<A extends AppDef<any> = AppDef> {
 export function createPins<A extends AppDef<any> = AppDef>(options: PinsOptions<A>): Pins<A> {
 	const { storage, resolve } = options;
 	const KEY = options.key ?? "pins", ADDED = options.addedKey ?? "pins-added";
-	const defaults = options.defaults ?? [], later = options.later ?? [];
+	const defaults = options.defaults ?? [], later = options.later ?? [], retired = options.retired ?? [];
 
 	function parse(raw: string | null): string[] {
 		if (raw === null) return [...defaults];
@@ -101,17 +105,18 @@ export function createPins<A extends AppDef<any> = AppDef>(options: PinsOptions<
 	}
 	const derive = (ids: readonly string[]): PinsState<A> => ({ ids, pins: ids.flatMap((id) => resolve(id) ?? []) });
 
-	/** The stored list with the `later` defaults it has not had yet (saved when it changes). */
+	/** The stored list with the `later` defaults it has not had yet and without the `retired` ones it has not lost yet (saved when it changes). */
 	function withLater(): string[] {
 		const raw = storage.get(KEY), ids = parse(raw);
 		let added: string[] = [];
 		try { const v: unknown = JSON.parse(storage.get(ADDED) ?? "[]"); if (Array.isArray(v)) added = v.filter((x): x is string => typeof x === "string"); } catch { /* none */ }
 		const fresh = later.filter((x) => !added.includes(x));
-		if (!fresh.length) return ids;
-		storage.set(ADDED, JSON.stringify([...added, ...fresh]));
+		const gone = retired.filter((x) => !added.includes(`-${x}`));
+		if (!fresh.length && !gone.length) return ids;
+		storage.set(ADDED, JSON.stringify([...added, ...fresh, ...gone.map((x) => `-${x}`)]));
 		if (raw === null) return ids;
-		const next = [...ids, ...fresh.filter((x) => !ids.includes(x))];
-		if (next.length !== ids.length) storage.set(KEY, JSON.stringify(next));
+		const next = [...ids.filter((x) => !gone.includes(x)), ...fresh.filter((x) => !ids.includes(x))];
+		if (next.length !== ids.length || next.some((x, i) => x !== ids[i])) storage.set(KEY, JSON.stringify(next));
 		return next;
 	}
 

@@ -251,19 +251,14 @@ export const DEFAULT_DISTRO = DISTROS_OFFERED.find((d) => d.name === "debian")?.
  * from a CORS-enabled mirror with the same paths under the base: Debian's
  * apt sources. ?routes=0 turns them off.
  */
-export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({
-	"deb.debian.org": "https://mirror.unkernel.dev/deb",
-	// The mirror's other paths, under its own name: /github/OWNER/REPO/releases/download/TAG/ASSET
-	// (llama.cpp's and Ollama's) and /ollama/v2/library/NAME/{manifests/TAG,blobs/sha256:HEX}
-	// (Ollama's registry), which the llama.cpp and Ollama apps' scripts ask first (apps/agents), and
-	// /claude, /nodejs, /opencode, /astral and /github/astral-sh/uv, which the install shim asks
-	// first where the name resolves to a routed address (guest/base/rootfs/usr/lib/kw/shim).
-	// And /ppa/OWNER/PPA/ubuntu and /ports/ubuntu-ports (Launchpad's and ports.ubuntu.com's dists
-	// and pool, arm64 and all), which VLC's script asks first likewise (apps/media/vlc.ts).
-	"mirror.unkernel.dev": "https://mirror.unkernel.dev",
-	// Ladybird's apt repository (apps/browsers/ladybird.ts), as Debian's.
-	"apt.ladybird.org": "https://mirror.unkernel.dev/ladybird",
-});
+// None here: mirror.unkernel.dev answers only the origins it knows (403 for a
+// deployment on its own domain, checked 2026-12-09), so the guest's plain HTTP
+// (apt from deb.debian.org and the rest) goes through the page's Wisp server.
+// Upstream's routes, to restore with a CORS mirror of the deployment's own:
+//   "deb.debian.org": "https://mirror.unkernel.dev/deb",
+//   "mirror.unkernel.dev": "https://mirror.unkernel.dev",
+//   "apt.ladybird.org": "https://mirror.unkernel.dev/ladybird",
+export const DEFAULT_ROUTES: Readonly<Record<string, string>> = Object.freeze({});
 
 /** The project's source, linked from About and the boot notes. */
 export const REPO = "https://github.com/pithings/unkernel";
@@ -495,6 +490,18 @@ export interface TailscaleSettings {
 	hostname?: string;
 }
 
+/**
+ * The deployment's tailnet (KW_TAILNET at build time: "<login server> <mkey:hex> [exit node]"), or null:
+ * a profile with no Tailscale setting of its own has Tailscale on with that login server
+ * and key (readConfig()), and with KW_STUDENT the node's host name and auth key come from
+ * the deployment's backoffice (tailscale.ts deploymentTailnet()). Turning Tailscale off in
+ * Settings saves that, and it stays off.
+ */
+export const DEPLOYMENT_TAILNET: { server: string; key: string; exit: string } | null = (() => {
+	const [server = "", key = "", exit = ""] = __KW_TAILNET__.split(/\s+/);
+	return server ? { server: server.replace(/\/+$/, ""), key, exit } : null;
+})();
+
 /** Tailscale's coordination server, the SDK's default (the login server field's placeholder). */
 export const TAILSCALE_DEFAULT_SERVER = "https://controlplane.tailscale.com";
 /** The SDK's default host name for the node. */
@@ -695,6 +702,10 @@ const isMobileUA = (): boolean => typeof navigator !== "undefined" && /Android|i
 export const isMobile = (): boolean => isCoarse() || isMobileUA();
 
 export function readConfig(search: string = location.search, saved: Record<string, string> = loadSettings()): Config {
+	// The deployment's tailnet is the default of a profile that has no Tailscale setting.
+	if (DEPLOYMENT_TAILNET && !("tailscale" in saved)) {
+		saved = { ...saved, tailscale: "1", tsserver: DEPLOYMENT_TAILNET.server, ...(DEPLOYMENT_TAILNET.key ? { tsserverkey: DEPLOYMENT_TAILNET.key } : {}) };
+	}
 	const url = new URLSearchParams(search);
 	const params = new URLSearchParams(saved);
 	for (const k of SETTING_NAMES) if (url.has(k)) params.set(k, url.get(k)!);

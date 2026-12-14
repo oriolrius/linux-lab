@@ -89,8 +89,9 @@ export const desktop = createDesktop<HTMLElement | ReactNode, WindowSpec>({
 	},
 	// The prefix and an arrow snaps the focused window.
 	windowCommands: { "snap-left": { keys: ["←"] }, "snap-right": { keys: ["→"] }, "snap-up": { keys: ["↑"] }, "snap-down": { keys: ["↓"] } },
-	// A fresh profile's pins: the console's Terminal, Settings and Docs; Docs came after profiles had stored their own.
-	pins: { defaults: ["terminal", "settings", "docs"], later: ["docs"] },
+	// A fresh profile's pins: the console's Terminal and Settings.
+	// Docs and Web (they stay in the launcher) and the Office folder (its apps are gone) were pins, and leave stored lists once.
+	pins: { defaults: ["terminal", "settings"], retired: ["docs", "web", "group:office"] },
 	// The snap preview goes just under the window: at the z-index Workspace.tsx drew it at (wmfx.ts drawn()).
 	wm: { zIndex: (id) => Number(document.getElementById(`win-${id}`)?.style.zIndex) || 0 },
 });

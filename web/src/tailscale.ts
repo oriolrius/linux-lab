@@ -41,6 +41,29 @@
 // status line and a toast offer "Enable and reboot", which names the server
 // and asks before it saves the URL's Tailscale settings and reboots.
 //
+// A deployment's tailnet may name an exit node (KW_TAILNET's third word): on
+// that login server it is the exit node while none is saved, so the guest's
+// internet goes through it (choosing None lasts for that load only).
+//
+// A deployment's tailnet (config.ts DEPLOYMENT_TAILNET, with KW_STUDENT): on
+// its login server the node's host name comes from POST <KW_STUDENT>tailnet
+// (the backoffice derives it from the student's email; a ?tshost= wins), and
+// so does a one-use auth key while this browser has no logged-in node there.
+// That key goes to this boot's node only, never to localStorage; a backoffice
+// that does not answer leaves the interactive login. A node there belongs to
+// the student it was made for (owners: the host name the backoffice gave,
+// which it derives from the email): when another student signs in in the
+// same browser, the saved node is dropped and a new node joins with that
+// student's key, so the backoffice never shows one student's node as
+// another's. A node saved without an owner (before owners) is dropped too.
+// The backoffice keeps the student's node identity (the "state" events go to
+// POST <KW_STUDENT>tailnet/node too) and gives it at every boot, in any
+// browser: one node per student, with the same name and address. Once it
+// runs, the page tells the backoffice its address, and the backoffice
+// deletes the student's other nodes and names this one after the student.
+// Log out forgets it there too. One session per student (seat.ts) keeps the
+// node in one window at a time.
+//
 // The login: without an auth key or a saved login, the SDK's "authurl"
 // event gives the URL the user must open (http or https only; another is
 // ignored and said); Settings shows it as a link, and a toast offers it (its
@@ -48,10 +71,11 @@
 // itself). The status events (no polling) drive the store's `tailscale`
 // (store.ts TailscaleView).
 import { KW } from "./kw.ts";
-import { tailscaleServerOrigin, type Config } from "./config.ts";
+import { DEPLOYMENT_TAILNET, tailscaleServerOrigin, type Config } from "./config.ts";
 import { loadTailscale, type KernelHandle, type TailscaleClient, type TailscaleControlState, type TailscaleEvent, type TailscaleExitNodeStatus, type TailscaleSpec, type TailscaleStatus } from "./sdk.ts";
 import { ui$, type Options, type TailscaleView } from "./store.ts";
 import { openSection } from "./sysapps.ts";
+import { report } from "./services.ts";
 
 /** localStorage: the Tailscale secrets and the exit node, a JSON object { nodes?: { <server origin>: state }, authKey?: { server, key }, exitNodes?: { <server origin>: choice } } (the top of this file). */
 export const TAILSCALE_KEY = "kw.tailscale";
@@ -63,6 +87,8 @@ interface Saved {
 	authKey?: { server: string; key: string };
 	/** Per login server (its origin): the exit node chosen (Options.tsexit; never ""). */
 	exitNodes: Record<string, string>;
+	/** Per login server (its origin), the deployment's only: the student the saved node belongs to (the backoffice's host name for them). */
+	owners: Record<string, string>;
 }
 
 const PRIVKEY = /^privkey:[0-9a-f]{64}$/i;
@@ -76,11 +102,11 @@ function validState(x: unknown): x is TailscaleControlState {
 
 /** The saved secrets (none where they do not parse or localStorage refuses); `invalid`: servers whose node was not valid. */
 function readSaved(): Saved & { invalid: string[] } {
-	const out: Saved & { invalid: string[] } = { nodes: {}, exitNodes: {}, invalid: [] };
+	const out: Saved & { invalid: string[] } = { nodes: {}, exitNodes: {}, owners: {}, invalid: [] };
 	try {
 		const v: unknown = JSON.parse(localStorage.getItem(TAILSCALE_KEY) ?? "{}");
 		if (!v || typeof v !== "object") return out;
-		const o = v as { nodes?: unknown; authKey?: unknown; exitNodes?: unknown };
+		const o = v as { nodes?: unknown; authKey?: unknown; exitNodes?: unknown; owners?: unknown };
 		if (o.nodes && typeof o.nodes === "object") {
 			for (const [server, state] of Object.entries(o.nodes as Record<string, unknown>)) {
 				if (validState(state)) out.nodes[server] = state;
@@ -91,6 +117,9 @@ function readSaved(): Saved & { invalid: string[] } {
 		if (a && typeof a.server === "string" && typeof a.key === "string" && a.key) out.authKey = { server: a.server, key: a.key };
 		if (o.exitNodes && typeof o.exitNodes === "object") {
 			for (const [server, choice] of Object.entries(o.exitNodes as Record<string, unknown>)) if (typeof choice === "string" && choice.trim()) out.exitNodes[server] = choice.trim();
+		}
+		if (o.owners && typeof o.owners === "object") {
+			for (const [server, owner] of Object.entries(o.owners as Record<string, unknown>)) if (typeof owner === "string" && owner) out.owners[server] = owner;
 		}
 	} catch {}
 	return out;
@@ -103,6 +132,7 @@ function writeSaved(s: Saved): boolean {
 			...(Object.keys(s.nodes).length ? { nodes: s.nodes } : {}),
 			...(s.authKey ? { authKey: s.authKey } : {}),
 			...(Object.keys(s.exitNodes).length ? { exitNodes: s.exitNodes } : {}),
+			...(Object.keys(s.owners).length ? { owners: s.owners } : {}),
 		};
 		if (Object.keys(out).length) localStorage.setItem(TAILSCALE_KEY, JSON.stringify(out));
 		else localStorage.removeItem(TAILSCALE_KEY);
@@ -116,15 +146,18 @@ function writeSaved(s: Saved): boolean {
 const updateSaved = (f: (s: Saved) => void): boolean => {
 	const s = readSaved();
 	f(s);
-	return writeSaved({ nodes: s.nodes, exitNodes: s.exitNodes, ...(s.authKey ? { authKey: s.authKey } : {}) });
+	return writeSaved({ nodes: s.nodes, exitNodes: s.exitNodes, owners: s.owners, ...(s.authKey ? { authKey: s.authKey } : {}) });
 };
 
 /** A node identity is saved for this login server (?tsserver= value; "" is Tailscale's). */
 export const hasSavedNode = (server: string): boolean => !!readSaved().nodes[tailscaleServerOrigin(server)];
 /** An auth key is saved for the next login at this login server. */
 export const hasSavedAuthKey = (server: string): boolean => readSaved().authKey?.server === tailscaleServerOrigin(server);
-/** The exit node saved for this login server ("": none). */
-export const savedExitNode = (server: string): string => readSaved().exitNodes[tailscaleServerOrigin(server)] ?? "";
+/** The deployment's exit node on its own login server (config.ts DEPLOYMENT_TAILNET), else "". */
+const defaultExitNode = (serverOrigin: string): string =>
+	DEPLOYMENT_TAILNET?.exit && serverOrigin === tailscaleServerOrigin(DEPLOYMENT_TAILNET.server) ? DEPLOYMENT_TAILNET.exit : "";
+/** The exit node saved for this login server, else the deployment's there ("": none). */
+export const savedExitNode = (server: string): string => readSaved().exitNodes[tailscaleServerOrigin(server)] ?? defaultExitNode(tailscaleServerOrigin(server));
 /** Settings' exit node is not the one saved for the server chosen there: Reboot saves it (ui.ts optionsChanged()). */
 export const exitPending = (o: Options): boolean => o.tsexit.trim() !== savedExitNode(o.tsserver);
 
@@ -157,6 +190,8 @@ export function serverName(server: string): string {
 
 /** The login server (origin) this load's node belongs to: the saved Tailscale settings'. */
 let origin = "";
+/** On the deployment's login server: the signed-in student (the backoffice's host name for them), whom this load's node belongs to. */
+let owner = "";
 let cfgRef: Config | undefined;
 
 /** The view this load starts with (ui.ts, before anything renders). */
@@ -205,14 +240,71 @@ export async function tailscaleSpec(cfg: Config, log: (m: string) => void): Prom
 	}
 	const saved = readSaved();
 	if (saved.invalid.includes(origin)) log("[host] tailscale: the saved node's keys are not valid: this boot makes a new node");
-	const state = saved.nodes[origin];
+	let state: TailscaleControlState | undefined = saved.nodes[origin];
 	const authKey = saved.authKey?.server === origin ? saved.authKey.key : undefined;
 	// Logged in already: the auth key is not needed (and is not kept).
-	const loggedIn = !!state?.authorized;
+	let loggedIn = !!state?.authorized;
 	if (loggedIn && authKey) updateSaved((s) => { delete s.authKey; });
-	const exitNode = saved.exitNodes[origin];
+	// The deployment's tailnet: the student's node is the backoffice's (the same in every
+	// browser); a node saved here for another student (or for no one known) is not this student's.
+	const fromDeployment = await deploymentTailnet(cfg, !authKey, loggedIn ? saved.owners[origin] ?? "" : "", log);
+	if (fromDeployment.owner) {
+		owner = fromDeployment.owner;
+		if (fromDeployment.state) {
+			if (state && saved.owners[origin] !== owner) updateSaved((s) => { delete s.nodes[origin]; delete s.owners[origin]; });
+			state = fromDeployment.state;
+			loggedIn = !!state.authorized;
+			log("[host] tailscale: the workshop's node of this student (the same address in every browser)");
+		} else if (state && saved.owners[origin] !== owner) {
+			log("[host] tailscale: the saved node belongs to another student: this student's node joins instead");
+			updateSaved((s) => { delete s.nodes[origin]; delete s.owners[origin]; });
+			state = undefined;
+			loggedIn = false;
+		} else if (state) toBackoffice({ state }); // this browser's node of the student: the backoffice keeps it from now on
+	}
+	const exitNode = saved.exitNodes[origin] ?? (defaultExitNode(origin) || undefined);
 	if (exitNode) log(`[host] tailscale: exit node ${exitNode}: the guest's internet traffic goes through it, or nowhere while it cannot`);
-	return { ...ts, ...(state ? { state } : {}), ...(!loggedIn && authKey ? { authKey } : {}), ...(exitNode ? { exitNode } : {}) };
+	const key = !loggedIn ? authKey ?? fromDeployment.authKey : undefined;
+	return { ...ts, ...(fromDeployment.hostname ? { hostname: fromDeployment.hostname } : {}), ...(state ? { state } : {}), ...(key ? { authKey: key } : {}), ...(exitNode ? { exitNode } : {}) };
+}
+
+/** This load told the backoffice its running node (showStatus()). */
+let toldRunning = false;
+
+/** The deployment's tailnet: the student's node to the backoffice (POST <KW_STUDENT>tailnet/node): its identity, its address, or forget it. */
+function toBackoffice(body: { state?: TailscaleControlState; ipv4?: string; forget?: boolean }): void {
+	if (!__KW_STUDENT__) return;
+	fetch(`${__KW_STUDENT__}tailnet/node`, {
+		method: "POST", credentials: "same-origin", cache: "no-store", keepalive: !!body.forget,
+		headers: { "content-type": "application/json" }, body: JSON.stringify(body),
+	}).catch(() => {});
+}
+
+/**
+ * On the deployment's login server (the top of this file): the node's host name (unless a
+ * ?tshost= gives one) and, with `wantKey`, a one-use auth key from the backoffice; {} elsewhere
+ * or when it does not answer (`log` says why).
+ */
+async function deploymentTailnet(cfg: Config, wantKey: boolean, have: string, log: (m: string) => void): Promise<{ hostname?: string; authKey?: string; owner?: string; state?: TailscaleControlState }> {
+	if (!DEPLOYMENT_TAILNET || !__KW_STUDENT__ || origin !== tailscaleServerOrigin(DEPLOYMENT_TAILNET.server)) return {};
+	try {
+		const r = await fetch(`${__KW_STUDENT__}tailnet`, {
+			method: "POST", credentials: "same-origin", cache: "no-store",
+			headers: { "content-type": "application/json" }, body: JSON.stringify({ key: wantKey, have }),
+			signal: AbortSignal.timeout(10000),
+		});
+		if (!r.ok) throw new Error(`HTTP ${r.status}`);
+		const v = (await r.json()) as { hostname?: unknown; authKey?: unknown; state?: unknown };
+		const host = typeof v.hostname === "string" && /^[a-z0-9-]{1,63}$/.test(v.hostname) ? v.hostname : undefined;
+		const hostname = !cfg.tsHost ? host : undefined;
+		const authKey = wantKey && typeof v.authKey === "string" && v.authKey ? v.authKey : undefined;
+		if (authKey) log(`[host] tailscale: joining the workshop's tailnet${hostname ? ` as ${hostname}` : ""}`);
+		const state = validState(v.state) ? v.state : undefined;
+		return { ...(hostname ? { hostname } : {}), ...(authKey ? { authKey } : {}), ...(host ? { owner: host } : {}), ...(state ? { state } : {}) };
+	} catch (e) {
+		log(`[host] tailscale: the workshop's tailnet did not answer (${(e as Error)?.message ?? e})${wantKey ? ": the login is interactive" : ""}`);
+		return {};
+	}
 }
 
 /** A login URL the page may link to and open: http or https only (`new URL`), else null. */
@@ -232,10 +324,12 @@ export function onTailscaleEvent(e: TailscaleEvent): void {
 		if (forgotten) return;
 		updateSaved((s) => {
 			s.nodes[origin] = e.state;
+			if (owner) s.owners[origin] = owner;
 			// Logged in: the auth key has done its job.
 			if (e.state.authorized && s.authKey?.server === origin) delete s.authKey;
 		});
 		set({ saved: true });
+		if (owner) toBackoffice({ state: e.state });
 	} else if (e.type === "authurl") {
 		const url = loginURL(e.url);
 		if (!url) {
@@ -276,6 +370,19 @@ function showStatus(st: TailscaleStatus): void {
 		exitNodes: st.exitNodes ?? [],
 		exitNode: st.exitNode ?? null,
 	});
+	// The workshop's tailnet: a line on the boot screen (services.ts).
+	if (DEPLOYMENT_TAILNET && origin === tailscaleServerOrigin(DEPLOYMENT_TAILNET.server)) {
+		const ip = st.addresses?.find((a) => !a.includes(":")) ?? st.addresses?.[0] ?? "";
+		// Running: this node is the student's only one (the backoffice deletes the others and names it), once a load.
+		if (st.state === "running" && owner && ip && !ip.includes(":") && !toldRunning) {
+			toldRunning = true;
+			toBackoffice({ ipv4: ip });
+		}
+		const who = [st.name, ip].filter(Boolean).join(", ");
+		if (st.state === "running") report({ id: "tailnet", state: "ok", msg: `Joined the workshop network (WireGuard)${who ? ` as ${who}` : ""}`, short: `WireGuard · ${who || "connected"}` });
+		else if (st.state === "starting" || st.state === "connecting") report({ id: "tailnet", state: "busy", msg: "Joining the workshop network (WireGuard)", short: "WireGuard · joining" });
+		else if (st.state === "needs-login" || st.state === "needs-machine-auth" || st.error) report({ id: "tailnet", state: "warn", msg: `Not on the workshop network (WireGuard): ${st.error ?? st.state}`, short: "WireGuard · not connected" });
+	}
 	if (st.state === "running" && wasLogin) {
 		wasLogin = false;
 		KW.ui?.toast(`Tailscale: logged in${st.name ? ` as ${st.name}` : ""}`);
@@ -559,8 +666,10 @@ export async function forgetDevice(): Promise<void> {
 	}
 	updateSaved((s) => {
 		delete s.nodes[origin];
+		delete s.owners[origin];
 		if (s.authKey?.server === origin) delete s.authKey;
 	});
+	if (owner) toBackoffice({ forget: true });
 	set({ saved: false, authURL: undefined, ...(live ? { state: "logged-out", name: "", addresses: [], relay: "", peers: 0, online: 0, devices: [], exitNodes: [], exitNode: null } : {}) });
 	ui.toast(why ? `Forgotten in this browser, but the login server was not told (${why}): remove the device in its admin console`
 		: loggedIn ? "Logged out of Tailscale: this device's keys are forgotten" : "This device's Tailscale keys are forgotten");

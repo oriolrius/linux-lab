@@ -51,12 +51,16 @@ their top):
   on vsock and kwshm), `sw.ts` (the service worker's registration and the
   update check), `profile.ts` (`/profile.html`).
 - Desktop themes (`themes/`, `types.ts` tells what one is): the page's
-  own look (`unkernel`), `gnome/` and `kde/`, each a stylesheet under
+  own look (`unkernel`), `gnome/`, `kde/`, `ios/`, `android/`, `win2k/` and
+  `campus/` (a lab's own brand, light only, for a workshop deployment: its
+  colours, fonts, wallpaper, logo, names, icons and bookmarks come from a
+  brand pack, `KW_BRAND` in vite.config.ts, by default the theme's own
+  `brand/`, the neutral Linux Lab), each a stylesheet under
   `:root[data-desktop="<id>"]` and React parts that take the place of the
   top bar, the Dock, the launcher and a window's title bar (`App.tsx`,
   `Window.tsx`). `themes/index.ts` lists them and switches without a
   reload: Settings, Desktop, kept as `kw.desktop-theme`; `?desktop=<id>` for one
-  load; without a choice, by the device (`DEFAULT_THEME`): iOS on an iPhone or iPad, Android on an Android device, else KDE. The colour theme (dark or light, `data-theme`) is apart from it.
+  load; without a choice, the build's (`KW_DESKTOP_THEME`, vite.config.ts) or by the device (`DEFAULT_THEME`): iOS on an iPhone or iPad, Android on an Android device, else KDE. The colour theme (dark or light, `data-theme`) is apart from it.
 - The desktop's headless core (`core/`: window manager, commands and
   shortcuts, app registry, Dock pins, stores; no React, no CSS, nothing of
   the SDK but types, so `test/desktop.test.ts` runs it under plain Node).
@@ -74,7 +78,10 @@ their top):
   System's Kernel log, at its bottom when it gets shorter, and tells the
   log whether to follow new lines), `sysapps.ts` (the Settings and System windows),
   `launcher.ts` (how an app runs), `docs.ts` (the Docs window: the docs
-  site in a credentialless iframe, in the page's theme), `installer.ts` (an app's install, out
+  site in a credentialless iframe, in the page's theme), `webview.ts` (the Web
+  window: sites on the internet in a sandboxed credentialless iframe; a site
+  that refuses frames, which the backoffice's `<KW_STUDENT>frame` reports,
+  gets its reason and Open in a new tab), `installer.ts` (an app's install, out
   of sight), `showcase.ts`.
 - `apps/`: the launcher's apps (Launcher, below); `apps/sdlwl.ts`,
   `apps/xkms.ts` and `apps/xwl.ts` are what the SDL Wayland games, the
@@ -101,7 +108,7 @@ their top):
   collapses to a drawer in narrow windows), `Settings.tsx`, `Options.tsx`,
   `DesktopSettings.tsx`, `SystemInfo.tsx`, `Overview.tsx`, `About.tsx`,
   `Display.tsx` and `Pad.tsx` (the display's content: rotation, mouse and
-  touch input, touch controls), `Preview.tsx` (the Browser's content), `Docs.tsx` (the Docs window's),
+  touch input, touch controls), `Preview.tsx` (the Browser's content), `Docs.tsx` (the Docs window's), `Web.tsx` (the Web window's),
   `WaylandOutput.tsx`, `Dialog.tsx`, `Overlays.tsx` (the confirm and paste
   dialogs, the Resume card, the toast), `icons.tsx`.
 
@@ -633,7 +640,10 @@ deploying the page needs no kernel toolchain.
   `Access-Control-Allow-Origin: *` (2026-11-28), so apt needs no build
   setting of its own. A `ws://`
   server is blocked as mixed content on an `https://` page.
-- Tailscale (`?tailscale=1`, off by default; Settings, Network;
+- Tailscale (`?tailscale=1`, off by default; on by default with a
+  deployment's tailnet, `KW_TAILNET` at build time, config.ts
+  `DEPLOYMENT_TAILNET`, where off is saved as `tailscale=0`, and its optional
+  exit node is the default while none is saved; Settings, Network;
   `tailscale.ts`, described at its top): the network becomes a spec with
   the SDK's `tailscale` in both modes (js.md, Network), the node on the
   page's thread. Its client is a chunk of its own, which only a load with
@@ -643,7 +653,9 @@ deploying the page needs no kernel toolchain.
   (`onTailscale`'s state) and the exit node are not: localStorage `kw.tailscale` only, never
   the URL, a log (the login link is replaced there too) or a session, each
   kept for the login server (origin) it belongs to and given only to that
-  one (a node per server; one auth key, saved by Reboot only with Tailscale
+  one (a node per server, and on a deployment's tailnet per student: a node
+  saved for another student is dropped, and the backoffice keeps the
+  student's node identity and gives it in every browser; one auth key, saved by Reboot only with Tailscale
   on and dropped when it is turned off, the server changes or a login
   succeeds). Unlike the other settings, a URL parameter alone does not turn
   Tailscale on or change its server or key (config.ts `tailscaleAsk`): that
@@ -831,8 +843,9 @@ deploying the page needs no kernel toolchain.
   `#dock-preview`, ...), and while wland's relay is connected
   `#dock-wayland` (Ctrl-A w). Pins (`pins.ts`, the core's on the page's
   `desktop`, configured in `wm.ts`): localStorage `kw.pins`, an
-  ordered list of app ids and `group:<id>` (by default Terminal, Settings
-  and Docs; a default added later, Docs, goes into a stored list once,
+  ordered list of app ids and `group:<id>` (by default Terminal, Web,
+  Settings and the Office folder; a default added later, Web or Office,
+  goes into a stored list once, and a former one, Docs, leaves it once, both remembered in
   `kw.pins-added`), changed from the
   tiles' and the launcher's menus (Keep in Dock, Remove from Dock, Move
   Left, Move Right); an entry the registry no longer has is kept but not
@@ -1062,7 +1075,8 @@ deploying the page needs no kernel toolchain.
   and the site's storage quota as a bar with the disk's share, the size and
   why the size is limited (StorageQuota.tsx), and the disk's actions),
   Network (Wisp, the preview), Display and sound (the microphone, the camera, the serial ports,
-  Bluetooth and the font size),
+  Bluetooth and the terminals' font size and font: VictorMono Nerd Font Mono,
+  `web/src/assets/fonts`, or the desktop's monospace font),
   Desktop (DesktopSettings.tsx), Session, Keyboard, About; its footer
   says what changed and has Suspend (`#suspend`, Resume once suspended)
   and Reboot (`#reboot`). System: Overview (a resource monitor: the

@@ -8,7 +8,7 @@
 // The system apps' windows (Settings, System) are sysapps.ts's.
 import { flushSync } from "react-dom";
 import { RESUME_AUTO, RESUME_BY_HAND, RESUME_FRESH, allowLeave, resumeAskedFor, resumeRequestKind, type ResumeRequest } from "./autosuspend.ts";
-import { DATA_SIZE_DEFAULT, DEFAULT_CMDLINE, DEFAULT_DISTRO, SETTING_NAMES, glDefault, saveSettings, swapDefault, type Config } from "./config.ts";
+import { DATA_SIZE_DEFAULT, DEFAULT_CMDLINE, DEPLOYMENT_TAILNET, DEFAULT_DISTRO, SETTING_NAMES, glDefault, saveSettings, swapDefault, type Config } from "./config.ts";
 import { KW, type KWError } from "./kw.ts";
 import { store } from "./prefs.ts";
 import { initStore, isRunning, isUp, phase, type Ask, type PadLayout, type CheckResult, type Options, type Phase, type State, type SuspendStep, type UiState } from "./store.ts";
@@ -66,6 +66,7 @@ const SUSPEND_TOAST_MS = 20000;
 const padLayout = (v: string | null): PadLayout => (v === "keys" ? v : "gamepad");
 const themePref = (v: string | null): UiState["theme"] => (v === "dark" || v === "light" ? v : "auto");
 const termGlassPref = (v: string | null): UiState["termGlass"] => (v === "off" ? v : "on");
+const termFontPref = (v: string | null): UiState["termFont"] => (v === "desktop" ? v : "victor");
 
 interface BrowserInfo { name: string; v: number; ios?: boolean }
 
@@ -178,7 +179,7 @@ export function createUi(cfg: Config) {
 			: null,
 		distro: cfg.distro ? { name: cfg.distro.name, image: cfg.distro.imageId ?? "", url: cfg.distro.url } : null,
 		ctrl: false, keysOn: false, pasteOpen: false, ask: null, paused: false, prefix: false,
-		fontPref, fontSize: cfg.fontSize, theme: themePref(store("theme")), shownTheme: "dark", termTheme: themePref(store("termtheme")), termGlass: termGlassPref(store("termglass")), copyText: null,
+		fontPref, fontSize: cfg.fontSize, theme: themePref(store("theme")), shownTheme: "dark", termTheme: themePref(store("termtheme")), termGlass: termGlassPref(store("termglass")), termFont: termFontPref(store("termfont")), copyText: null,
 		display: { attached: false, width: 0, height: 0, keyboard: false, mouse: false, tablet: false,
 			rotate: store("fbRotate") === "1", layout: padLayout(store("padLayout")),
 			touchMode: store("touchMode") === "trackpad" ? "trackpad" : "mouse",
@@ -210,6 +211,7 @@ export function createUi(cfg: Config) {
 	lightScheme.addEventListener("change", showTheme);
 	showTheme();
 	document.documentElement.dataset.termGlass = $.get().termGlass;
+	document.documentElement.dataset.termFont = $.get().termFont;
 
 	// ---- the tab's title ---------------------------------------------------
 	// One character before the title says how the machine is (titleMark()),
@@ -590,6 +592,13 @@ export function createUi(cfg: Config) {
 			$.set({ termGlass });
 			document.documentElement.dataset.termGlass = termGlass;
 		},
+		/** The terminals' font; wterm refits each grid when its font changes (its size probe). */
+		setTermFont(pref: string) {
+			const termFont = termFontPref(pref);
+			store("termfont", termFont);
+			$.set({ termFont });
+			document.documentElement.dataset.termFont = termFont;
+		},
 
 		copyDiagnostics,
 		dataExport, dataImport, dataReset, safeModeToggle,
@@ -693,7 +702,8 @@ export function createUi(cfg: Config) {
 		// Guest Vulkan: saved only when off (on by default).
 		set("vk", o.vk === "off" ? "0" : null);
 		// Tailscale: off by default; its fields are kept while it is off. The auth key is no setting (reboot()).
-		set("tailscale", o.tailscale === "on" ? "1" : null);
+		// With a deployment's tailnet it is on by default, so off is saved as "0" (config.ts DEPLOYMENT_TAILNET).
+		set("tailscale", o.tailscale === "on" ? "1" : DEPLOYMENT_TAILNET ? "0" : null);
 		set("tsserver", o.tsserver.trim().replace(/\/+$/, "") || null);
 		set("tsserverkey", o.tsserverkey.trim() || null);
 		set("tshost", o.tshost.trim() || null);

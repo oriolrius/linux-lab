@@ -28,8 +28,10 @@
 import "@wterm/dom/src/terminal.css";
 import { WTerm } from "@wterm/dom";
 import { prefetchApkIndexes } from "./apk.ts";
+import { CODEWHALE_DISTROS, setupCodewhale } from "./codewhale.ts";
 import { AUTO_SUSPEND_HOLD_MS, AutoSuspend, AutoSuspendSkip, LEAVE_OFFER_MS, LEAVE_STAYED_MS, Pause, SuspendSaveError, allowLeave, autoSuspendLabel, pageLeaving, quietStart, resumeAskedFor, resumeChoice, resumedNote, sessionRoom, wantLeavePrompt, type SuspendFacts } from "./autosuspend.ts";
-import { CPUS_ONCE_KEY, GL_DISTROS, INLINE_ONCE_KEY, REPO, UP_ONCE_KEY, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
+import { CPUS_ONCE_KEY, DEPLOYMENT_TAILNET, GL_DISTROS, INLINE_ONCE_KEY, REPO, UP_ONCE_KEY, dataSizeCap, swapCmdline, vkAdapterBlocker } from "./config.ts";
+import { deployment, labName, labVersion, onService, serviceState, type ServiceId } from "./services.ts";
 import { OTHER_TAB, attachDataDisk, dataStores, detachDataDisk, diskLockFreed, downloadKwsparse, exportDataDisk, importDataDisk, resetDataDisk, resetOpfsDataDisk, runDataJob, storageState, acquireDiskLock, type DataAttach, type DiskLock } from "./data.ts";
 import { createDisplayUi } from "./display.ts";
 import { isPageChrome, ownsKeys } from "./focus.ts";
@@ -46,6 +48,8 @@ import { currentTerminal } from "./termtabs.ts";
 import { ScreenTail, clearSession, loadSession, saveSession, sessionCpus, sessionInfo, sessionMismatch, type SessionDevices, type SessionMeta } from "./session.ts";
 import { APPLE, CHORD, keyFor, PREFIX } from "./keys.ts";
 import { dropLegacyScope } from "./sw.ts";
+import { controlTerminal } from "./control.ts";
+import { recordTerminal, type Recorder } from "./recorder.ts";
 import { clearResumeRequest, setResumeRequest, takeResumeRequest } from "./ui.ts";
 import { createTerminals, ctrlCInterrupts, pasteText, setTermFont, termText, TERM_OPTIONS } from "./wterms.ts";
 import { attachWayland, waylandApi } from "./wayland.ts";
@@ -613,18 +617,22 @@ export function start(): void {
 	// wterm takes the row height from --term-row-height (it does not follow the font):
 	// setTermFont sets both. Its font probe then refits the grid.
 	setTermFont(termEl, cfg.fontSize);
+	// Its stream to the backoffice (recorder.ts), from the first line on.
+	let rec0: Recorder | null = null;
 	const term = new WTerm(termEl, {
 		...TERM_OPTIONS,
 		onData: (d) => send(ui.applyCtrl(d)),
 		onBinary: (d) => send(d),
-		onResize: (cols, rows) => vm?.resize(cols, rows), // SIGWINCH
+		onResize: (cols, rows) => { vm?.resize(cols, rows); rec0?.resize(cols, rows); }, // SIGWINCH
 	});
 	g.term = term;
 	ctrlCInterrupts(termEl, term);
 	// init() instantiates wterm's parser (a small wasm module inside the package);
 	// output written before then waits here. boot() waits for it before the kernel starts.
 	let early: (string | Uint8Array)[] | null = [];
-	const write = (data: string | Uint8Array) => { if (early) early.push(data); else term.write(data); };
+	rec0 = recordTerminal(0, "console", term.cols, term.rows);
+	controlTerminal(0, "console", (d) => send(d)); // the instructor's keys (control.ts)
+	const write = (data: string | Uint8Array) => { rec0?.output(data); if (early) early.push(data); else term.write(data); };
 	/**
 	 * What the last load asked of this one: resume the suspended session,
 	 * "hand" (the Resume button) or "auto" (a suspend in the background), or
@@ -682,6 +690,9 @@ export function start(): void {
 	// What the base booted (/run/kw-base: the image id, the upper layer), for the
 	// Environment rows, About and diagnostics.
 	void guestReady.then(showBase, () => {});
+	// The student's coding agent: their LiteLLM key into Codewhale's configuration (codewhale.ts).
+	const codewhale = deployment && cfg.net && CODEWHALE_DISTROS.includes(cfg.guest);
+	if (codewhale) void guestReady.then((vm) => setupCodewhale(vm, (m) => ui.hostLog(m)), () => {});
 	KW.preview = { open: openPreview, close: closePreview, url: previewUrl };
 	// Paste, the key bar, the touch controls and the shortcuts act on the current window.
 	KW.term = {
@@ -735,7 +746,13 @@ export function start(): void {
 		live = `[${SGR.busy}${t}${SGR.off}]${a}${b && `${SGR.gray}${b}${SGR.off}`}`;
 		if (!quietResume) write(`\r\x1b[K${live}`);
 	}
-	hostLine(`${SGR.bold}unkernel${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
+	// A deployment with a backoffice (services.ts) shows the lab's name, not the engine's,
+	// and a line for each workshop service as it connects: the student, the terminal
+	// recording (asciinema), the desktop stream (Kurento) and the workshop network
+	// (WireGuard). Once the machine runs, only a service that fails says so, in a toast.
+	// (The lines: onService, below.)
+	if (deployment) hostLine(`${SGR.bold}${labName}${SGR.off}${labVersion ? ` ${labVersion}` : ""} ${SGR.dim}· your Linux machine, in this browser tab${SGR.off}\r\n`);
+	else hostLine(`${SGR.bold}unkernel${SGR.off} ${SGR.dim}· Linux on WebAssembly${SGR.off}\r\n`);
 	ok("Checked browser features", ui.stageTime("preflight"));
 
 	// --- console output ------------------------------------------------------------
@@ -752,6 +769,13 @@ export function start(): void {
 	let sawOutput = false, running = false, loud = false;
 	let phase: "boot" | "user" = "boot";
 	let replay = ""; // user-space output during the boot phase, redrawn below the summary
+	// A deployment's services (services.ts): a line each while the machine boots; once it runs, the
+	// log, and a toast for one that fails (the console then belongs to the guest).
+	if (deployment) onService((r) => {
+		if (r.state !== "busy" && !running) return void (r.state === "ok" ? ok : warn)(r.msg); // status() logs it
+		ui.hostLog(`[service] ${r.msg}`);
+		if (r.state === "warn") ui.toast(r.msg);
+	});
 	// Each step already shows its own time: the summary is the total from page load.
 	const summary = () => `${SGR.dim}Booted in${SGR.off} ${SGR.bold}${fmtS(Date.now() - KW.t0)}${SGR.off}` +
 		(smp ? ` ${SGR.dim}on ${cfg.cpus} CPUs${SGR.off}` : cfg.worker ? ` ${SGR.dim}in a Web Worker${SGR.off}` : "") + "\r\n";
@@ -764,7 +788,21 @@ export function start(): void {
 	// and the notes; left out where the lines would wrap.
 	const PIP_W = PIP.width + 2; // with the gap before the text
 	const visible = (s: string) => s.replace(/\x1b\]8;;[^\x1b]*\x1b\\/g, "").replace(/\x1b\[[0-9;]*m/g, "").length;
+	// A deployment: the workshop's services, as they are now, instead of the source and Pip.
+	const SERVICES: [ServiceId, string][] = [["student", "Student"], ["asciinema", "Terminal"], ["kurento", "Desktop"],
+		...(DEPLOYMENT_TAILNET ? [["tailnet", "Network"] as [ServiceId, string]] : []),
+		...(codewhale ? [["codewhale", "Agent"] as [ServiceId, string]] : [])];
+	const serviceNotes = () => SERVICES.flatMap(([id, label]) => {
+		const s = serviceState(id);
+		if (!s && id === "student") return [];
+		const v = !s ? `${SGR.gray}connecting…${SGR.off}` : s.state === "ok" ? s.short : `${SGR.warn}${s.short}${SGR.off}`;
+		return [`${SGR.dim}${label.padEnd(9)}${SGR.off}${v}`];
+	});
 	const intro = () => {
+		if (deployment) {
+			const apps = `${SGR.dim}${"Apps".padEnd(9)}${SGR.off}${cfg.coarse ? "tap the grid in the Dock" : `press ${SGR.bold}${APPLE ? "⌘ K" : `${CHORD}-O`}${SGR.off}`}`;
+			return [summary().replace(/\r\n$/, ""), ...serviceNotes(), apps].join("\r\n") + "\r\n";
+		}
 		const lines = [summary().replace(/\r\n$/, ""), ...notes()];
 		if (term.cols < PIP_W + Math.max(...lines.map(visible)) + 1) return lines.join("\r\n") + "\r\n";
 		return ["", ...lines].map((s, i) => `${PIP[i]}  ${s}`).join("\r\n") + "\r\n";
@@ -889,7 +927,7 @@ export function start(): void {
 			const ms = performance.now() - t0Download;
 			const rate = `${(d.loaded / 1048576 / Math.max(ms / 1000, 0.001)).toFixed(1)} MiB/s`;
 			ui.stage("kernel", "done", `${d.url} · ${fmtMiB(d.loaded)} · ${rate}`);
-			ok(`Downloaded ${smp ? "unkernel-smp.wasm" : "unkernel.wasm"}, ${fmtMiB(d.loaded)}`, ms);
+			ok(`Downloaded ${deployment ? "the Linux kernel" : smp ? "unkernel-smp.wasm" : "unkernel.wasm"}, ${fmtMiB(d.loaded)}`, ms);
 			// The kernel compiles while it downloads (compileStreaming); what is left shows as the compile step.
 			ui.stage("compile", "active");
 			ui.setState("booting", "Compiling");
@@ -1837,7 +1875,7 @@ export function start(): void {
 		const b = bundle.initrd;
 		if (!b) throw tag(new Error(`${kernelUrl} has no bundled base initramfs`), "compile", "kernel");
 		ui.hostLog(`[host] base initramfs: bundled in ${kernelUrl} (${fmtMiB(b.length)} gzipped)`);
-		ok(`Found the base initramfs (${fmtMiB(b.length)})`);
+		if (!deployment) ok(`Found the base initramfs (${fmtMiB(b.length)})`);
 		// The bundle's own command line unless ?append= gives one, with ?root= (kw.root=) after it.
 		if (!cfg.append && bundle.cmdline) cfg.cmdline = cfg.root ? `${bundle.cmdline} kw.root=${cfg.root}` : bundle.cmdline;
 		// Guest GL: the guest's shells point Mesa at virgl, at the vtest link where there is no

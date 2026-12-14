@@ -66,8 +66,9 @@ const pick = (name: string, v: string) => (name === "font" ? KW.ui!.setFont(v)
 	: name === "theme" ? KW.ui!.setTheme(v)
 	: name === "termtheme" ? KW.ui!.setTermTheme(v)
 	: name === "termglass" ? KW.ui!.setTermGlass(v)
+	: name === "termfont" ? KW.ui!.setTermFont(v)
 	: KW.ui!.setOption(name as keyof Opts, v as never));
-type FieldName = keyof Opts | "theme" | "termtheme" | "termglass";
+type FieldName = keyof Opts | "theme" | "termtheme" | "termglass" | "termfont";
 
 export function Field({ label, wide, hidden, id, children }: { label: string; wide?: boolean; hidden?: boolean; id?: string; children: ReactNode }) {
 	return (
@@ -548,6 +549,19 @@ export function TermTheme() {
 				<Radio id="opt-termtheme-auto" name="termtheme" value="auto" current={termTheme} label="Auto" />
 				<Radio id="opt-termtheme-dark" name="termtheme" value="dark" current={termTheme} label="Dark" />
 				<Radio id="opt-termtheme-light" name="termtheme" value="light" current={termTheme} label="Light" />
+			</div>
+		</fieldset>
+	);
+}
+
+export function TermFont() {
+	const termFont = useStore((s) => s.termFont);
+	return (
+		<fieldset className="mt-5 flex max-w-sm flex-col gap-1.5">
+			<legend className="mb-1.5 text-[11.5px] text-faint">Font</legend>
+			<div className="flex flex-wrap gap-x-5 gap-y-1" role="radiogroup" id="opt-termfont">
+				<Radio id="opt-termfont-victor" name="termfont" value="victor" current={termFont} label="VictorMono Nerd Font" />
+				<Radio id="opt-termfont-desktop" name="termfont" value="desktop" current={termFont} label="The desktop's" />
 			</div>
 		</fieldset>
 	);

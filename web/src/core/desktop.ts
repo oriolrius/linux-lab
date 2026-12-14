@@ -74,8 +74,8 @@ export interface DesktopOptions<A extends AppDef<any> = AppDef<any>, M extends M
 	storage?: DesktopStorage;
 	/** App groups to register at once (defineGroup()). */
 	apps?: readonly Group<A>[];
-	/** The Dock's pins: a fresh profile's (`defaults`), defaults added later (`later`), the storage keys. */
-	pins?: { defaults?: readonly string[]; later?: readonly string[]; key?: string; addedKey?: string };
+	/** The Dock's pins: a fresh profile's (`defaults`), defaults added later (`later`), former defaults (`retired`), the storage keys. */
+	pins?: { defaults?: readonly string[]; later?: readonly string[]; retired?: readonly string[]; key?: string; addedKey?: string };
 	/** The window manager's options. */
 	wm?: WindowManagerOptions;
 	/** The keyboard dispatch's options. */

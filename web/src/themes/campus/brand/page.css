@@ -1,0 +1,55 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (C) 2026 Oriol Rius */
+/* The campus theme's own brand pack: the neutral Linux Lab, which a build
+   draws the theme with unless KW_BRAND names another pack (vite.config.ts,
+   which lists a pack's files). A pack's page.css declares on :root the
+   properties the theme's stylesheet reads (../theme.css, the tokens), and
+   the @font-face rules of the fonts it brings; a url() is relative to this
+   file.
+
+   A pack may leave these out; the theme then takes what is said after the
+   colon:
+   --brand-primary-light  a lighter primary, for links, chart bars and the
+                          hover of the launcher's tile: the primary with
+                          12 % of white
+   --brand-primary-dark   a darker primary, where the veil over the
+                          wallpaper ends: the primary with 34 % of black
+   --brand-accent-light   the accent on the wallpaper (the rule of the mark
+                          there): the accent
+   --brand-font-display   the font of the title on the wallpaper: the
+                          interface's
+   --brand-wallpaper      none, which leaves the veil on the primary
+   --brand-logo-ratio     1, a square logo
+   --brand-bar-width      the width kept at the top bar's left for the logo
+                          (24px high), the lab's short name and the
+                          version: 148px and the logo's width; a longer
+                          short name needs more */
+:root {
+	/* The colours, each in hex or rgb() notation: the terminal's renderer
+	   reads its cursor and its blue from the computed value, and knows no
+	   other notation there. */
+
+	/* The chrome's colour: the top bar's text and icons, the avatar, the
+	   launcher's tile, and the wallpaper's base and veil. A dark one: white
+	   text is set on it. */
+	--brand-primary: #151652;
+	/* Rules and marks: the line under the top bar and on the focused window,
+	   the Dock's dots, the border of the cards. */
+	--brand-accent: #ff6600;
+	/* Focus rings, and the terminal's cursor, selection and blue. */
+	--brand-highlight: #3b82f6;
+
+	/* The interface's font, and the font of the title on the wallpaper. */
+	--brand-font-ui: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+	--brand-font-display: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+	/* The wallpaper: one CSS <image> (a gradient, or url("./wallpaper.webp")),
+	   which covers the desktop over the primary and under a veil of it (92 to
+	   78 %, so that white text reads on any photo): what shows is a tint of it. */
+	--brand-wallpaper: radial-gradient(120% 120% at 100% 0%, #ff6600 0%, #3b82f6 38%, #151652 78%);
+
+	/* logo.svg's width / height. The theme draws the logo as a mask, in the
+	   primary on the top bar and in white on the wallpaper: only its shape
+	   counts. */
+	--brand-logo-ratio: 34 / 24;
+}

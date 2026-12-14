@@ -66,6 +66,8 @@ import { trackBottom, type Bottom } from "./bottom.ts";
 import { APPLE, keyFor, PREFIX } from "./keys.ts";
 import { KW, type TerminalInfo, type TerminalsApi } from "./kw.ts";
 import { PtyError, type KernelHandle, type Pty } from "./sdk.ts";
+import { controlTerminal } from "./control.ts";
+import { recordTerminal, type Recorder } from "./recorder.ts";
 import { isHeld, ui$ } from "./store.ts";
 import { FX_END } from "./wmfx.ts";
 import {
@@ -170,6 +172,10 @@ interface OpenTerm {
 	pending: Array<string | Uint8Array>;
 	pendingBytes: number;
 	gone: boolean;
+	/** Its stream to the backoffice (recorder.ts), while the session runs. */
+	rec: Recorder | null;
+	/** Ends the instructor's control of it (control.ts), while the session runs. */
+	unctl: (() => void) | null;
 }
 
 export interface TerminalsOptions {
@@ -324,6 +330,8 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 		t.state = "ended";
 		t.note = msg;
 		t.session = null;
+		t.rec?.end();
+		t.unctl?.();
 		t.pending = [];
 		write(t, `\r\n${SGR.red}[host] ${msg.replace(/\n/g, "\r\n")}${SGR.off}\r\n${SGR.gray}[host] Enter or ${PREFIX} ${keyFor("close-tab")} closes this tab${SGR.off}\r\n`);
 		publish();
@@ -339,6 +347,8 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 		if (t.gone) return;
 		t.gone = true;
 		t.abort.abort();
+		t.rec?.end();
+		t.unctl?.();
 		const had = t.el.contains(document.activeElement);
 		terms.delete(t.n);
 		removeTab(t.n); // may call activated() for the next one
@@ -369,6 +379,7 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 				if (r.done) return;
 				if (t.gone) { void reader.cancel(); return; } // closed: discard the rest, so `ended` settles
 				t.term.write(r.value);
+				t.rec?.output(r.value);
 				bytes += r.value.length;
 				if (bytes >= SLICE_BYTES || performance.now() - since >= SLICE_MS) {
 					await yieldTask();
@@ -431,7 +442,7 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 		setTermFont(el, fontPx);
 		const t: OpenTerm = {
 			n, name, tty, fg: "", el, bottom: null as unknown as Bottom, term: null as unknown as WTerm, state: "opening", note: "", session: null,
-			abort: new AbortController(), pending: [], pendingBytes: 0, gone: false,
+			abort: new AbortController(), pending: [], pendingBytes: 0, gone: false, rec: null, unctl: null,
 		};
 		// Its tab, not shown (select() shows it), in its window's box (a new window is behind the others
 		// and mounted at once), so wterm measures it in place. Where React cannot render now, the box waits until it can.
@@ -443,7 +454,7 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 			...TERM_OPTIONS,
 			onData: (d) => input(t, KW.ui ? KW.ui.applyCtrl(d) : d),
 			onBinary: (d) => input(t, d),
-			onResize: (cols, rows) => { const px = pixels(t); t.session?.resize(cols, rows, px.x, px.y); },
+			onResize: (cols, rows) => { const px = pixels(t); t.session?.resize(cols, rows, px.x, px.y); t.rec?.resize(cols, rows); },
 		});
 		ctrlCInterrupts(el, t.term);
 		t.term.setRenderingPaused(!isTabShown(n));
@@ -513,6 +524,8 @@ export function createTerminals(opts: TerminalsOptions): Terminals {
 		if (waiting) write(t, "\r\x1b[2K");
 		t.session = s;
 		t.state = "open";
+		t.rec = recordTerminal(n, name, t.term.cols, t.term.rows);
+		t.unctl = controlTerminal(n, name, (d) => input(t, d));
 		const px = pixels(t);
 		s.resize(t.term.cols, t.term.rows, px.x, px.y); // it may have changed while opening
 		for (const d of t.pending) s.write(d).catch(() => {});

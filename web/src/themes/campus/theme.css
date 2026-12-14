@@ -1,0 +1,340 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (C) 2026 Oriol Rius */
+/* The campus desktop theme: every rule under :root[data-desktop="campus"]
+   (themes/types.ts). Light only (index.tsx holds data-theme="light"), so
+   these rules build on the page's light tokens. The visual identity is the
+   brand pack's (kw-brand: vite.config.ts KW_BRAND): its page.css, which
+   index.tsx loads before this sheet, declares the --brand-* properties read
+   here (the theme's own pack, brand/page.css, tells what each one is) and its
+   logo.svg is the logo. The primary colour is for the chrome and text, the
+   accent for rules, focus and the active item, the highlight for focus rings
+   and the terminal's cursor. In order: the tokens, the wallpaper and its mark
+   (index.tsx Mark), the top bar and the brand on it (index.tsx Brand), the
+   windows, the terminals, the Dock, compact mode, then the AWS sandbox widget. */
+
+/* ---- the tokens --------------------------------------------------------------- */
+:root[data-desktop="campus"] {
+	/* What the brand pack declares; a property it may leave out has the value after the comma. */
+	--c-primary: var(--brand-primary);
+	--c-primary-light: var(--brand-primary-light, color-mix(in srgb, var(--brand-primary) 88%, white));
+	--c-primary-dark: var(--brand-primary-dark, color-mix(in srgb, var(--brand-primary) 66%, black));
+	--c-accent: var(--brand-accent);
+	--c-accent-light: var(--brand-accent-light, var(--brand-accent));
+	--c-highlight: var(--brand-highlight);
+	--c-font-display: var(--brand-font-display, var(--brand-font-ui));
+	--c-wallpaper: var(--brand-wallpaper, none);
+	--c-logo-ratio: var(--brand-logo-ratio, 1);
+	/* The brand's width at the top bar's left (Brand: the logo, 24px high, the lab's short name and the version). */
+	--c-brand-w: var(--brand-bar-width, calc(148px + 24px * var(--c-logo-ratio)));
+
+	/* The theme's own colours. */
+	--c-soft: #f5f6f7;
+	--c-line: #d7dce0;
+	--c-muted: #505863;
+	--c-red: #a53135;
+	--c-term: #0b1b2e;
+	/* the top bar's hover, open and pressed plates: the primary at 7, 12 and 17 % on white */
+	--c-plate: color-mix(in srgb, var(--c-primary) 7%, transparent);
+	--c-plate-on: color-mix(in srgb, var(--c-primary) 12%, transparent);
+	--c-plate-down: color-mix(in srgb, var(--c-primary) 17%, transparent);
+	/* the veil over the wallpaper: the primary at 92 and 78 %, then the darker primary at 88 % */
+	--c-veil-1: color-mix(in srgb, var(--c-primary) 92%, transparent);
+	--c-veil-2: color-mix(in srgb, var(--c-primary) 78%, transparent);
+	--c-veil-3: color-mix(in srgb, var(--c-primary-dark) 88%, transparent);
+
+	--font-sans: var(--brand-font-ui);
+	--color-fg: #161616;
+	--color-muted: var(--c-muted);
+	--color-faint: #5d6570;
+	--color-line: #e4e8eb;
+	--color-line-strong: var(--c-line);
+	--color-hover: #eef2f6;
+	--color-accent: var(--c-primary);
+	--color-err: var(--c-red);
+
+	/* A taller, solid top bar. */
+	--tb-h: 40px;
+	--tb-shadow: none;
+	--tb-solid: #fff;
+	--tb-plate: transparent;
+	--tb-plate-blur: none;
+
+	--wm-title: 36px;
+	--wm-border: rgb(0 0 0 / 16%);
+	--wm-border-focus: rgb(0 0 0 / 22%);
+	--wm-shadow: 0 10px 30px rgb(0 18 40 / 28%);
+	--wm-shadow-focus: 0 18px 50px rgb(0 18 40 / 45%);
+	--wm-title-bg: var(--c-soft);
+	--wm-title-bg-focus: #fff;
+	--wm-title-line: var(--c-line);
+
+	--popover-bg: #fff;
+	--popover-border: var(--c-line);
+	--popover-shadow: 0 12px 34px rgb(0 15 35 / 28%);
+	--alert-shadow: 0 24px 64px rgb(0 15 35 / 35%);
+	--dock-face-bg: transparent;
+	--dock-label-shadow: 0 4px 14px rgb(0 15 35 / 25%);
+}
+
+/* ---- the wallpaper: the pack's under a veil of the primary, always; the mark on it ----
+   "in srgb": a stop that color-mix() makes is no legacy colour, and a gradient
+   of such stops is mixed in Oklab unless it says otherwise. */
+:root[data-desktop="campus"] {
+	& #app, & .wallpaper > .wp-default {
+		background:
+			linear-gradient(160deg in srgb, var(--c-veil-1) 0%, var(--c-veil-2) 45%, var(--c-veil-3) 100%),
+			var(--c-primary) var(--c-wallpaper) center / cover no-repeat;
+	}
+	& #desktop { background: none; }
+	/* No other wallpaper and no photo credit: the wallpaper is the brand's. */
+	& #wallpaper, & .wp-credit { display: none; }
+	/* The resource widget reads on the veil as on a dark wallpaper. */
+	& .desk-widget {
+		--color-fg: rgb(255 255 255 / 95%); --color-muted: rgb(255 255 255 / 80%); --color-faint: rgb(255 255 255 / 62%);
+		text-shadow: 0 1px 3px rgb(0 0 0 / 55%);
+	}
+	& .desk-widget svg { filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%)); }
+	/* Its thumbnail in Settings, Desktop. */
+	& button[aria-label="Default"] > span:first-child {
+		background: linear-gradient(160deg in srgb, var(--c-veil-1), var(--c-veil-3)), var(--c-primary) var(--c-wallpaper) center / cover no-repeat !important;
+	}
+}
+
+/* The logo, as a mask, in the colour of its box (the primary on the top bar, white on the wallpaper). */
+:root[data-desktop="campus"] .campus-logo {
+	display: block; flex: none; aspect-ratio: var(--c-logo-ratio);
+	background: currentColor;
+	-webkit-mask: url("kw-brand/logo.svg") center / contain no-repeat;
+	mask: url("kw-brand/logo.svg") center / contain no-repeat;
+}
+
+/* The mark: bottom right, under the windows (z-index -1 in #app, over the background). */
+#campus-mark {
+	position: absolute; right: 48px; bottom: calc(var(--dock-h) + 48px); z-index: var(--z-wallpaper);
+	display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+	color: #fff; text-align: right; pointer-events: none; user-select: none; -webkit-user-select: none;
+	/* The logo: in a box of 190 by 96 px. */
+	& .campus-logo { width: min(190px, calc(96px * var(--c-logo-ratio))); margin-bottom: 10px; opacity: .95; }
+	& strong { font: 700 34px/1.1 var(--c-font-display), var(--font-sans); letter-spacing: -.01em; }
+	& span:not(.campus-logo) { font-size: 14px; color: rgb(255 255 255 / 75%); }
+	& i { display: block; width: 56px; height: 3px; margin-top: 12px; background: var(--c-accent-light); }
+}
+@media (max-height: 640px) { #campus-mark { display: none; } }
+
+/* ---- the top bar: white, a rule in the accent under it, the brand at its left ------- */
+:root[data-desktop="campus"] {
+	& #topbar {
+		background: #fff; color: var(--c-primary); border-bottom: 2px solid var(--c-accent);
+		padding-left: max(var(--c-brand-w), var(--sl));
+	}
+	& #topbar[data-dark] { background: #fff; }
+	& #topbar .tb-btn { color: var(--c-primary); }
+	/* Plates in tints of the primary: inside #topbar, --color-hover and --color-ink are the dark bar's (style.css),
+	   which gave a black plate under the primary's text. */
+	& #topbar .tb-btn:hover { background: var(--c-plate); color: var(--c-primary); }
+	& #topbar .tb-btn[aria-expanded="true"], & #topbar .tb-btn[aria-pressed="true"] { background: var(--c-plate-on); color: var(--c-primary); }
+	& #topbar .tb-btn:active { background: var(--c-plate-down); }
+	& #topbar .tb-btn > svg { filter: none; }
+	& #topbar .tb-detail { color: color-mix(in srgb, var(--c-primary) 60%, transparent); }
+	& #topbar .tb-right::before { display: none; }
+	& #app[data-state="error"] #tb-status { color: var(--c-red); }
+}
+#campus-brand {
+	position: absolute; top: 0; left: 0; right: 0; z-index: calc(var(--z-topbar) + 1);
+	height: calc(var(--st) + var(--tb-h)); padding: var(--st) 0 0 max(14px, var(--sl));
+	display: flex; align-items: center; gap: 12px;
+	color: var(--c-primary); font-size: 13px; line-height: 1; white-space: nowrap;
+	pointer-events: none; user-select: none; -webkit-user-select: none;
+	& .campus-logo { height: 24px; }
+	& .campus-product { padding-left: 12px; border-left: 1px solid var(--c-accent); font-weight: 500; }
+	/* The deployment's version after the name: small, muted, tabular. */
+	& .campus-version { margin-left: 6px; color: var(--c-muted); font-size: 11px; font-weight: 400; font-variant-numeric: tabular-nums; }
+	/* The student (a button: the account menu), the workshop and the recording, in the middle of the bar. */
+	& .campus-who-row {
+		position: absolute; left: 50%; transform: translateX(-50%);
+		display: flex; align-items: center; gap: 8px; color: var(--c-muted);
+	}
+	& .campus-who {
+		display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 3px;
+		border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit;
+		pointer-events: auto; cursor: pointer; transition: background-color .15s;
+	}
+	& .campus-who:hover { background: var(--c-plate); }
+	& .campus-who[aria-expanded="true"] { background: var(--c-plate-on); }
+	& .campus-who:active { background: var(--c-plate-down); }
+	& .campus-who:focus-visible { outline: 2px solid var(--c-highlight); outline-offset: 1px; }
+	& .campus-caret { color: var(--c-muted); transition: transform .15s; }
+	& .campus-who[aria-expanded="true"] .campus-caret { transform: rotate(180deg); }
+	& .campus-avatar {
+		display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%;
+		background: var(--c-primary); color: #fff; font-size: 11px; font-weight: 600;
+	}
+	& .campus-name { color: var(--c-primary); font-weight: 500; }
+	& .campus-workshop { max-width: 22vw; overflow: hidden; text-overflow: ellipsis; }
+	& .campus-workshop::before { content: "·"; margin-right: 8px; }
+	& .campus-rec {
+		display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+		border: 1px solid var(--c-line); border-radius: 999px; font-size: 12px;
+	}
+	& .campus-rec > i { width: 7px; height: 7px; border-radius: 50%; background: var(--c-red); box-shadow: 0 0 0 3px rgb(165 49 53 / 15%); }
+}
+/* Too narrow for the student in the middle: the workshop goes, then the rest. */
+@media (max-width: 1100px) { #campus-brand .campus-workshop { display: none; } }
+@media (max-width: 900px) { #campus-brand .campus-who-row { display: none; } }
+
+/* ---- the account menu (#campus-account, a BarPopover under the name) -------- */
+#campus-account {
+	font-family: var(--font-sans);
+	& .campus-acct { display: flex; align-items: center; gap: 12px; padding: 10px 14px 12px; }
+	& .campus-acct-avatar {
+		display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 50%;
+		background: var(--c-primary); color: #fff; font-size: 15px; font-weight: 600;
+		box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--c-accent);
+	}
+	& .campus-acct-id { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+	& .campus-acct-id strong { color: var(--c-primary); font-size: 14px; font-weight: 600; }
+	& .campus-acct-id span { overflow: hidden; color: var(--c-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+	& .campus-acct-facts { margin: 0; padding: 2px 14px 10px; display: grid; gap: 7px; font-size: 12px; }
+	& .campus-acct-facts > div { display: grid; grid-template-columns: 92px 1fr; gap: 8px; }
+	& .campus-acct-facts dt { color: var(--c-muted); }
+	& .campus-acct-facts dd { margin: 0; color: var(--c-primary); display: flex; align-items: baseline; gap: 6px; }
+	& .campus-acct-facts dd > i { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--c-red); transform: translateY(-1px); }
+	& .campus-acct-logout {
+		margin: 2px 6px 4px; display: flex; align-items: center; gap: 10px; padding: 9px 8px;
+		border: 0; border-radius: 8px; background: transparent; color: var(--c-red); font: 500 13px var(--font-sans);
+		text-align: left; cursor: pointer;
+	}
+	& .campus-acct-logout:hover, & .campus-acct-logout:focus-visible { background: rgb(165 49 53 / 9%); outline: none; }
+	& .campus-acct-hint { margin-left: auto; color: var(--c-muted); font-size: 11px; font-weight: 400; }
+}
+
+/* ---- the windows: white title bars, a line in the accent on the focused one -------- */
+:root[data-desktop="campus"] {
+	& .wm-win { border-radius: 6px; }
+	& .wm-win[data-max] { border-radius: 0; }
+	& .wm-title { border-radius: 5px 5px 0 0; color: var(--c-muted); font-weight: 500; }
+	& .wm-win[data-focused] .wm-title { color: var(--c-primary); box-shadow: inset 0 3px 0 var(--c-accent); }
+	& .wm-win[data-max] .wm-title { border-radius: 0; }
+	& .wm-body { border-radius: 0 0 5px 5px; }
+	& .wm-win[data-frame="none"] .wm-body { border-radius: 5px; }
+	& .wm-win[data-max] .wm-body { border-radius: 0; }
+	& .wm-strip { background: var(--c-soft); border-bottom-color: var(--c-line); }
+	& .wm-btn { color: var(--c-muted); border-radius: 4px; }
+	& .wm-btn:hover { background: #e9edf1; color: var(--c-primary); }
+	& .wm-btn[aria-label="Close"]:hover { background: var(--c-red); color: #fff; }
+	/* The Terminal windows' tabs: the active one white, underlined in the primary. */
+	& .wm-title .tab, & .wm-strip .tab { color: var(--c-muted); border-radius: 0; }
+	& .wm-title .tab[data-active], & .wm-strip .tab[data-active] { color: var(--c-primary); background: #fff; box-shadow: inset 0 -2px 0 var(--c-primary); }
+}
+
+/* ---- the terminals: solid navy, the highlight for the cursor, no glass ------
+   Whatever the Terminal theme and See-through window settings (data-term-*:
+   the attributes make these rules win over the page's for them). */
+:root[data-desktop="campus"][data-term-theme][data-term-glass] {
+	& #workspace .wterm {
+		color-scheme: dark; scrollbar-color: #3a4f66 transparent;
+		--term-fg: #dfe7f0; --term-bg: var(--c-term); --term-cursor: var(--c-highlight);
+		--term-selection-bg: color-mix(in srgb, var(--c-highlight) 28%, transparent);
+		--term-color-0: #1c2f45; --term-color-1: #e06c75; --term-color-2: #6fcf97; --term-color-3: #d9b85c;
+		--term-color-4: var(--c-highlight); --term-color-5: #b48ead; --term-color-6: #4fc1c9; --term-color-7: #c9d4df;
+		--term-color-8: #5c718a; --term-color-9: #ef8f96; --term-color-10: #94e0b3; --term-color-11: #ead08a;
+		--term-color-12: #5cc8f0; --term-color-13: #cfa9c7; --term-color-14: #82d8de; --term-color-15: #ffffff;
+	}
+	& .wm-body[data-app="terminal"],
+	& #app:not(.compact) .wm-win:not([data-max]) > .wm-body[data-app="terminal"] {
+		background: var(--c-term); -webkit-backdrop-filter: none; backdrop-filter: none;
+	}
+	& #app:not(.compact) .wm-win:not([data-max]):has(> .wm-body[data-app="terminal"]) { background: var(--c-term); }
+	& #app:not(.compact) .wm-win:not([data-max]) > .wm-body[data-app="terminal"] .wterm { background: var(--term-app-bg, var(--term-bg)); }
+}
+
+/* ---- the Dock: a white bar, icons in the primary, a dot in the accent under running apps ------ */
+:root[data-desktop="campus"] {
+	& .dock-pill { border-radius: 12px; }
+	& .dock-pill::before {
+		background: rgb(255 255 255 / 96%); border-color: rgb(255 255 255 / 60%);
+		-webkit-backdrop-filter: none; backdrop-filter: none;
+		box-shadow: 0 10px 30px rgb(0 15 35 / 40%);
+	}
+	& .dock-tile { color: var(--c-primary); }
+	& .dock-face { border-color: transparent; box-shadow: none; border-radius: 9px; }
+	& .dock-face > svg { filter: none; }
+	& .dock-tile:hover .dock-face { background: #eef2f6; border-color: transparent; box-shadow: none; }
+	& .dock-tile[aria-pressed="true"] .dock-face, & .dock-tile[aria-expanded="true"] .dock-face { background: #e3e9f0; border-color: transparent; box-shadow: none; }
+	& .dock-sep { background: var(--c-line); box-shadow: none; }
+	& .dock-dot { width: 14px; height: 3px; margin-left: -7px; border-radius: 2px; background: var(--c-accent); box-shadow: none; }
+	& .dock-dot[data-dot="dim"] { background: color-mix(in srgb, var(--c-accent) 45%, transparent); }
+	& .dock-dot[data-dot="error"] { background: var(--c-red); }
+	/* The launcher's tile: the primary, as the start button. */
+	& #dock-launcher .dock-face { background: var(--c-primary); color: #fff; }
+	& #dock-launcher:hover .dock-face { background: var(--c-primary-light); }
+}
+
+/* ---- compact mode: the page's own layout in these colours ------------------ */
+:root[data-desktop="campus"] #app.compact {
+	--tb-h: 34px;
+	& #topbar { padding-left: max(6px, var(--sl)); border-bottom-width: 1px; }
+	& .dock-pill { border-radius: 0; }
+	& .dock-pill::before { box-shadow: 0 -1px 0 var(--c-line); }
+}
+
+/* ---- the AWS sandbox widget (#campus-aws, AwsWidget.tsx): a white card in the
+   workspace's top left corner, under every window ----------------------------- */
+#campus-aws {
+	position: absolute; top: 16px; left: 16px; z-index: var(--z-credit);
+	width: 300px; max-height: calc(100% - var(--dock-h, 72px) - 32px); overflow: auto;
+	display: flex; flex-direction: column;
+	border-radius: 10px; border-top: 3px solid var(--c-accent);
+	background: rgb(255 255 255 / 94%); color: var(--c-primary);
+	-webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+	box-shadow: 0 12px 32px rgb(0 20 45 / 35%);
+	font: 400 12.5px/1.35 var(--font-sans); user-select: none; -webkit-user-select: none;
+	&[data-folded] { width: auto; }
+	& .campus-aws-head {
+		display: flex; align-items: center; gap: 8px; width: 100%; padding: 10px 12px;
+		border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
+	}
+	& .campus-aws-head:hover { background: var(--c-plate); }
+	& .campus-aws-head:focus-visible { outline: 2px solid var(--c-highlight); outline-offset: -2px; }
+	& .campus-aws-head > svg:first-child { color: #c47600; flex: none; }
+	& .campus-aws-title { font-weight: 600; font-size: 13px; }
+	& .campus-aws-mini { margin-left: 4px; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+	& .campus-aws-caret { margin-left: auto; color: var(--c-muted); transition: transform .15s; }
+	&[data-folded] .campus-aws-caret { transform: rotate(-90deg); }
+	& .campus-aws-body { display: flex; flex-direction: column; gap: 10px; padding: 0 14px 12px; }
+	& .campus-aws-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+	& .campus-aws-chip {
+		display: inline-flex; align-items: center; gap: 6px; padding: 2px 9px; border-radius: 999px;
+		font-size: 11.5px; font-weight: 500; background: var(--c-soft);
+	}
+	& .campus-aws-chip > i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+	& .campus-aws-left { color: var(--c-muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+	& .campus-aws-tpl { margin: -4px 0 0; font-weight: 600; font-size: 13.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	& .campus-aws-spend { display: flex; flex-direction: column; gap: 6px; }
+	& .campus-aws-spend strong { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
+	& .campus-aws-spend span { color: var(--c-muted); }
+	& .campus-aws-spend strong { color: var(--c-primary); }
+	& .campus-aws-pct { font-weight: 600; font-variant-numeric: tabular-nums; }
+	& .campus-aws-meter { height: 6px; border-radius: 3px; background: var(--c-soft); box-shadow: inset 0 0 0 1px var(--c-line); overflow: hidden; }
+	& .campus-aws-meter > i { display: block; height: 100%; border-radius: 3px; background: currentColor; transition: width .4s ease-out; }
+	& .campus-aws-ok { color: #1f7a4d; }
+	& .campus-aws-warn { color: #a35a00; }
+	& .campus-aws-err { color: var(--c-red); }
+	& .campus-aws-info { color: var(--c-primary-light); }
+	& .campus-aws-off { color: var(--c-muted); }
+	& section { display: flex; flex-direction: column; gap: 5px; padding-top: 8px; border-top: 1px solid var(--c-line); }
+	& h3 { margin: 0; display: flex; justify-content: space-between; gap: 8px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--c-muted); }
+	& h3 > span { font-weight: 400; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; }
+	& .campus-aws-bars { width: 100%; height: 30px; fill: var(--c-primary-light); }
+	& .campus-aws-bars rect:last-child { fill: var(--c-accent); }
+	& .campus-aws-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 3px; }
+	& .campus-aws-list li { display: flex; justify-content: space-between; gap: 10px; }
+	& .campus-aws-list li > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+	& .campus-aws-list li > span:last-child { flex: none; color: var(--c-muted); font-variant-numeric: tabular-nums; }
+	& .campus-aws-res b { font-weight: 600; text-transform: uppercase; font-size: 10.5px; letter-spacing: .03em; margin-right: 4px; color: var(--c-primary-light); }
+	& .campus-aws-more { color: var(--c-muted); }
+	& .campus-aws-note { margin: 0; color: var(--c-muted); font-size: 12px; }
+	& .campus-aws-link { color: var(--c-primary-light); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+	& .campus-aws-foot { margin: 0; color: var(--c-muted); font-size: 11px; }
+}
+@media (max-height: 560px) { #campus-aws { display: none; } }

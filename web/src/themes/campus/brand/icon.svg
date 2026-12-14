@@ -1,0 +1,11 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!-- Copyright (C) 2026 Oriol Rius -->
+<!-- Linux Lab's icon: a shell prompt, white with an orange cursor on navy.
+     Its PNG sizes: icon-192.png and icon-512.png (the whole icon),
+     icon-maskable-512.png (the navy to the edges, the prompt at 70 %) and
+     apple-touch-icon.png (180px, the navy to the edges). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<rect width="64" height="64" rx="14" fill="#151652"/>
+<path d="M17 21 L30 32 L17 43" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M36 43 H47" fill="none" stroke="#ff6600" stroke-width="6" stroke-linecap="round"/>
+</svg>

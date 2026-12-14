@@ -187,6 +187,8 @@ export interface UiState {
 	shownTheme: "dark" | "light";
 	termTheme: "auto" | "dark" | "light";
 	termGlass: "on" | "off";
+	/** The terminals' font: VictorMono Nerd Font Mono (the page's, assets/fonts) or the desktop's monospace font. */
+	termFont: "victor" | "desktop";
 	/** The Copy diagnostics fallback text, shown when the clipboard is unavailable. */
 	copyText: string | null;
 	display: DisplayState;

@@ -121,12 +121,21 @@
 		document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "light" ? "#ffffff" : "#000000");
 		document.querySelector('meta[name="color-scheme"]').setAttribute("content", theme);
 		document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute("content", theme === "light" ? "default" : "black");
-		// The desktop theme (src/themes/index.ts): ?desktop=, else the preference, else its DEFAULT_THEME.
+		// The desktop theme (src/themes/index.ts): ?desktop=, else the preference, if it is a theme of this build
+		// (vite.config.ts puts their ids here), else its DEFAULT_THEME (the build's, KW_DESKTOP_THEME: vite.config.ts
+		// puts it here too, else by the device).
 		const ua = navigator.userAgent;
-		const d = new URLSearchParams(location.search).get("desktop") || localStorage.getItem("kw.desktop-theme")
+		const asked = new URLSearchParams(location.search).get("desktop") ?? localStorage.getItem("kw.desktop-theme");
+		const d = "%KW_DESKTOP_THEMES%".split(",").includes(asked) ? asked : "%KW_DESKTOP_THEME%".replace(/^%.*%$/, "")
 			|| (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "ios" : /Android/.test(ua) ? "android" : "kde");
-		if (/^[a-z0-9-]+$/.test(d)) root.setAttribute("data-desktop", d);
+		root.setAttribute("data-desktop", d);
+		// Campus is light only (src/themes/campus/index.tsx holds it once it runs).
 		const t = localStorage.getItem("kw.termtheme");
+		if (d === "campus") {
+			root.setAttribute("data-theme", "light");
+			document.querySelector('meta[name="theme-color"]').setAttribute("content", "#ffffff");
+			document.querySelector('meta[name="color-scheme"]').setAttribute("content", "light");
+		}
 		root.setAttribute("data-term-theme", t === "light" || t === "dark" ? t : theme);
 		root.setAttribute("data-term-glass", localStorage.getItem("kw.termglass") === "off" ? "off" : "on");
 		const h = JSON.parse(localStorage.getItem("kw.wallpaper-hint") || "null");

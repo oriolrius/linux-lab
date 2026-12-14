@@ -20,6 +20,38 @@
 // KW_WISP=<url>[,<url>...]: the page's default Wisp servers (__KW_WISP__,
 // src/net.ts) instead of the project's, which refuses other origins; a
 // relative URL (/wisp/) is on the page's own origin.
+// KW_PRESENCE=<url>: the page posts a heartbeat there (__KW_PRESENCE__,
+// src/presence.ts); empty for none. KW_STUDENT=<url>: the welcome form's API
+// (__KW_STUDENT__, src/welcome.ts); empty for no form.
+// KW_VERSION=<version>: the deployment's version, shown by the lab's brand and boot
+// screen (__KW_VERSION__, src/services.ts labVersion); else `git describe` of the
+// console-v* tags (v1.0.0, v1.0.0-3-g1a2b3c4), else the short commit, else none.
+// KW_APPS=<group>[,<group>...]: the launcher groups shown (__KW_APPS__,
+// src/apps/index.ts: ids of src/apps/<group>/); empty for all.
+// KW_DESKTOP_THEME=<id>: the desktop theme of a profile that chose none
+// (__KW_DESKTOP_THEME__, src/themes/index.ts DEFAULT_THEME, and index.html's
+// first paint), instead of the one by the device; a theme in src/themes/.
+// A theme with a brand/ directory (campus) draws the build's brand pack, and
+// as the build's theme it also gives the page that pack's title, description,
+// icons and web app manifest (/brand/; brand()).
+// KW_BRAND=<dir>: the brand pack (absolute, or relative to the repository's
+// root), instead of the campus theme's own, src/themes/campus/brand/ (the
+// neutral Linux Lab). A pack holds brand.json (name, shortName, description,
+// color and background, for the page's head, the manifest and the lab's name;
+// optional themeName, the theme's name in Settings, Desktop, by default
+// Campus, and organization, who runs the lab), page.css (the --brand-*
+// properties the theme reads, which the theme's own pack describes, and any
+// @font-face), logo.svg, icon.svg with apple-touch-icon.png, icon-192.png,
+// icon-512.png and icon-maskable-512.png, the files page.css names (a
+// wallpaper, fonts) and, optional, links.json (bookmarks after the Web
+// window's own: an array of { title, url, desc }). The theme imports the pack
+// as kw-brand (resolve.alias); __KW_BRAND__ is what its JSON files say
+// (src/env.d.ts).
+// KW_TAILNET=<login server> <mkey:hex> [exit node]: a deployment's tailnet (__KW_TAILNET__,
+// src/config.ts): Tailscale is on by default with that login server and key
+// (and the exit node, while the user saved none),
+// and with KW_STUDENT the node's host name and auth key come from
+// <KW_STUDENT>tailnet (src/tailscale.ts); empty for none.
 //
 // The guest GL renderer (virgl.mjs and virgl.wasm, only with the page's GL
 // option) and the Vulkan translator (kwvk-naga.wasm, only with the Vulkan
@@ -48,13 +80,13 @@
 // Runtime settings (environment variables of the built Node server):
 //   PORT, HOST (NITRO_PORT, NITRO_HOST)  where it listens (default: port 3000, all interfaces)
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { copyFile, mkdir, readFile, rm, stat, utimes, writeFile } from "node:fs/promises";
 import path from "node:path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defineConfig, type Plugin } from "vite";
+import { defineConfig, searchForWorkspaceRoot, type Plugin } from "vite";
 import { nitro } from "nitro/vite";
 import { pageSource, servedName } from "./scripts/kernel.ts";
 import { kernelPlugin } from "./scripts/kernel-plugin.ts";
@@ -119,6 +151,104 @@ function licenses(bundled: BundledPackage[]): string {
 	return `${notice}\n## The page's packages\n\n${packages.join("\n")}`;
 }
 
+const THEMES = path.join(import.meta.dirname, "src/themes");
+
+/**
+ * The desktop themes' ids, as src/themes/index.ts lists them: the page's own,
+ * then each directory of src/themes/ with an index.tsx. index.html's first
+ * paint takes a saved theme only from these.
+ */
+const themeIds = (): string[] => ["unkernel", ...readdirSync(THEMES).filter((d) => existsSync(path.join(THEMES, d, "index.tsx"))).sort()];
+
+/** KW_DESKTOP_THEME, checked: empty, "unkernel" (the page's own) or a theme in src/themes/. */
+function desktopTheme(): string {
+	const id = (process.env.KW_DESKTOP_THEME ?? "").trim();
+	if (id && !themeIds().includes(id)) throw new Error(`KW_DESKTOP_THEME=${id}: no such desktop theme in src/themes/`);
+	return id;
+}
+
+/** The icons of a brand pack, served at /brand/. */
+const BRAND_ICONS = ["icon.svg", "apple-touch-icon.png", "icon-192.png", "icon-512.png", "icon-maskable-512.png"];
+/** A bookmark of the Web window (src/webview.ts WEB_LINKS). */
+type WebLink = { title: string; url: string; desc: string };
+type Brand = { dir: string; name: string; shortName: string; description: string; color: string; background: string; themeName: string; organization: string; links: WebLink[] };
+
+/**
+ * The brand pack's directory: KW_BRAND (absolute, or relative to the
+ * repository's root), else the campus theme's own. The theme imports its
+ * page.css and logo.svg as kw-brand/ (resolve.alias below).
+ */
+function brandDir(): string {
+	const set = (process.env.KW_BRAND ?? "").trim();
+	const dir = set ? path.resolve(import.meta.dirname, "..", set) : path.join(THEMES, "campus/brand");
+	for (const f of ["brand.json", "page.css", "logo.svg", ...BRAND_ICONS]) {
+		if (!existsSync(path.join(dir, f))) throw new Error(`${set ? `KW_BRAND=${set}` : "the brand pack"}: no ${f} in ${dir}`);
+	}
+	return dir;
+}
+
+/** The brand pack: what its brand.json and links.json say (__KW_BRAND__, src/env.d.ts), and where it is. */
+function brandPack(): Brand {
+	const dir = brandDir();
+	const json = <T>(f: string): T => JSON.parse(readFileSync(path.join(dir, f), "utf8")) as T;
+	const b = json<Partial<Record<"name" | "shortName" | "description" | "color" | "background" | "themeName" | "organization", string>>>("brand.json");
+	const links = existsSync(path.join(dir, "links.json")) ? json<Partial<WebLink>[]>("links.json") : [];
+	if (!Array.isArray(links) || links.some((l) => typeof l?.title !== "string" || typeof l.desc !== "string" || !/^https?:\/\//.test(l.url ?? ""))) {
+		throw new Error(`[brand] ${path.join(dir, "links.json")}: not an array of { title, url (http or https), desc }`);
+	}
+	const name = b.name || "Linux Lab";
+	return {
+		dir, name, shortName: b.shortName || name, description: b.description ?? "", color: b.color ?? "#000000", background: b.background ?? "#ffffff",
+		themeName: b.themeName || "Campus", organization: b.organization ?? "",
+		links: links.map((l) => ({ title: l.title!, url: l.url!, desc: l.desc! })),
+	};
+}
+
+/**
+ * The page's brand: the pack, when the build's desktop theme draws it (a
+ * theme with a brand/ directory). The page's title, description, icons and
+ * web app manifest are then the pack's, not unkernel's. Served at /brand/.
+ */
+function brand(): Brand | undefined {
+	const id = desktopTheme();
+	return id && existsSync(path.join(THEMES, id, "brand/brand.json")) ? brandPack() : undefined;
+}
+/** __KW_BRAND__ (src/env.d.ts): the pack's names and links, whatever the build's theme. */
+function brandDefine(): string {
+	const { name, shortName, themeName, organization, links } = brandPack();
+	return JSON.stringify({ name, shortName, themeName, organization, links });
+}
+function brandManifest(b: Brand): string {
+	return JSON.stringify({
+		id: "/", name: b.name, short_name: b.shortName, description: b.description,
+		start_url: "/", scope: "/", display: "standalone", orientation: "any",
+		background_color: b.background, theme_color: b.color, categories: ["education", "developer"],
+		icons: [
+			{ src: "/brand/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+			{ src: "/brand/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+			{ src: "/brand/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+			{ src: "/brand/icon-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+		],
+	}, null, "\t") + "\n";
+}
+const attr = (s: string) => s.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;");
+/** index.html with the brand's head: unkernel's Open Graph tags and llms.txt link go. */
+function brandHtml(html: string, b: Brand): string {
+	const out = html
+		.replace(/<title>[^<]*<\/title>/, `<title>${attr(b.name)}</title>`)
+		.replace(/(<meta name="apple-mobile-web-app-title" content=")[^"]*/, `$1${attr(b.shortName)}`)
+		.replace(/(<meta name="description" content=")[^"]*/, `$1${attr(b.description)}`)
+		.replace(/<meta (property="og:|name="twitter:)[^>]*>\n/g, "")
+		.replace(/<!-- For agents:[^\n]*\n<link rel="alternate" type="text\/markdown"[^>]*>\n/, "")
+		.replace(/<link rel="icon"[^>]*>/, '<link rel="icon" type="image/svg+xml" href="/brand/icon.svg">')
+		.replace(/<link rel="apple-touch-icon"[^>]*>/, '<link rel="apple-touch-icon" href="/brand/apple-touch-icon.png">')
+		.replace(/<link rel="manifest"[^>]*>/, '<link rel="manifest" href="/brand/manifest.webmanifest">');
+	for (const want of ["/brand/icon.svg", "/brand/manifest.webmanifest", `<title>${attr(b.name)}</title>`]) {
+		if (!out.includes(want)) throw new Error(`[brand] index.html: could not set ${want}`);
+	}
+	return out;
+}
+
 /** The build output's directories and preset (Nitro's), known once Nitro has compiled. */
 let output: { dir: string; publicDir: string; preset: string } | undefined;
 
@@ -167,7 +297,12 @@ export default defineConfig({
 		// A page build's output (its index.html) and the kernel files: a change
 		// there must not reload an open dev page, which would end its VM.
 		watch: { ignored: ["**/.output/**", "**/.vercel/**", "**/kernel/page/**"] },
+		// The files the dev server may send: the repository's (Vite's default,
+		// the workspace root) and the brand pack's, which KW_BRAND may put elsewhere.
+		fs: { allow: [searchForWorkspaceRoot(import.meta.dirname), brandDir()] },
 	},
+	// The brand pack as the campus theme imports it: kw-brand/page.css, kw-brand/logo.svg.
+	resolve: { alias: { "kw-brand": brandDir() } },
 	build: { target: "esnext" },
 	// profile.html: the defaults profiler (src/profile.ts), smp-probe.html: the
 	// SMP slowdown probe (src/smp-probe.ts), and jit-probe.html: chaining off
@@ -190,7 +325,34 @@ export default defineConfig({
 			name: "unkernel:build-info",
 			async config(_, { command }) {
 				const wisp = (process.env.KW_WISP ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-				return { define: { __KW_BUILD__: JSON.stringify(await buildInfo(command === "serve")), __KW_WISP__: JSON.stringify(wisp) } };
+				const version = process.env.KW_VERSION?.trim() || git("describe", "--tags", "--match", "console-v*", "--dirty").replace(/^console-/, "") || git("rev-parse", "--short", "HEAD");
+				const apps = (process.env.KW_APPS ?? "").split(",").map((s) => s.trim()).filter(Boolean);
+				for (const g of apps) if (!/^[a-z0-9-]+$/.test(g) || !existsSync(path.join(import.meta.dirname, "src/apps", g, "index.ts"))) throw new Error(`KW_APPS=${g}: no such group in src/apps/`);
+				return { define: { __KW_BUILD__: JSON.stringify(await buildInfo(command === "serve")), __KW_WISP__: JSON.stringify(wisp), __KW_APPS__: JSON.stringify(apps), __KW_VERSION__: JSON.stringify(version), __KW_PRESENCE__: JSON.stringify(process.env.KW_PRESENCE ?? ""), __KW_STUDENT__: JSON.stringify(process.env.KW_STUDENT ?? ""), __KW_DESKTOP_THEME__: JSON.stringify(desktopTheme()), __KW_BRAND__: brandDefine(), __KW_TAILNET__: JSON.stringify((process.env.KW_TAILNET ?? "").trim()) } };
+			},
+			// index.html's first-paint script reads the same default, and the themes it may show.
+			transformIndexHtml: { order: "pre", handler: (html) => html.replaceAll("%KW_DESKTOP_THEME%", desktopTheme()).replaceAll("%KW_DESKTOP_THEMES%", themeIds().join(",")) },
+		},
+		{
+			// The theme's brand (brand() above): index.html's head, and /brand/.
+			name: "unkernel:brand",
+			transformIndexHtml: { order: "pre", handler: (html, ctx) => { const b = brand(); return b && ctx.path === "/index.html" ? brandHtml(html, b) : html; } },
+			configureServer(server) {
+				const b = brand();
+				if (!b) return;
+				server.middlewares.use("/brand/", (req, res, next) => {
+					const name = (req.url ?? "").replace(/\?.*/, "").replace(/^\//, "");
+					if (name === "manifest.webmanifest") { res.setHeader("content-type", "application/manifest+json"); res.end(brandManifest(b)); return; }
+					if (!BRAND_ICONS.includes(name)) { next(); return; }
+					res.setHeader("content-type", name.endsWith(".svg") ? "image/svg+xml" : "image/png");
+					res.end(readFileSync(path.join(b.dir, name)));
+				});
+			},
+			generateBundle() {
+				const b = brand();
+				if (!b || this.environment?.name !== "client") return;
+				for (const name of BRAND_ICONS) this.emitFile({ type: "asset", fileName: `brand/${name}`, source: readFileSync(path.join(b.dir, name)) });
+				this.emitFile({ type: "asset", fileName: "brand/manifest.webmanifest", source: brandManifest(b) });
 			},
 		},
 		// src/sdk.ts's kernelUrl and kernelSmpUrl, glUrl and vkShaderUrl, and
@@ -284,6 +446,13 @@ export default defineConfig({
 						"cross-origin-embedder-policy": "require-corp",
 					},
 				},
+				// The documents and the other files whose names hold no hash: checked
+				// with the server on every load (a 304 when unchanged). Without a
+				// Cache-Control a browser keeps them for a time of its own choice
+				// (Safari on an iPad: long), so a release does not reach the device.
+				// The hashed files under /assets/ and the images stay immutable.
+				...Object.fromEntries(["/", "/ended.html", "/reset.html", "/profile.html", "/jit-probe.html", "/smp-probe.html", "/manifest.webmanifest", "/licenses.md", "/llms.txt"]
+					.map((r) => [r, { headers: { "cache-control": "no-cache" } }])),
 				// Checked for updates on every load (src/sw.ts); not cached by the CDN.
 				"/vm-sw.js": { headers: { "cache-control": "no-cache" } },
 				// The preview's WebSocket shim, which vm-sw.js puts into guest pages: in step with the worker.

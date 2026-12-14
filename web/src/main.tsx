@@ -14,8 +14,13 @@ import { App } from "./components/App.tsx";
 import { readConfig } from "./config.ts";
 import { initDrop } from "./drop.ts";
 import { KW } from "./kw.ts";
+import { startPresence } from "./presence.ts";
+// First: it makes WebGL contexts keep their drawing buffer, before any exists.
+import { startScreencast } from "./screencast.ts";
 import { previewEscape } from "./preview.ts";
 import { checkSupport } from "./sdk.ts";
+import { showWelcome } from "./welcome.ts";
+import { claimSeat } from "./seat.ts";
 import { initTheme } from "./themes/index.ts";
 import { browser, createUi } from "./ui.ts";
 
@@ -27,6 +32,7 @@ if (back) {
 	location.replace(back);
 	await new Promise(() => {});
 }
+startPresence();
 
 // A macOS window has round bottom corners, which the Dock runs into
 // (style.css, .mac-window); a fullscreen window covers the whole screen and
@@ -120,6 +126,10 @@ if (ui.state() !== "error") {
 			return;
 		}
 		clearTimeout(timer);
+		// One session per student (seat.ts): the student chooses before this window's machine boots.
+		if (!(await claimSeat())) return;
 		mod.start();
+		showWelcome();
+		startScreencast();
 	}, (e: Error) => ui.fail("preflight", `Feature check crashed: ${e.message}`, e.stack));
 }
