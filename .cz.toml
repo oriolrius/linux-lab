@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# Commitizen: the releases of Linux Lab (deploy/README.md, Release). The version comes from
+# the git tags console-v<version> (no file holds it: package.json's is upstream's); `cz bump`
+# reads the Conventional Commits since the last one, writes deploy/CHANGELOG.md, commits it
+# and tags that commit. Upstream's tags (v0.3.0-...) are not ours.
+[tool.commitizen]
+name = "cz_conventional_commits"
+version_provider = "scm"
+version_scheme = "semver2"
+tag_format = "console-v$version"
+ignored_tag_formats = ["v*"]
+update_changelog_on_bump = true
+changelog_file = "deploy/CHANGELOG.md"
+changelog_incremental = true
+bump_message = "bump: console $current_version → $new_version"

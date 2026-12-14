@@ -1,0 +1,10 @@
+**/node_modules
+.git
+vendor
+web/.output
+web/.wland-local
+web/kernel/page
+**/.cache
+deploy/distro
+overlay
+docs/.docs/public/media/*.mp4
