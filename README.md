@@ -1,5 +1,9 @@
 # Linux Lab
 
+[![Security](https://github.com/oriolrius/linux-lab/actions/workflows/security.yml/badge.svg)](https://github.com/oriolrius/linux-lab/actions/workflows/security.yml)
+[![CodeQL](https://github.com/oriolrius/linux-lab/actions/workflows/codeql.yml/badge.svg)](https://github.com/oriolrius/linux-lab/actions/workflows/codeql.yml)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/oriolrius/linux-lab/badge)](https://scorecard.dev/viewer/?uri=github.com/oriolrius/linux-lab)
+
 > A real Linux machine for every student, in a browser tab, and a live view of the whole
 > class for the instructor.
 
@@ -49,6 +53,11 @@ Linux Lab is young. The first deployment is in production for the cloud workshop
 business school. The engine is an active project that changes fast. Plan a pilot before a
 large adoption. Releases have a version (`console-v*` tags) and a change log
 ([deploy/CHANGELOG.md](deploy/CHANGELOG.md)).
+
+## Security
+
+[SECURITY.md](SECURITY.md) says how to report a vulnerability, and what keeps secrets and
+private data out of this repository.
 
 ## Licence
 

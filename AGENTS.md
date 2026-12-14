@@ -95,6 +95,23 @@ the backoffice and the docs site, each with the deployment's brand pack
   Never copy a file from `overlay/` into the tree.
 - A local guard may refuse a commit or a push that holds a private term:
   change the text, do not bypass the guard (`--no-verify`).
+- `scripts/check_public_safety.py --all` checks Linux Lab's own content for
+  private data: hosts and e-mail domains that
+  `scripts/public-safety-allow.txt` does not have, IP addresses, home paths,
+  real UUIDs, file names that usually hold secrets, and the terms of a
+  private denylist. The Security workflow runs it and gitleaks
+  (`scripts/gitleaks-own.sh`) on each push to `main` and on each pull
+  request; the private denylist is applied on `main` only (SECURITY.md).
+  The logs of the workflow are public, so there both print numbers only
+  (`--summary`): run them here to see each finding, and never make a
+  workflow print a finding's value or position. A new public host goes
+  into the allow file with its reason; never allow the name of one tenant
+  of a cloud service, and never a whole domain when one host is enough. A
+  file with a secret-like name (`.env.example`) needs a `file` entry there.
+  After a change to the checker:
+  `python3 -I scripts/test_check_public_safety.py`. After a change to the
+  gitleaks wrapper, to `.gitleaks.toml` or to the version of gitleaks:
+  `scripts/test-gitleaks-own.sh`.
 - Do not push a tag that starts with `v`: it starts the release workflow.
 - TURN credentials are TURN REST (HMAC-SHA1 of `<expiry>:<label>` with the
   shared secret): never put the secret in the page. The backoffice fetches
