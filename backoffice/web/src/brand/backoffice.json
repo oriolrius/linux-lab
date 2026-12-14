@@ -1,0 +1,9 @@
+{
+	"product": "Linux Lab",
+	"title": "Linux Lab Backoffice",
+	"pageTitle": "{page} · Linux Lab",
+	"homeLabel": "Linux Lab backoffice home",
+	"docsUrl": "https://linuxlab.oriolrius.me/architecture",
+	"asciinemaUrl": "",
+	"litellmHost": ""
+}

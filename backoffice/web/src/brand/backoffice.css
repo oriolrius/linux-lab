@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: MIT */
+/* Copyright (C) 2026 Oriol Rius */
+
+/* The default brand pack of the backoffice page: the Linux Lab look.
+
+   A pack is a directory with backoffice.json (the names the page prints: ../brand.ts), this
+   file and logo.svg. BRAND_DIR picks it at build time (vite.config.ts). A url() here is
+   relative to the pack, so a pack brings its own wallpaper and fonts; its @font-face rules
+   go in this file.
+
+   Every pack sets, on :root:
+     --brand-primary       the main colour: titles, links, table heads, primary buttons, bars
+     --brand-accent        the rules under titles, the current page in the navigation, underlines
+     --brand-highlight     hover and focus marks
+     --brand-font-ui       the font families of the interface
+     --brand-font-display  the font families of the titles
+     --brand-hero          the picture beside the title of the live overview, a CSS <image>:
+                           url("./wallpaper.webp") or a gradient
+
+   A pack may set (../style.css has the defaults):
+     --brand-font-figures    the font families of the large numbers (the display font)
+     --brand-primary-strong  the primary buttons under the pointer (a darker primary)
+     --brand-surface-dark    the panel of the terminal and desktop players (a very dark primary)
+     --brand-backdrop        the veil behind an open player (the darker primary, 78% opaque)
+     --brand-accent-soft     the hint text on the players' bar (a light accent)
+     --brand-on-accent       text on the accent colour (white)
+     --brand-warn            the warning colour (the accent)
+     --brand-logo-width      the width of logo.svg in the header (132px) */
+:root {
+  --brand-primary: #151652;
+  --brand-accent: #ff6600;
+  --brand-highlight: #3b82f6;
+  --brand-font-ui: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', 'Noto Sans', Arial, sans-serif;
+  --brand-font-display: var(--brand-font-ui);
+  --brand-hero: linear-gradient(115deg, var(--brand-primary) 0 36%, #26287a 36% 62%, var(--brand-highlight) 62% 88%, var(--brand-accent) 88%);
+  /* This accent is too light for text, and for white text on it. */
+  --brand-on-accent: var(--brand-primary);
+  --brand-warn: #9a5b00;
+  --brand-logo-width: 46px;
+}
