@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+
+# Documentation names
+domain example.com  # Reserved for examples.
+domain example.org  # Reserved for examples.
+domain example.net  # Reserved for examples.
+domain example  # Reserved example suffix.
+domain invalid  # Reserved invalid suffix.
+domain test  # Reserved test suffix.
+domain localhost  # Local loopback names.
+
+# Author sites. Each one is a host, not a domain: another name under them is not approved.
+host oriolrius.cat  # Personal site.
+host oriolrius.me  # Professional site.
+host oriolrius.blog  # Project articles.
+host linuxlab.oriolrius.me  # This project's documentation site.
+
+# Commit identities
+author oriol@joor.net  # Project maintainer. public-safety: allow
+author 1635921+oriolrius@users.noreply.github.com  # The maintainer's commits made on github.com.
+author noreply@github.com  # GitHub web commits.
+author *+dependabot[[]bot]@users.noreply.github.com  # Dependabot commits.
+
+# Project dependencies and documentation
+host alpinelinux.org  # Alpine guest distribution.
+host api.scorecard.dev  # OpenSSF Scorecard badge.
+host anthropic.com  # Public co-author address in commit messages.
+host docs.unkernel.dev  # Upstream documentation.
+host emscripten.org  # WebAssembly toolchain.
+host en.wikipedia.org  # Browser demo article.
+host git.kernel.org  # Linux kernel source.
+host github.com  # Source, releases, and web commit address.
+host gitlab.freedesktop.org  # Graphics project source.
+host headscale.net  # Tailnet service documentation.
+host litellm.ai  # Model proxy documentation.
+host llvm.org  # Compiler toolchain.
+host mesa3d.org  # Guest graphics stack.
+host mirror.unkernel.dev  # Upstream image mirror.
+host nitro.build  # Web server framework.
+host opencollective.com  # Package funding links.
+host openfontlicense.org  # SIL Open Font License text.
+host pi0.io  # Upstream copyright contact.
+host react.dev  # UI framework.
+host registry.npmjs.org  # JavaScript package downloads.
+host releases.hashicorp.com  # Guest tool downloads.
+host scorecard.dev  # OpenSSF Scorecard report.
+host scripts.sil.org  # Open Font License.
+host snapshot.debian.org  # Pinned Debian packages.
+host tailwindcss.com  # UI style framework.
+host tidelift.com  # Package funding link.
+host ubuntu.com  # Ubuntu font attribution.
+host unkernel.dev  # Upstream project.
+host users.noreply.github.com  # GitHub public commit email service.
+host vercel.com  # Engine and tooling credits.
+host vite.dev  # Web build tool.
+host wterm.dev  # Terminal project.
+host www.debian.org  # Debian guest distribution.
+host www.w3.org  # SVG namespace.
+host x.com  # Public upstream author profile.
+host ziglang.org  # Zig toolchain.
+
+# AWS service endpoints and XML namespaces. A parent name is here as a host, not as a
+# domain: a template under it passes (https://<id>.cloudfront.net), a real tenant name does not.
+host amazonaws.com  # Parent of the regional endpoint templates.
+host awsapps.com  # Parent of the access portal template.
+host d-xxxx.awsapps.com  # Example-shaped access portal name in a comment.
+host cloudfront.net  # Parent of the web app template.
+host console.aws.amazon.com  # Parent of the regional console template.
+host ec2.amazonaws.com  # EC2 response namespace.
+host elasticache.amazonaws.com  # ElastiCache response namespace.
+host elasticloadbalancing.amazonaws.com  # Load balancer response namespace.
+host portal.sso.eu-west-1.amazonaws.com  # Regional access portal API.
+host rds.amazonaws.com  # RDS response namespace.
+host s3.amazonaws.com  # S3 response namespace.
+host signin.aws.amazon.com  # AWS console sign-in.
+
+# Local renderers and fixtures
+host console.eu-west-1.local  # Mock console in a Go test.
+host promo.local  # Local video renderer origin.
+host slides.local  # Local slide renderer origin.
+net 10.47.0.0/24  # Isolated Compose demo subnet.
+net 100.64.0.1/32  # Mock tailnet node 1.
+net 100.64.0.2/32  # Mock tailnet node 2.
+net 100.64.0.3/32  # Mock tailnet node 3.
+net 100.64.0.9/32  # Mock tailnet exit node.
+net 1.1.1.1/32  # Public DNS fallback in the demo notes.

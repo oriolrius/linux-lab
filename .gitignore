@@ -14,3 +14,8 @@ deploy/distro/
 /overlay/
 docs/.docs/public/media/*.mp4
 docs/.docs/public/media/*.part
+
+# Local files of the security tools: the private denylist of scripts/check_public_safety.py
+# and the cache of ggshield.
+.public-safety-denylist
+.cache_ggshield
