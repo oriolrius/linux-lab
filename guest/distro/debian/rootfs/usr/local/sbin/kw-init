@@ -23,6 +23,9 @@ if [ $$ != 1 ]; then
 	exit 1
 fi
 /usr/lib/kw/rc
+# The image's new packages in a dpkg database the data disk kept from an
+# older image (kw-dpkg-merge).
+/usr/local/sbin/kw-dpkg-merge
 # x86 binaries: x86_64 and i386 (i486-i686 too) ELF executables go to
 # /usr/local/libexec/kw-binfmt (box64), by binfmt_misc, which the
 # rc has mounted. The magic/mask pairs are the ones from qemu's

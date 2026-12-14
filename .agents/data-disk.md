@@ -63,6 +63,9 @@ template if missing).
   id. Nothing in the upper layer is
   rewritten: a package database copied up earlier hides the new image's,
   and the package manager's upgrade (or a discard) brings them together.
+  Debian's kw-init then runs `kw-dpkg-merge` (once per image id): the
+  packages of the image's own database (`/usr/lib/kw-dpkg-status`) that
+  the kept `/var/lib/dpkg/status` does not name are added to it.
 - **Cut-off apk runs need no cleanup**: an `apk add python3` killed at
   50% and at 90% of its progress (data disk, 2026-11-19) left 362 and 185
   `.apk.<hash>` temporaries and up to 17 MiB of unpacked but unregistered

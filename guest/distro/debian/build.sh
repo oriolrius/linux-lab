@@ -24,16 +24,27 @@
 #   /var/lib/apt/lists        the package lists of the image's date, as
 #                             apt-get update would leave them (pinned)
 #   /var/cache/apt/srcpkgcache.bin  apt's source cache of those lists, made
-#                             by the image's apt at build time (needs the
-#                             base bundle and node; else left out)
+#                             by the image's apt at build time
 #   curl, wget, ca-certificates, unzip, procps, less, vim-tiny, xz-utils, zstd,
-#   iproute2, htop, tmux, sudo, libatomic1, sysv-rc, dbus-daemon installed
-#                             (DEBIAN_PACKAGES, below; needs the same)
+#   iproute2, htop, tmux, sudo, libatomic1, sysv-rc, dbus-daemon,
+#   iputils-ping, traceroute, mtr-tiny, git, kubectl, libxkbcommon0,
+#   libvulkan1, libwayland-client0, xdg-desktop-portal, xdg-desktop-portal-gtk,
+#   awscli, docker.io, docker-cli, docker-compose, crun and openssh-client
+#   installed
+#                             (DEBIAN_PACKAGES, below; the build runs the
+#                             image's apt on an x86-64 host)
+#   /usr/local/bin/terraform  HashiCorp's build (pins.sh)
+#   /usr/local/bin/codewhale  the coding agent, Codewhale's static build, and
+#                             codew, its short name (pins.sh)
+#   /usr/lib/kw-dpkg-status   the image's dpkg database, for kw-dpkg-merge
+#                             (kw-init: after an image update, the image's
+#                             new packages in the data disk's database)
 #   /usr/lib/kw-commands      "NAME PACKAGE" per command of main, for
 #                             kw-apt-install (command not found:
 #                             etc/profile.d/kw-apt.sh; tools/commands.py)
 #   /usr/local/bin/docker     the docker shim: installs docker.io, docker-cli
-#                             and crun on first use, writes daemon.json for
+#                             and crun where missing (the image has them),
+#                             writes daemon.json for
 #                             this kernel, starts the service, and defaults
 #                             to IPv4 bridge networking; its runtime is
 #                             /usr/local/libexec/kw-docker-runtime (crun
@@ -68,7 +79,7 @@
 # over HTTP, laid out in front by guest/lib/image.sh); apt reads the cache
 # lazily (below). iconv to other charsets works as on Debian.
 # DEBIAN_TARBALL=file overrides the pinned image (pins.sh);
-# KW_DEBIAN_APT_CACHE=0 leaves the cache out (no boot at build time).
+# KW_DEBIAN_APT_CACHE=0 leaves the cache out.
 # KW_WLANDR=<file>: a local static aarch64 wlandr (e.g. a wland checkout's
 # zig-out/release/wlandr-link-linux-arm64) instead of the pinned release's,
 # for development against an unreleased wland (.agents/web.md, Wayland
@@ -78,7 +89,7 @@ set -euo pipefail
 . "$(dirname "$0")/../../lib/env.sh"   # root, build, guest, dl, base_bundle, fetch_verified
 . "$guest/lib/stage.sh"                # distro_unpack, install_tree, install_common
 . "$guest/lib/image.sh"                # distro_images, distro_out
-. "$guest/distro/debian/pins.sh"       # DEBIAN_*, WLANDR_*, XWS_*
+. "$guest/distro/debian/pins.sh"       # DEBIAN_*, WLANDR_*, XWS_*, TERRAFORM_*, CODEWHALE_*
 umask 022
 here="$guest/distro/debian"
 
@@ -176,6 +187,206 @@ while read -r archive suite path sum mtime; do
 	touch -d "@$mtime" "$lists/$name"
 done <<< "$DEBIAN_LISTS"
 
+# --- the packages ----------------------------------------------------------------
+# The build has two layers. This one, the packages, is the tarball's tree
+# with apt set up (above) and apt's configuration and pins from rootfs/
+# (etc/apt), with the packages installed; the install cache below keeps it
+# between builds, keyed by its inputs only. The other, the kw files, goes on
+# top after it (from "command not found" on): they are not in the key, so
+# that a change to them rebuilds no install. Debian's packages never read
+# them (Debian Policy keeps packages out of /usr/local).
+install_tree "$here/rootfs/etc/apt" "$stage/etc/apt"
+
+# The packages the image comes with, on top of the tarball's (with their
+# dependencies, no recommends). Adding one is adding its name here.
+# libatomic1: the official Node.js build links it (the kw layer's node shim).
+# sysv-rc (with insserv and startpar): the service runner kw-init drives
+# (below, and rootfs/usr/local/sbin/kw-init).
+# dbus-daemon: session buses for desktop apps (dbus-run-session); nothing
+# starts at boot (the system bus is the package dbus).
+# libxcb-cursor0, libfontconfig1: xwayland-satellite's libraries (with
+# fontconfig's DejaVu fonts, about 7 MiB installed).
+# iputils-ping, traceroute, mtr-tiny: network checks from the first boot
+# (the workshops; through the tailnet's exit node they reach the
+# internet).
+# git, kubectl: the workshops' tools (Debian's kubectl, trixie's 1.32).
+# awscli, docker.io, docker-cli, docker-compose, crun: the AWS CLI and Docker
+# with Compose (`docker compose`) from the first boot (the workshops).
+# Docker's services do not start at boot (disabled below): the docker shim
+# (rootfs/usr/local/bin/docker) writes daemon.json and starts dockerd at its
+# first use; the user is in the group docker.
+# openssh-client: ssh, scp and sftp (no server).
+DEBIAN_PACKAGES="curl wget ca-certificates unzip procps less vim-tiny xz-utils zstd iproute2 htop tmux sudo libatomic1 sysv-rc dbus-daemon libxcb-cursor0 libfontconfig1 iputils-ping traceroute mtr-tiny git kubectl awscli docker.io docker-cli docker-compose crun openssh-client"
+# DEBIAN_EXTRA_DEBS (pins.sh): .deb files from outside Debian, checked
+# against their pinned SHA-256 and put in /kw-extra of the install's build
+# image; dpkg -i installs them after apt has installed DEBIAN_PACKAGES,
+# which must hold their dependencies (apt refuses local .deb files with
+# --no-download). /kw-extra is not in the final tree.
+extra=() extra_names=() extra_pkgs=()
+while read -r url sum; do
+	[ -n "$url" ] || continue
+	name=${url##*/}
+	fetch_verified "$url" "$dl/extra-debs/$name" "$sum"
+	extra+=("$dl/extra-debs/$name") extra_names+=("/kw-extra/$name") extra_pkgs+=("${name%%-[0-9]*}")
+done <<< "${DEBIAN_EXTRA_DEBS:-}"
+
+# The install runs the image's own apt and dpkg on the build host (x86-64):
+# Debian's qemu-aarch64 under PRoot (pins.sh), proot -0, so that they run as
+# root to themselves, with no root, user namespace or binfmt_misc on the
+# host, in a copy of the tree (in_root). 6-8 minutes where the emulated CPU
+# took 20-30 (2026-12-09). The copy's tree is the same as it would be in a
+# VM on the image: no file of the packages differed from one, the fontconfig
+# caches aside (below).
+#
+# 1. srcpkgcache.bin (apt-cache gencaches). apt checks the cache against the
+#    size and mtime of every list (and its own mtime against
+#    debian.sources'), and these are the same in the final image: mktree.py
+#    keeps the lists' mtimes and gives the cache the upstream epoch, the
+#    mtime of debian.sources. Without it the first apt command parses the
+#    lists (12 s) and writes it to the upper layer. apt then names the .deb
+#    files the packages need (--print-uris; the closure follows from the
+#    pinned lists and tarball).
+# 2. The packages. The host fetches those .deb files from
+#    snapshot.debian.org, checked against the SHA-256 that the baked (pinned)
+#    lists give them, and puts them in /kw-debs (apt's archive directory for
+#    that run; the tarball has no /var/cache/apt/archives), and apt installs
+#    them with --no-download (maintainer scripts included:
+#    update-ca-certificates fills /etc/ssl/certs, update-alternatives
+#    /etc/alternatives). fc-cache then remakes fontconfig's caches with the
+#    font directories at the upstream epoch, the mtime mktree.py gives them,
+#    so that the caches are valid in the image and the same in every build
+#    (they hold the directories' mtimes). tools/pyc-epoch.py does the same
+#    for Python's .pyc files (they hold their .py's mtime): without it
+#    Python finds each one stale in the image and compiles the module on
+#    every start. What the install created or
+#    changed (ctime after a stamp; not /var/log, /tmp, /run, ldconfig's
+#    aux-cache with its inode numbers, D-Bus's random machine id (kw-init
+#    makes one per machine), apt's caches or the .debs) becomes a tar, and
+#    what it deleted a list; both go into the tree, and mktree.py then gives
+#    the new files root:root, their modes and the upstream epoch, so a
+#    rebuild is identical.
+# The install cache: the result depends only on the inputs. The key is the
+# SHA-256 of the tree at this point (paths, types, modes, link targets and
+# contents), DEBIAN_PACKAGES, DEBIAN_EXTRA_DEBS, KW_DEBIAN_APT_CACHE, the
+# pinned qemu-user and PRoot, this section's text and tools/pyc-epoch.py. A key found in
+# $KW_DEBIAN_INSTALL_CACHE (default vendor/cache/debian-install;
+# deploy/distro.sh keeps it in ~/.cache/linux-lab) gives srcpkgcache.bin,
+# the install's tar and its deletions without an install; an install stores
+# them there (the newest 4 keys stay). KW_DEBIAN_INSTALL_CACHE=0 turns it
+# off.
+gen=debian-aptgen
+epoch=$(python3 -I -c 'import sys, tarfile; print(max(m.mtime for m in tarfile.open(sys.argv[1])))' "$DEBIAN_TARBALL")
+install_cache=${KW_DEBIAN_INSTALL_CACHE:-$vendor/cache/debian-install} install_key=
+if [ "$install_cache" != 0 ]; then
+	install_key=$( (
+		cd "$stage"
+		find . -printf '%p %y %m %l\n' | LC_ALL=C sort
+		find . -type f -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum
+		printf '%s\n' "$DEBIAN_PACKAGES" "${DEBIAN_EXTRA_DEBS:-}" "${KW_DEBIAN_APT_CACHE:-1}" "$QEMU_USER_SHA256" "$PROOT_SHA256"
+		sed -n '/^# --- the packages ---/,/^# --- command not found/p' "$here/build.sh"
+		cat "$here/tools/pyc-epoch.py"
+	) | sha256sum | cut -c1-16)
+fi
+layer="$install_cache/$install_key"
+if [ -n "$install_key" ] && [ -f "$layer/pkgs.tar" ]; then
+	echo "debian: the install of $DEBIAN_PACKAGES ${extra_pkgs[*]} from the cache ($layer)" >&2
+else
+	[ "$(uname -m)" = x86_64 ] ||
+		{ echo "debian: the package install runs on an x86-64 build host (qemu-user and PRoot in pins.sh), not $(uname -m)" >&2; exit 1; }
+	tools="$vendor/toolchain/debian-install"
+	fetch_verified "$QEMU_USER_URL" "$dl/$QEMU_USER_DEB" "$QEMU_USER_SHA256"
+	fetch_verified "$PROOT_URL" "$dl/proot-$PROOT_VERSION" "$PROOT_SHA256"
+	if [ "$(cat "$tools/qemu-aarch64.sha256" 2>/dev/null)" != "$QEMU_USER_SHA256" ]; then
+		mkdir -p "$tools"
+		python3 -I "$here/tools/debfile.py" "$dl/$QEMU_USER_DEB" ./usr/bin/qemu-aarch64 > "$tools/qemu-aarch64"
+		chmod 755 "$tools/qemu-aarch64"
+		echo "$QEMU_USER_SHA256" > "$tools/qemu-aarch64.sha256"
+	fi
+	install -m 755 "$dl/proot-$PROOT_VERSION" "$tools/proot"
+	# in_root TREE SCRIPT: SCRIPT run by TREE's /bin/sh as root, with TREE as /.
+	in_root() {
+		"$tools/proot" -0 -q "$tools/qemu-aarch64" -r "$1" -b /dev -b /proc -b /sys -w / \
+			/usr/bin/env -i PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin HOME=/root \
+			DEBIAN_FRONTEND=noninteractive /bin/sh -c "$2"
+	}
+	work="$distro_out/$gen-root" out="$distro_out/$gen"
+	[ ! -e "$work" ] || { chmod -R u+rwX "$work" && rm -rf "$work"; }
+	rm -rf "$out" && mkdir "$out"
+	cp -a "$stage" "$work"
+	(cd "$work" && find . -mindepth 1 | LC_ALL=C sort) > "$out/before"
+	script='set -e'
+	[ "${KW_DEBIAN_APT_CACHE:-1}" = 0 ] || script+='; apt-cache gencaches; [ ! -e /var/cache/apt/pkgcache.bin ]'
+	script+="; apt-get install -qq --print-uris --no-install-recommends $DEBIAN_PACKAGES > /tmp/kw-uris"
+	in_root "$work" "$script" || { echo "debian: apt-cache gencaches or apt-get --print-uris failed" >&2; exit 1; }
+	if [ "${KW_DEBIAN_APT_CACHE:-1}" = 0 ]; then
+		echo "debian: KW_DEBIAN_APT_CACHE=0: no apt cache in the image" >&2
+	else
+		cp "$work/var/cache/apt/srcpkgcache.bin" "$out/srcpkgcache.bin"
+	fi
+
+	# "ARCHIVE POOL-PATH SHA256" of every package in the baked lists.
+	while read -r archive suite path sum mtime; do
+		case $path in *Packages.xz) ;; *) continue ;; esac
+		xz -dc "$dl/debian-lists/$DEBIAN_LISTS_SNAPSHOT/$archive/$suite/$path" |
+			awk -v a="$archive" '/^Filename: / { f = $2 } /^SHA256: / { s = $2 } /^$/ { if (f != "") print a, f, s; f = "" }'
+	done <<< "$DEBIAN_LISTS" > "$out/sums"
+	mkdir "$work/kw-debs"
+	n=0
+	while read -r url name _; do
+		url=${url//\'/}
+		rest=${url#http://deb.debian.org/}
+		archive=${rest%%/*}
+		path=${rest#*/}
+		path=${path//%/\\x}; printf -v path '%b' "$path"   # %2b -> +
+		sum=$(awk -v a="$archive" -v p="$path" '$1 == a && $2 == p { print $3; exit }' "$out/sums")
+		[ -n "$sum" ] || { echo "debian: $url is in none of the baked package lists" >&2; exit 1; }
+		file="$dl/debian-pool/$archive/$path"
+		fetch_verified "https://snapshot.debian.org/archive/$archive/$DEBIAN_LISTS_SNAPSHOT/$path" "$file" "$sum"
+		cp "$file" "$work/kw-debs/$name"
+		n=$((n + 1))
+	done < "$work/tmp/kw-uris"
+	echo "debian: installing $DEBIAN_PACKAGES ($n packages) ${extra_pkgs[*]}" >&2
+	if [ ${#extra[@]} -gt 0 ]; then mkdir "$work/kw-extra" && cp "${extra[@]}" "$work/kw-extra/"; fi
+	touch "$out/stamp"
+	in_root "$work" "
+		set -e
+		apt-get install -y -q --no-download --no-install-recommends -o Dir::Cache::Archives=/kw-debs/ \
+			$DEBIAN_PACKAGES > /tmp/kw-log 2>&1 ||
+			{ cat /tmp/kw-log; exit 1; }
+		[ -z \"${extra_names[*]}\" ] || dpkg -i ${extra_names[*]} >> /tmp/kw-log 2>&1 ||
+			{ cat /tmp/kw-log; exit 1; }
+		[ \"\$(dpkg-query -W -f '\${db:Status-Abbrev}\n' $DEBIAN_PACKAGES ${extra_pkgs[*]} | sort -u)\" = 'ii ' ]
+		update-rc.d sudo disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }
+		for s in docker containerd; do [ ! -e /etc/init.d/\$s ] || update-rc.d \$s disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }; done
+		if [ -d /usr/share/fonts ] && command -v fc-cache >/dev/null; then
+			find /usr/share/fonts -exec touch -h -d @$epoch {} +
+			fc-cache -s -f
+		fi" ||
+		{ echo "debian: installing $DEBIAN_PACKAGES failed" >&2; exit 1; }
+	echo "debian: $(python3 -I "$here/tools/pyc-epoch.py" "$work" "$epoch") .pyc files set to the upstream epoch" >&2
+	(cd "$work" && find . -mindepth 1 | LC_ALL=C sort) > "$out/after"
+	LC_ALL=C comm -23 "$out/before" "$out/after" > "$out/gone"
+	(cd "$work" && find . -mindepth 1 -cnewer "$out/stamp" ! -path './var/log/*' ! -path './tmp/*' ! -path './run/*' \
+		! -path ./var/cache/ldconfig/aux-cache ! -path ./var/lib/dbus/machine-id ! -path './var/cache/apt/*' \
+		! -path './kw-debs*' ! -path './kw-extra*' | LC_ALL=C sort) > "$out/list"
+	tar -C "$work" -cf - --no-recursion --numeric-owner -T "$out/list" | zstd -1 -q -o "$out/pkgs.tar"
+	chmod -R u+rwX "$work" && rm -rf "$work"
+	rm -f "$out"/{before,after,list,sums,stamp}
+	layer=$out
+	if [ -n "$install_key" ]; then
+		c="$install_cache/$install_key"
+		rm -rf "$c.part" && mkdir -p "$c.part"
+		cp "$out"/* "$c.part/"
+		rm -rf "$c" && mv "$c.part" "$c"
+		ls -1dt "$install_cache"/*/ | tail -n +5 | xargs -r rm -rf
+		echo "debian: the install stored in the cache ($c)" >&2
+	fi
+fi
+[ ! -f "$layer/srcpkgcache.bin" ] || install -m 644 "$layer/srcpkgcache.bin" "$stage/var/cache/apt/srcpkgcache.bin"
+while read -r p; do rm -rf "${stage:?}/${p#./}"; done < "$layer/gone"
+tar --zstd -xpf "$layer/pkgs.tar" -C "$stage" --no-same-owner
+rm -rf "$distro_out/$gen"
+
 # --- command not found: the command -> package map ----------------------------
 # /usr/lib/kw-commands for kw-apt-install (rootfs/usr/local/sbin), from
 # trixie main's Contents files at the same snapshot (DEBIAN_CONTENTS in
@@ -226,117 +437,20 @@ chmod 755 "$stage/usr/lib/kw/wlandr"
 fetch_verified "$XWS_URL" "$dl/$XWS_RPM" "$XWS_SHA256"
 python3 -I "$here/tools/rpmfile.py" "$dl/$XWS_RPM" ./usr/bin/xwayland-satellite > "$stage/usr/lib/kw/xwayland-satellite"
 chmod 755 "$stage/usr/lib/kw/xwayland-satellite"
+# Terraform (pins.sh): HashiCorp's linux_arm64 binary out of its zip.
+fetch_verified "$TERRAFORM_URL" "$dl/$TERRAFORM_ZIP" "$TERRAFORM_SHA256"
+python3 -I -c 'import sys, zipfile; sys.stdout.buffer.write(zipfile.ZipFile(sys.argv[1]).read("terraform"))' \
+	"$dl/$TERRAFORM_ZIP" > "$stage/usr/local/bin/terraform"
+chmod 755 "$stage/usr/local/bin/terraform"
+# Codewhale (pins.sh): the static binary, and codew (the same program).
+fetch_verified "$CODEWHALE_URL" "$dl/codewhale-$CODEWHALE_VERSION-linux-arm64" "$CODEWHALE_SHA256"
+install -m 755 "$dl/codewhale-$CODEWHALE_VERSION-linux-arm64" "$stage/usr/local/bin/codewhale"
+ln -sf codewhale "$stage/usr/local/bin/codew"
 
-# --- in the image: apt's source cache, the baked packages ----------------------------
-# The packages the image comes with, on top of the tarball's (with their
-# dependencies, no recommends). Adding one is adding its name here.
-# libatomic1: the official Node.js build links it (the kw layer's node shim).
-# sysv-rc (with insserv and startpar): the service runner kw-init drives
-# (below, and rootfs/usr/local/sbin/kw-init).
-# dbus-daemon: session buses for desktop apps (dbus-run-session); nothing
-# starts at boot (the system bus is the package dbus).
-# libxcb-cursor0, libfontconfig1: xwayland-satellite's libraries (with
-# fontconfig's DejaVu fonts, about 7 MiB installed).
-DEBIAN_PACKAGES="curl wget ca-certificates unzip procps less vim-tiny xz-utils zstd iproute2 htop tmux sudo libatomic1 sysv-rc dbus-daemon libxcb-cursor0 libfontconfig1"
-# Both are made by the image's own programs: the tree as it is at that
-# point becomes a first image (erofs, uncompressed), which boots on the
-# distroless bundle (guest/tools/vm-run.ts); files come out over exec's
-# stdout (--get). Without the bundle the image has neither.
-#
-# 1. srcpkgcache.bin (apt-cache gencaches). apt checks the cache against the
-#    size and mtime of every list (and its own mtime against
-#    debian.sources'), and these are the same in the final image: mktree.py
-#    gives every file the same metadata from the same tree, and the cache the
-#    upstream epoch, the mtime of debian.sources. Without it the first apt
-#    command parses the lists (12 s) and writes it to the upper layer.
-#    The same boot asks apt for the .deb files the packages need
-#    (--print-uris; the closure follows from the pinned lists and tarball).
-# 2. The packages. The host fetches those .deb files from
-#    snapshot.debian.org, checked against the SHA-256 that the baked (pinned)
-#    lists give them, and puts them in /kw-debs of a second image (apt's
-#    archive directory for that run; the tarball has no
-#    /var/cache/apt/archives), whose apt installs them with --no-download
-#    (maintainer scripts included: update-ca-certificates fills
-#    /etc/ssl/certs, update-alternatives /etc/alternatives). What the install
-#    created or changed in the root overlay's upper layer (ctime after a
-#    stamp; not /var/log, ldconfig's aux-cache with its inode numbers, D-Bus's
-#    random machine id (kw-init makes one per machine), apt's caches or the
-#    .debs) comes out as a tar and goes into the tree, and what
-#    it deleted (whiteouts) is deleted there; mktree.py then gives the new
-#    files root:root, their modes and the upstream epoch, so a rebuild is
-#    identical.
-mktree_opts=(--keep-mtime var/lib/apt/lists)
-kernel="$base_bundle"
-gen=debian-aptgen
-genimage() { (KW_DISTRO_FORMATS=erofs KW_EROFS_COMPRESS=none KW_DISTRO_HINT=0 distro_images "$gen" "$stage" "$DEBIAN_TARBALL" "debian-$DEBIAN_VERSION" "${mktree_opts[@]}") >/dev/null; }
-if [ ! -f "$kernel" ] || ! command -v node >/dev/null; then
-	echo "debian: WARNING: no $kernel (kernel/build.sh base) or no node: the image has no apt cache" \
-		"(apt parses the package lists, 12 s, at its first command) and not $DEBIAN_PACKAGES" >&2
-else
-	script='set -e' gets=()
-	if [ "${KW_DEBIAN_APT_CACHE:-1}" = 0 ]; then
-		echo "debian: KW_DEBIAN_APT_CACHE=0: no apt cache in the image" >&2
-	else
-		script+='; apt-cache gencaches; [ ! -e /var/cache/apt/pkgcache.bin ]'
-		gets+=(--get /var/cache/apt/srcpkgcache.bin="$distro_out/$gen.srcpkgcache.bin")
-	fi
-	script+="; apt-get install -qq --print-uris --no-install-recommends $DEBIAN_PACKAGES > /tmp/kw-uris"
-	genimage
-	node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$gen.erofs" --timeout 300 \
-		"${gets[@]}" --get /tmp/kw-uris="$distro_out/$gen.uris" "$script" ||
-		{ echo "debian: apt-cache gencaches or apt-get --print-uris in the image failed" >&2; exit 1; }
-	if [ "${KW_DEBIAN_APT_CACHE:-1}" != 0 ]; then
-		mv "$distro_out/$gen.srcpkgcache.bin" "$stage/var/cache/apt/srcpkgcache.bin"
-		chmod 644 "$stage/var/cache/apt/srcpkgcache.bin"
-	fi
-
-	# "ARCHIVE POOL-PATH SHA256" of every package in the baked lists.
-	sums="$distro_out/$gen.sums"
-	while read -r archive suite path sum mtime; do
-		case $path in *Packages.xz) ;; *) continue ;; esac
-		xz -dc "$dl/debian-lists/$DEBIAN_LISTS_SNAPSHOT/$archive/$suite/$path" |
-			awk -v a="$archive" '/^Filename: / { f = $2 } /^SHA256: / { s = $2 } /^$/ { if (f != "") print a, f, s; f = "" }'
-	done <<< "$DEBIAN_LISTS" > "$sums"
-	archives="$stage/kw-debs"
-	mkdir "$archives"
-	n=0
-	while read -r url name _; do
-		url=${url//\'/}
-		rest=${url#http://deb.debian.org/}
-		archive=${rest%%/*}
-		path=${rest#*/}
-		path=${path//%/\\x}; printf -v path '%b' "$path"   # %2b -> +
-		sum=$(awk -v a="$archive" -v p="$path" '$1 == a && $2 == p { print $3; exit }' "$sums")
-		[ -n "$sum" ] || { echo "debian: $url is in none of the baked package lists" >&2; exit 1; }
-		file="$dl/debian-pool/$archive/$path"
-		fetch_verified "https://snapshot.debian.org/archive/$archive/$DEBIAN_LISTS_SNAPSHOT/$path" "$file" "$sum"
-		cp "$file" "$archives/$name"
-		n=$((n + 1))
-	done < "$distro_out/$gen.uris"
-	echo "debian: installing $DEBIAN_PACKAGES ($n packages) in the image" >&2
-	genimage
-	u=/run/kw-lower/kw/tmp/upper
-	node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/$gen.erofs" --timeout 900 \
-		--get /tmp/kw-pkgs.tar="$distro_out/$gen.pkgs.tar" --get /tmp/kw-gone="$distro_out/$gen.gone" "
-		set -e
-		[ -d $u ]
-		touch /tmp/kw-stamp
-		apt-get install -y -q --no-download --no-install-recommends -o Dir::Cache::Archives=/kw-debs/ \
-			$DEBIAN_PACKAGES > /tmp/kw-log 2>&1 ||
-			{ cat /tmp/kw-log; exit 1; }
-		[ \"\$(dpkg-query -W -f '\${db:Status-Abbrev}\n' $DEBIAN_PACKAGES | sort -u)\" = 'ii ' ]
-		update-rc.d sudo disable >> /tmp/kw-log 2>&1 || { cat /tmp/kw-log; exit 1; }
-		cd $u
-		find . -mindepth 1 -cnewer /tmp/kw-stamp -type c | sort > /tmp/kw-gone
-		find . -mindepth 1 -cnewer /tmp/kw-stamp ! -type c ! -path './var/log/*' \\
-			! -path ./var/cache/ldconfig/aux-cache ! -path ./var/lib/dbus/machine-id ! -path './var/cache/apt/*' ! -path './kw-debs*' | sort > /tmp/kw-list
-		tar -cf /tmp/kw-pkgs.tar --no-recursion --numeric-owner -T /tmp/kw-list" ||
-		{ echo "debian: installing $DEBIAN_PACKAGES in the image failed" >&2; exit 1; }
-	rm -rf "$archives"
-	while read -r p; do rm -rf "${stage:?}/${p#./}"; done < "$distro_out/$gen.gone"
-	tar -xpf "$distro_out/$gen.pkgs.tar" -C "$stage" --no-same-owner
-	rm -f "$distro_out/$gen".{erofs,tar,id,uris,sums,pkgs.tar,gone}
-fi
+# The image's own dpkg database, for kw-dpkg-merge (rootfs/usr/local/sbin):
+# after an image update it adds the image's new packages to a database the
+# data disk kept.
+cp "$stage/var/lib/dpkg/status" "$stage/usr/lib/kw-dpkg-status"
 
 # --- services ------------------------------------------------------------------
 # Debian's packages enable their init scripts (update-rc.d: insserv's links
@@ -357,9 +471,11 @@ policy="$stage/usr/sbin/policy-rc.d"
 # in every shell: the two exact lines become no-ops, so that a change
 # upstream fails the build.
 grep -q '^input:' "$stage/etc/group" || {
-	! awk -F: '$3 == 101 { f = 1 } END { exit !f }' "$stage/etc/group" ||
-		{ echo "debian: gid 101 is taken: pick another for the input group" >&2; exit 1; }
-	echo "input:x:101:" >> "$stage/etc/group"
+	# The rc uses the name: the first free system gid from 101 (the packages
+	# take some: Docker's group).
+	gid=$(awk -F: '{ t[$3] = 1 } END { for (g = 101; g < 1000 && (g in t); g++); print g }' "$stage/etc/group")
+	[ "$gid" -lt 1000 ] || { echo "debian: no free system gid for the input group" >&2; exit 1; }
+	echo "input:x:$gid:" >> "$stage/etc/group"
 	echo "input:!::" >> "$stage/etc/gshadow"
 }
 python3 -I - "$stage/etc/skel/.bashrc" <<'EOF'
@@ -378,7 +494,7 @@ printf '\n%s\n%s\n' '# unkernel: the kw profile files in interactive shells that
 	'[ -r /usr/lib/kw/shrc ] && . /usr/lib/kw/shrc' >> "$stage/etc/bash.bashrc"
 # Without sudo (no bundle or node: no packages) every session stays root's.
 if [ -x "$stage/usr/bin/sudo" ]; then
-	install_user "$stage" /bin/bash sudo audio video input users
+	install_user "$stage" /bin/bash sudo audio video input users $(grep -q '^docker:' "$stage/etc/group" && echo docker)
 	install_readme "$stage" debian NAME=Debian USERLAND="glibc, GNU coreutils, bash" PKG="apt install" \
 		MIRROR="Debian's" AUTO=KW_AUTO_APT DISTRO=debian REPO=https://github.com/pithings/unkernel
 fi
@@ -400,10 +516,15 @@ mv "$stage/usr/lib/kw-commands.new" "$stage/usr/lib/kw-commands"
 KW_WARM_SCRIPT='apt-cache show bash >/dev/null; apt-cache policy >/dev/null; apt show bash >/dev/null 2>&1; apt-get -s install git >/dev/null; dpkg -l >/dev/null'
 KW_WARM_EXCLUDE='var/lib/apt/lists/* var/cache/apt/*.bin'
 KW_WARM_FILES='usr/lib/apt/methods/http usr/bin/dpkg-deb usr/bin/dpkg-split'
+mktree_opts=(--keep-mtime var/lib/apt/lists)
 distro_images debian "$stage" "$DEBIAN_TARBALL" "debian-$DEBIAN_VERSION" "${mktree_opts[@]}" "${user_owner[@]}"
 # apt in each final image takes the cache as it is: a new one would have
 # been written to the upper layer, with a new mtime.
-if [ -f "$stage/var/cache/apt/srcpkgcache.bin" ]; then
+# Needs the base bundle and node: else left unchecked.
+kernel="$base_bundle"
+if [ -f "$stage/var/cache/apt/srcpkgcache.bin" ] && { [ ! -f "$kernel" ] || ! command -v node >/dev/null; }; then
+	echo "debian: WARNING: no $kernel (kernel/build.sh base) or no node: apt's srcpkgcache.bin in the image is not checked" >&2
+elif [ -f "$stage/var/cache/apt/srcpkgcache.bin" ]; then
 	for fmt in $KW_DISTRO_FORMATS; do
 		node "$guest/tools/vm-run.ts" "$kernel" "$distro_out/debian.$fmt" --timeout 120 \
 			'apt-cache policy bash >/dev/null && c=/var/cache/apt/srcpkgcache.bin &&

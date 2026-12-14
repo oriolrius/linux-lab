@@ -75,3 +75,38 @@ XWS_VERSION=0.8.3-1.fc43
 XWS_RPM="xwayland-satellite-$XWS_VERSION.aarch64.rpm"
 XWS_URL="https://kojipkgs.fedoraproject.org/packages/xwayland-satellite/0.8.3/1.fc43/aarch64/$XWS_RPM"
 XWS_SHA256=0ddf1e8d5071d54d3edc407a5d9f855a784625c46b6ba7a74f8062f8ac7cf0ea
+# .deb files from outside Debian, baked into the image (build.sh installs
+# them after DEBIAN_PACKAGES; their dependencies come from the pinned
+# lists): "URL SHA256" per line, the SHA-256 the release asset's digest.
+# None now.
+DEBIAN_EXTRA_DEBS=""
+# Terraform (https://releases.hashicorp.com, HashiCorp's own linux_arm64
+# build, BUSL-1.1): /usr/local/bin/terraform, baked into the image for the
+# workshops (Debian has no terraform package). The SHA-256 is the
+# release's SHA256SUMS line.
+TERRAFORM_VERSION=1.17.3
+TERRAFORM_ZIP="terraform_${TERRAFORM_VERSION}_linux_arm64.zip"
+TERRAFORM_URL="https://releases.hashicorp.com/terraform/$TERRAFORM_VERSION/$TERRAFORM_ZIP"
+TERRAFORM_SHA256=f776c79bfd8ab9c2ddef36a2a2c27b8b44f9cd0ab56f7e6ce1e39e5884a985db
+# Codewhale (https://github.com/codewhale-hq/Codewhale, MIT), the coding
+# agent: the static linux-arm64 binary of a release, installed as
+# /usr/local/bin/codewhale with codew beside it. The page writes each
+# student's LiteLLM key into its configuration at boot (web/src/codewhale.ts,
+# backoffice codewhale.go). A newer release is used only by changing this pin
+# (version and the asset's SHA-256, the release's digest) and building the
+# image again: there is no automatic update.
+CODEWHALE_VERSION=v0.10.5
+CODEWHALE_URL="https://github.com/codewhale-hq/Codewhale/releases/download/$CODEWHALE_VERSION/codewhale-linux-arm64"
+CODEWHALE_SHA256=3b65f6dd57e415ce2b5afffde5e9deecbe5954f81fc99465d4b4992241717844
+# The build's package install (build.sh) runs the image's apt and dpkg on
+# the build host (x86-64) instead of the emulated CPU: Debian's static
+# qemu-aarch64 out of qemu-user (amd64, from the image's snapshot) under
+# PRoot's static build (proot -0: root to the programs, no root, user
+# namespace or binfmt_misc on the host). The SHA-256 are the snapshot's
+# Packages entry and the release's SHA256SUMS line.
+QEMU_USER_DEB="qemu-user_10.0.13+ds-0+deb13u1_amd64.deb"
+QEMU_USER_URL="https://snapshot.debian.org/archive/debian/$DEBIAN_LISTS_SNAPSHOT/pool/main/q/qemu/$QEMU_USER_DEB"
+QEMU_USER_SHA256=ca6ede739327a20ae5a3498230c8a3a9a072c586e131bc6bcc1201eb1725e336
+PROOT_VERSION=5.5.0
+PROOT_URL="https://github.com/proot-me/proot/releases/download/v$PROOT_VERSION/proot"
+PROOT_SHA256=db185300a9daabbce86aca7632d8c7fdc4249f6f153171954013b70c5f491ec0

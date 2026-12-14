@@ -1,0 +1,37 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+
+# unkernel: after an image update, the image's packages in a dpkg database
+# copied up earlier. kw-init runs it at boot, as root. The overlay's upper
+# layer (the data disk) keeps /var/lib/dpkg/status whole once apt or dpkg
+# wrote it, so it hides the database of a newer image: dpkg and apt, and the
+# launcher's installed check, miss what the image added (.agents/data-disk.md,
+# Image change). The build keeps the image's own database in
+# /usr/lib/kw-dpkg-status; once per image id (/var/lib/dpkg/kw-image), every
+# package in it that the status file does not name (Package and
+# Architecture) is appended to it, as dpkg writes it (status-old first, then
+# the new file renamed over it). The files in /var/lib/dpkg/info show
+# through from the image. A package the user purged comes back only when its
+# image is new; one removed but not purged stays as it is.
+img=$(cat /usr/lib/kw-image 2>/dev/null) || exit 0
+d=/var/lib/dpkg
+[ -f /usr/lib/kw-dpkg-status ] && [ -f $d/status ] || exit 0
+[ "$(cat $d/kw-image 2>/dev/null)" != "$img" ] || exit 0
+if ! cmp -s /usr/lib/kw-dpkg-status $d/status; then
+	# Paragraph mode: each stanza as dpkg writes it (its lines, then an empty line).
+	if awk -v RS= -v ORS='\n\n' '
+		function key(s,   p, a) { p = a = ""
+			if (match(s, /(^|\n)Package: [^\n]*/)) p = substr(s, RSTART, RLENGTH)
+			if (match(s, /(^|\n)Architecture: [^\n]*/)) a = substr(s, RSTART, RLENGTH)
+			gsub(/\n/, "", p); gsub(/\n/, "", a); return p " " a }
+		FNR == NR { have[key($0)] = 1; print; next }
+		!(key($0) in have) { print; n++ }
+		END { print n > "/dev/stderr"; exit n == 0 }' $d/status /usr/lib/kw-dpkg-status > $d/status-new 2> $d/kw-merge.n; then
+		cp -p $d/status $d/status-old
+		mv $d/status-new $d/status
+		echo "kw-dpkg-merge: $(cat $d/kw-merge.n) packages of $img added to the dpkg database" >&2
+	fi
+	rm -f $d/status-new $d/kw-merge.n
+fi
+echo "$img" > $d/kw-image

@@ -295,8 +295,10 @@ jobs:
 
       # alpine.erofs and debian.erofs (and .ext4, not released), their ids
       # and distros.json, after the base bundle: the Debian image boots on it
-      # to make apt's source cache, and distros.json takes its ABI and base
-      # id from it. Network only for the pinned downloads.
+      # to check apt's source cache, and distros.json takes its ABI and base
+      # id from it. Debian's packages install on this x86-64 runner (qemu-user
+      # under PRoot, guest/distro/debian/build.sh). Network only for the
+      # pinned downloads.
       - name: Build the distro images
         run: |
           kernel/build.sh distro 2>&1 | tee distro.log

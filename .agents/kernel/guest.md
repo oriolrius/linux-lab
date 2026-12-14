@@ -448,7 +448,9 @@ layer: boot to a prompt 0.25 s (Alpine) and 0.32 s (Debian) from
   `DEBIAN_PACKAGES` in build.sh (curl, ca-certificates, unzip, dbus-daemon
   for session buses, which starts nothing at boot: kw-init makes its
   machine id, which the image leaves out, once per machine;
-  libxcb-cursor0 and libfontconfig1 for satellite) are
+  libxcb-cursor0 and libfontconfig1 for satellite) and the `.deb` files of
+  `DEBIAN_EXTRA_DEBS` (pins.sh, none now: checked against their SHA-256,
+  installed by path with their dependencies from the baked lists) are
   installed at build time by the image's apt in the same build VM, from
   .debs the host fetches from snapshot.debian.org (checked against the
   baked lists); the install's changes to the overlay's upper layer are
@@ -468,7 +470,7 @@ layer: boot to a prompt 0.25 s (Alpine) and 0.32 s (Debian) from
   has, `/usr/local` included (else `poweroff` would map to finit-sysv).
   The user's `~/.bashrc` (from `/etc/skel`, whose two prompt lines the
   build makes no-ops) leaves the prompt to kw-prompt.sh; the build adds
-  the group input (gid 101), which udev's package would.
+  the group input (the first free system gid from 101), which udev's package would.
 - **Foreign binaries (Debian)**: x86_64 and i386 run through box64;
   kw-init registers both ELF types with the interpreter
   `/usr/local/libexec/kw-binfmt`, which installs box64 and the
