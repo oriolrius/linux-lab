@@ -22,7 +22,7 @@
 // Environment: UI_ADDR, PRESENCE_ADDR, PRESENCE_TTL (default 90s), ALLOWED_USERS (the user names that may use the
 // UI listener; empty: nobody), KC_CLIENT_SECRET_FILE (empty: no Keycloak data) with KC_URL and KC_REALM (the
 // students' realm; no defaults), KC_CLIENT_ID, CONSOLE_CLIENT_ID (console),
-// EMAIL_DOMAINS (comma-separated), DB_PATH (SQLite, default /data/backoffice.db),
+// EMAIL_DOMAINS (comma-separated; the registered accounts are the users with an email there; empty: all the realm's users), DB_PATH (SQLite, default /data/backoffice.db),
 // PRACTICES (the form's choices, default P1,P2,P3), TRUSTED_PROXIES (comma-separated IPs allowed to call each listener; empty = any),
 // FRAME_DENY (addresses and prefixes that the Web window's frame check never calls, besides every address that is not
 // public: the deployment's own public addresses, and a NAT64 prefix of its network; none: the deployment has none;

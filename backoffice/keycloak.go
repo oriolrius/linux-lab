@@ -99,7 +99,7 @@ func (k *Keycloak) get(ctx context.Context, path string, out any) error {
 }
 
 // Fetch reads the active sessions of the console client and the users of the
-// allowed email domains.
+// allowed email domains (no domains: all the realm's users).
 func (k *Keycloak) Fetch(ctx context.Context) KCData {
 	d := KCData{At: time.Now()}
 	if err := k.fetch(ctx, &d); err != nil {
@@ -141,17 +141,26 @@ func (k *Keycloak) fetch(ctx context.Context, d *KCData) error {
 		d.Sessions = append(d.Sessions, KCSession{Username: s.Username, UserID: s.UserID, IP: s.IPAddress,
 			Start: time.UnixMilli(s.Start), LastAccess: time.UnixMilli(s.LastAccess)})
 	}
-	for _, dom := range k.domains {
+	// No email domains: every user of the realm (a realm of the lab only).
+	domains := k.domains
+	if len(domains) == 0 {
+		domains = []string{""}
+	}
+	for _, dom := range domains {
 		var us []struct {
 			Username, Email, FirstName, LastName string
 			CreatedTimestamp                     int64
 			Enabled                              bool
 		}
-		if err := k.get(ctx, "/users?max=5000&briefRepresentation=true&email="+url.QueryEscape("@"+dom), &us); err != nil {
+		q := "/users?max=5000&briefRepresentation=true"
+		if dom != "" {
+			q += "&email=" + url.QueryEscape("@"+dom)
+		}
+		if err := k.get(ctx, q, &us); err != nil {
 			return err
 		}
 		for _, u := range us {
-			if !strings.HasSuffix(strings.ToLower(u.Email), "@"+dom) {
+			if dom != "" && !strings.HasSuffix(strings.ToLower(u.Email), "@"+dom) {
 				continue // the email search is a substring match
 			}
 			d.Users = append(d.Users, KCUser{Username: u.Username, Email: u.Email, FirstName: u.FirstName,
