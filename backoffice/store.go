@@ -29,7 +29,7 @@ type Choice struct {
 }
 
 func OpenStore(path string) (*Store, error) {
-	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	db, err := sql.Open("sqlite", "file:"+path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)&_pragma=secure_delete(1)")
 	if err != nil {
 		return nil, err
 	}
@@ -104,6 +104,9 @@ func OpenStore(path string) (*Store, error) {
 	err = st.migrateDesktops()
 	if err == nil {
 		err = st.migrateClips()
+	}
+	if err == nil {
+		err = st.migratePolls()
 	}
 	if err != nil {
 		db.Close()

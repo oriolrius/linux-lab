@@ -28,6 +28,7 @@ Linux programs. Linux Lab is the lab around it.
 | The lab page | `web/` | The student's desktop in the browser: terminals, windows, the Campus theme, the welcome form, the recordings' senders, the tailnet client, the AI assistant's setup |
 | The backoffice | `backoffice/` | The instructor's app (Go + Vue 3): who is online, live terminals and desktops, terminal control, recordings, the tailnet, the assistant's keys, the cloud sandbox view |
 | The system image | `guest/` | The Debian image of the lab, with the workshop tools |
+| The Slidev addon | `slidev-addon/` | Anonymous live polls from an instructor's deck to the students' labs |
 | The deployment tooling | `deploy/` | The images of a deployment (page, Wisp proxy, backoffice, docs), how to build them, and the install: Terraform for an AWS host, Ansible for the stack |
 | The docs site | `docs/` | The source of <https://linuxlab.oriolrius.me>, and the tooling of its demo videos (`docs/.docs/demo/`) |
 | The engine | `src/`, `kernel/`, `js/`, `include/`, `gl/`, `vk/`, `va/` | unkernel: the kernel patches, the CPU, the SDK and the device back ends |

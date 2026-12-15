@@ -3,8 +3,8 @@
 // The Web window's body (webview.ts opens the window and says what it can
 // and cannot show, wm.ts draws its frame): a compact toolbar under the title
 // bar (Back, Reload, Home, the address, open in a new tab) over Home (links
-// to sites that allow framing) or a sandboxed credentialless iframe on the
-// site, or, for a site that refuses frames, its reason and Open in a new
+// to sites that allow framing), the instructor's poll (Poll.tsx) or a sandboxed
+// credentialless iframe on the site, or, for a site that refuses frames, its reason and Open in a new
 // tab. Ids: #web (the root), #web-back, #web-reload, #web-home, #web-address,
 // #web-tab, #web-frame.
 // - Pointer and keyboard as in Docs (Docs.tsx): a click in the site (another
@@ -12,9 +12,11 @@
 //   focuses the window; the WM's focus moves the DOM focus to the root, and
 //   losing it gives it up, so keys reach no terminal under it.
 import { useEffect, useRef, useState, useSyncExternalStore, type FormEvent } from "react";
-import { WEB_LINKS, web$, webAddress, webBack, webBlocker, webCheck, webGo, webReload, type FrameCheck } from "../webview.ts";
+import { pollPending, polls$ } from "../polls.ts";
+import { POLL_URL, WEB_LINKS, web$, webAddress, webBack, webBlocker, webCheck, webGo, webReload, type FrameCheck } from "../webview.ts";
 import { useWm, wm } from "../wm.ts";
 import { ExternalIcon, RebootIcon, WebIcon } from "./icons.tsx";
+import { PollView } from "./Poll.tsx";
 
 /** A press in the site this recently (ms) gave the window the focus: the page keeps the DOM focus. */
 const PRESS_MS = 1000;
@@ -43,7 +45,9 @@ export function Web({ id }: { id: string }) {
 	const root = useRef<HTMLDivElement>(null);
 	const frame = useRef<HTMLIFrameElement>(null);
 	const pressed = useRef(0);
-	const blocker = webBlocker();
+	const poll = url === POLL_URL;
+	const pending = useSyncExternalStore(polls$.subscribe, () => pollPending());
+	const blocker = poll ? null : webBlocker();
 
 	useEffect(() => {
 		const r = root.current, at = document.activeElement;
@@ -69,7 +73,7 @@ export function Web({ id }: { id: string }) {
 	// Each site opened (and each Reload): ask the backoffice, then load the frame.
 	useEffect(() => {
 		setEdit(null);
-		if (!url || blocker) { setCheck(null); setLoading(false); return; }
+		if (!url || poll || blocker) { setCheck(null); setLoading(false); return; }
 		const ac = new AbortController();
 		setCheck(undefined);
 		setLoading(true);
@@ -100,7 +104,7 @@ export function Web({ id }: { id: string }) {
 						onKeyDown={(e) => { if (e.key === "Escape") { setEdit(null); root.current?.focus({ preventScroll: true }); } }}
 						className="min-w-0 flex-1 bg-transparent font-mono text-[12.5px] text-fg outline-none placeholder:text-faint pointer-coarse:text-base" />
 				</label>
-				<button id={`${id}-tab`} type="button" className={tool} title="Open in a new tab" aria-label="Open in a new tab" disabled={!url} onClick={() => url && openTab(url)}><ExternalIcon /></button>
+				<button id={`${id}-tab`} type="button" className={tool} title="Open in a new tab" aria-label="Open in a new tab" disabled={!url || poll} onClick={() => url && openTab(url)}><ExternalIcon /></button>
 				{loading && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-px animate-pulse bg-accent" />}
 			</form>
 			<div className="relative min-h-0 flex-1 bg-surface">
@@ -111,6 +115,11 @@ export function Web({ id }: { id: string }) {
 							Sites open in this window when they allow it. Many do not (search engines, GitHub, most sign-in pages):
 							then the window says so and opens them in a new tab of your browser.
 						</p>
+						{pending && (
+							<button id={`${id}-poll`} type="button" onClick={() => webGo(POLL_URL)} className="mb-4 rounded-md bg-accent px-3 py-1.5 text-[13px] font-medium text-bg hover:opacity-90">
+								Answer your instructor's poll
+							</button>
+						)}
 						<ul className="grid max-w-3xl grid-cols-[repeat(auto-fill,minmax(14rem,1fr))] gap-2">
 							{WEB_LINKS.map((l) => (
 								<li key={l.url}>
@@ -122,7 +131,7 @@ export function Web({ id }: { id: string }) {
 							))}
 						</ul>
 					</div>
-				) : refused ? (
+				) : poll ? <PollView /> : refused ? (
 					<div className="absolute inset-0 grid place-items-center p-6">
 						<div className="max-w-md text-center">
 							<p className="mb-1 text-[14px] font-medium text-fg">{host(check?.url ?? url)} cannot open in this window</p>

@@ -8,7 +8,8 @@
 //   - GET /api/student/control/ws?tab=<tab> (console page, through its
 //     oauth2-proxy): each page load keeps one WebSocket here. The backoffice
 //     sends it {type: "control", term, on, by} and {type: "input", term, data};
-//     the page passes the input to terminal `term` (web/src/control.ts).
+//     the page passes the input to terminal `term` (web/src/control.ts). The polls
+//     (polls.go) and the end of a session (session.go) come on it too.
 //   - GET /api/streams/{id}/control (backoffice UI): the instructor's
 //     WebSocket for stream `id`. Each text message from it is input for that
 //     stream's terminal ({type: "input", data}). Opening it takes control,
@@ -44,6 +45,8 @@ type ctlMsg struct {
 	On    bool   `json:"on,omitempty"`
 	By    string `json:"by,omitempty"`
 	Error string `json:"error,omitempty"`
+	// Poll: an open poll ({type: "poll"}) or the end of one ({type: "pollClosed"}); polls.go.
+	Poll *studentPoll `json:"poll,omitempty"`
 }
 
 // ctlPage is one page load's control connection.
@@ -87,6 +90,18 @@ func (k *Control) page(key string) *ctlPage {
 	return k.pages[key]
 }
 
+// connected gives the pages' connections by student.
+func (k *Control) connected() map[string][]*ctlPage {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	out := map[string][]*ctlPage{}
+	for key, p := range k.pages {
+		email, _, _ := strings.Cut(key, "|")
+		out[email] = append(out[email], p)
+	}
+	return out
+}
+
 func (s *server) studentControlRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/student/control/ws", func(w http.ResponseWriter, r *http.Request) {
 		email := strings.ToLower(r.Header.Get("X-Forwarded-Email"))
@@ -128,6 +143,8 @@ func (s *server) studentControlRoutes(mux *http.ServeMux) {
 		for _, h := range holds {
 			_ = p.send(ctlMsg{Type: "control", Term: h.term, On: true, By: h.by})
 		}
+		// And a student who connects while a poll is open gets it.
+		s.pushOpenPolls(r.Context(), email, p)
 		ctx, cancel := context.WithCancel(r.Context())
 		defer cancel()
 		go func() {

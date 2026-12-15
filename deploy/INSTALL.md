@@ -148,6 +148,8 @@ Then in a browser:
   provider to it. The admin password is in `/opt/linux-lab/secrets/env/keycloak_admin_password`.
   A user in the group `instructors` opens the backoffice and the docs only when the
   backoffice's `ALLOWED_USERS` (from `lab_instructors`) names them too.
+- **Polls from Slidev**: the decks' token is in `/opt/linux-lab/secrets/deck_token`. Put it in
+  the deck's `.env.local` ([slidev-addon](../slidev-addon/README.md)).
 - **Backups**: `/opt/linux-lab/secrets` (all the secrets: without them the data is useless)
   and `/opt/linux-lab/data` (databases, recordings, the tailnet's keys). The students' Linux
   disks live in their browsers, not on the host.

@@ -9,12 +9,15 @@
 //     heartbeat), GET /api/student/me and POST /api/student/practice (the welcome
 //     form), GET /api/student/aws (the student's own sandbox: student_aws.go), GET
 //     /api/student/frame (may the Web window frame a site: frame.go), GET
-//     /api/student/control/ws (the instructor's keys: control.go) from the
+//     /api/student/control/ws (the instructor's keys and the polls: control.go, polls.go), POST
+//     /api/student/polls/{id}/seen and /answer (polls.go) from the
 //     console page, through the console's oauth2-proxy (the students' realm), which
 //     sets X-Forwarded-Email. Only those paths are routed here.
 //   - UI_ADDR (:8080): the Vue 3 page and GET /api/status, through the backoffice
 //     oauth2-proxy (the staff's realm). X-Forwarded-Preferred-Username must be in
-//     ALLOWED_USERS, as a second check behind the proxy's group check.
+//     ALLOWED_USERS, as a second check behind the proxy's group check. /api/deck/ (the polls of
+//     a Slidev deck: polls.go) is for a program: it needs DECK_TOKEN in place of a user, and the
+//     proxy must let it through without a login (oauth2-proxy: --skip-auth-route=^/api/deck/).
 //
 // A setting that names a deployment's hosts, realm, bucket or accounts has no default: the
 // backoffice stops at the start when the feature that needs it is on and it is empty.
@@ -54,6 +57,7 @@
 // KURENTO_PAGE_URL, METRICS_ADDR (empty: no /metrics listener).
 // Tailnet (tailnet.go): HEADSCALE_URL (empty: off), HEADSCALE_API_KEY_FILE, TAILNET_TAG, TAILNET_KEY_TTL,
 // TAILNET_KEYS_PER_HOUR, TAILNET_PUBLIC_URL, TAILNET_DOMAIN.
+// Polls from a Slidev deck (polls.go): DECK_TOKEN_FILE (the decks' token, 32 characters or more; empty: no /api/deck/).
 // Codewhale's LiteLLM keys and their usage (codewhale.go): LITELLM_URL (empty: off), LITELLM_MASTER_KEY_FILE,
 // LITELLM_PUBLIC_URL, LITELLM_MODELS (no default), LITELLM_MCP_SERVERS, LITELLM_MCP_URL.
 package main
@@ -120,6 +124,7 @@ type server struct {
 	llm       *LiteLLM
 	seats     *Seats
 	ctl       *Control
+	deckToken string // the decks' token (polls.go); empty: no /api/deck/
 
 	liveMu    sync.Mutex
 	producers map[int64]int // terminal_stream id -> open producer connections
@@ -143,6 +148,15 @@ func main() {
 		log.Fatalf("DB_PATH: %v", err)
 	}
 	s.ctl = NewControl(list(env("WS_ORIGINS", "")))
+	if f := env("DECK_TOKEN_FILE", ""); f != "" {
+		b, err := os.ReadFile(f)
+		if err != nil {
+			log.Fatalf("DECK_TOKEN_FILE: %v", err)
+		}
+		if s.deckToken = strings.TrimSpace(string(b)); len(s.deckToken) < 32 {
+			log.Fatalf("DECK_TOKEN_FILE: the token must have 32 characters or more")
+		}
+	}
 	for _, u := range list(env("ALLOWED_USERS", "")) {
 		if u != "" {
 			s.allowed[u] = true
@@ -366,6 +380,7 @@ func (s *server) presenceHandler() http.Handler {
 	s.studentSessionRoutes(mux)
 	s.studentAWSRoutes(mux)
 	s.studentFrameRoutes(mux)
+	s.studentPollRoutes(mux)
 	mux.HandleFunc("POST /api/student/practice", func(w http.ResponseWriter, r *http.Request) {
 		email := r.Header.Get("X-Forwarded-Email")
 		if email == "" {
@@ -427,6 +442,8 @@ func (s *server) uiHandler() http.Handler {
 	s.adminStreamRoutes(mux)
 	s.adminDesktopRoutes(mux)
 	s.adminControlRoutes(mux)
+	s.adminGroupRoutes(mux)
+	s.adminPollRoutes(mux)
 	s.adminTailnetRoutes(mux)
 	s.adminKurentoRoutes(mux)
 	s.adminLLMRoutes(mux)
@@ -441,7 +458,12 @@ func (s *server) uiHandler() http.Handler {
 		}
 		files.ServeHTTP(w, r)
 	}))
+	deck := s.deckHandler()
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if strings.HasPrefix(r.URL.Path, "/api/deck/") { // a program with the decks' token, no user
+			deck.ServeHTTP(w, r)
+			return
+		}
 		if r.URL.Path != "/healthz" {
 			u := strings.ToLower(r.Header.Get("X-Forwarded-Preferred-Username"))
 			if !s.allowed[u] {

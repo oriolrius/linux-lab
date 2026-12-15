@@ -25,6 +25,9 @@
 // - The site is another origin: the window cannot read where its links go,
 //   so the address is the one last opened, and Back returns to the ones
 //   opened before (typed, or from Home's links).
+// - The instructor's polls (polls.ts) show here at lab://poll, as this page's
+//   own view (components/Poll.tsx) and not in a frame: a credentialless frame
+//   has no login cookie.
 import { createElement } from "react";
 import type { AppMeta } from "./apps/types.ts";
 import { WebIcon } from "./components/icons.tsx";
@@ -58,6 +61,9 @@ export interface WebState {
 }
 export const web$ = createStore<WebState>({ url: null, back: [], nav: 0 });
 
+/** The address of the instructor's polls: a view of this page, not a site. */
+export const POLL_URL = "lab://poll";
+
 /**
  * What the address field holds, as a URL: one with a scheme as it is, a host
  * name (a dot, no spaces) on https, anything else a Wikipedia search (no search
@@ -66,6 +72,7 @@ export const web$ = createStore<WebState>({ url: null, back: [], nav: 0 });
 export function webAddress(text: string): string | null {
 	const t = text.trim();
 	if (!t) return null;
+	if (t === POLL_URL) return t;
 	if (/^https?:\/\//i.test(t)) return t;
 	if (/^[^\s/]+\.[^\s/]+(\/\S*)?$/.test(t)) return `https://${t}`;
 	return `https://en.wikipedia.org/w/index.php?search=${encodeURIComponent(t)}`;

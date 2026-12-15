@@ -138,6 +138,7 @@ services:
       EMAIL_DOMAINS: "{{ (lab_email_domains | reject('equalto', '*') | join(',')) }}"
       DB_PATH: /data/backoffice.db
       PRACTICES: {{ lab_practices | join(',') }}
+      DECK_TOKEN_FILE: /run/secrets/deck_token
       FRAME_DENY: {{ ([lab_public_ipv4] + lab_frame_deny_extra) | join(',') }}
       WS_ORIGINS: {{ lab_domain }},backoffice.{{ lab_domain }}
 {% if lab_terminals %}
@@ -182,6 +183,7 @@ services:
     volumes:
       - ./data/backoffice:/data
       - ./secrets/reader_client_secret:/run/secrets/kc_reader:ro
+      - ./secrets/deck_token:/run/secrets/deck_token:ro
 {% if lab_terminals %}
       - ./secrets/asciinema_db:/run/secrets/asciinema_db:ro
 {% endif %}
@@ -224,6 +226,8 @@ services:
       - --reverse-proxy=true
       - --trusted-proxy-ip={{ lab_net_edge }}.2
       - --cookie-name=_lab_backoffice
+      # The Slidev decks' polls: the backoffice checks their own token (deck_token).
+      - --skip-auth-route=^/api/deck/
       - --cookie-secure=true
       - --cookie-samesite=lax
       - --cookie-expire=12h

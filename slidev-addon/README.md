@@ -1,0 +1,98 @@
+# slidev-addon-linux-lab
+
+Live polls from a [Slidev](https://github.com/slidevjs/slidev) deck to the students' Linux Lab. You launch a
+poll on a slide; the **Web** window opens in the lab of each student of your group, with the
+question; the slide shows the answers as they arrive. The answers are anonymous: you see how
+many students got the poll and how many answered, not who or what each one answered.
+
+The deck talks to the lab's backoffice, so the results are there too (page **Polls**).
+
+## Install
+
+You need Slidev 52 or later, Node 20.12 or later, and a Linux Lab with the decks' token
+(`DECK_TOKEN_FILE`, see [deploy/README.md](../deploy/README.md), Polls).
+
+```sh
+pnpm add "github:oriolrius/linux-lab#main&path:/slidev-addon"
+```
+
+In the headmatter of the deck:
+
+```yaml
+addons:
+  - slidev-addon-linux-lab
+linuxLab:
+  group: DevOps   # optional: the group to start with
+```
+
+In `.env.local` beside the deck (keep it out of git), or in the environment:
+
+```sh
+LINUXLAB_URL=https://backoffice.lab.example.com
+LINUXLAB_TOKEN=the-decks-token
+```
+
+The token stays in the Slidev server. No browser gets it, and it is not in a built deck.
+
+## Use
+
+1. In the backoffice, page **Groups**: make a group and put the students in it.
+2. Start the deck. The terminal prints a **control link**. Open it once in the browser that
+   presents: only that browser (or one on the same computer) can launch and close polls.
+3. Choose the group on any poll, or on a slide with `<LabGroup />`. The choice is for all the
+   polls of the deck, and it stays when the server starts again.
+4. Click **Launch poll**. Click **Close poll** to stop the answers; a question with a
+   `correctAnswer` then shows it, on the slide and to each student.
+
+```md
+<LabPoll question="Which component notices a deleted pod?"
+  :answers="['The API server', 'The ReplicaSet controller', 'The kubelet']" :correctAnswer="1" />
+
+<LabPoll question="Which of these have you used?" :answers="['Git', 'Docker']" multiple />
+
+<LabPoll question="Which command shows the running containers?">
+
+`docker ps`
+
+`docker images`
+
+</LabPoll>
+```
+
+| Prop | |
+| --- | --- |
+| `question` | the question, plain text |
+| `answers` | the answers, plain text; without it, each paragraph, block or list item of the slot is one, with its markdown |
+| `multiple` | more than one answer |
+| `correctAnswer` | the index of the correct answer (from 0), or an array of them |
+| `id` | finds the poll after a reload; the question by default, so two polls with the same question need one |
+
+[example.md](example.md) has one slide of each type.
+
+### From slidev-component-poll
+
+The props are the same: change `<Poll` to `<LabPoll` and add the addon. `displayResults`,
+`showResults`, `controlled`, `editable`, `publicQuiz` and the other props are accepted and
+change nothing. The two can be in one deck.
+
+## Good to know
+
+- A poll goes to the students of the group who have Linux Lab open. One who opens it while the
+  poll is open gets it then, and counts from then.
+- A deck has one open poll: a launch closes the one before.
+- A student answers once and cannot change the answer.
+- With very few answers, the totals can tell who answered what: one answer is one student.
+- A built deck or a PDF shows the question and the answers only: the polls need `slidev` running.
+- Everyone who can open the deck sees the totals. Who controls: the browser with the control
+  link, and one on `localhost`. A plain TCP forward to the server's port looks like
+  `localhost`: do not publish the port that way.
+- The chosen group and the link's key are in `node_modules/.cache/slidev-addon-linux-lab/`.
+  Delete the folder for a new link.
+
+## Develop
+
+`node --test test/server.test.ts` tests the server part. The other end is
+[`backoffice/polls.go`](../backoffice/polls.go) and
+[`web/src/components/Poll.tsx`](../web/src/components/Poll.tsx).
+
+MIT. A project of [Oriol Rius](https://oriolrius.me).

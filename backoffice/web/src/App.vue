@@ -13,6 +13,8 @@ import AwsAccount from './AwsAccount.vue'
 import Llm from './Llm.vue'
 import Tailnet from './Tailnet.vue'
 import Kurento from './Kurento.vue'
+import Groups from './Groups.vue'
+import Polls from './Polls.vue'
 import { route, withPlayer } from './route'
 
 const version = import.meta.env.VITE_VERSION || 'dev'
@@ -22,6 +24,8 @@ const aws = computed(() => route.value.path[0] === 'aws')
 const llm = computed(() => route.value.path[0] === 'llm')
 const tailnet = computed(() => route.value.path[0] === 'tailnet')
 const kurento = computed(() => route.value.path[0] === 'kurento')
+const groups = computed(() => route.value.path[0] === 'groups')
+const polls = computed(() => route.value.path[0] === 'polls')
 const awsAccount = computed(() => aws.value && /^\d{12}$/.test(route.value.path[1] ?? '') ? route.value.path[1] : undefined)
 const content = ref<HTMLElement>()
 const player = computed(() => route.value.watch ? { kind: 'watch' as const, id: route.value.watch }
@@ -29,7 +33,7 @@ const player = computed(() => route.value.watch ? { kind: 'watch' as const, id: 
 const desktop = computed(() => route.value.desk ? { kind: 'desk' as const, id: route.value.desk }
   : route.value.video ? { kind: 'video' as const, id: route.value.video } : null)
 
-const pageName = computed(() => llm.value ? 'LLM usage' : tailnet.value ? 'Tailnet' : kurento.value ? 'Kurento' : awsAccount.value ? `AWS ${awsAccount.value}` : aws.value ? 'AWS sandbox'
+const pageName = computed(() => llm.value ? 'LLM usage' : tailnet.value ? 'Tailnet' : kurento.value ? 'Kurento' : groups.value ? 'Groups' : polls.value ? 'Polls' : awsAccount.value ? `AWS ${awsAccount.value}` : aws.value ? 'AWS sandbox'
   : studentEmail.value || (students.value ? 'Students' : 'Live overview'))
 watch(pageName, name => { document.title = pageTitle(name) }, { immediate: true })
 watch(pageName, () => {
@@ -47,8 +51,10 @@ watch(pageName, () => {
         <span class="brand-product">{{ brand.product }} <small>Backoffice</small><small class="brand-version">{{ version }}</small></span>
       </a>
       <nav class="primary-nav" aria-label="Main navigation">
-        <a href="#/" :aria-current="!students && !aws && !llm && !tailnet && !kurento ? 'page' : undefined">Live overview</a>
+        <a href="#/" :aria-current="!students && !aws && !llm && !tailnet && !kurento && !groups && !polls ? 'page' : undefined">Live overview</a>
         <a href="#/students" :aria-current="students ? (studentEmail ? 'location' : 'page') : undefined">Students</a>
+        <a href="#/groups" :aria-current="groups ? 'page' : undefined">Groups</a>
+        <a href="#/polls" :aria-current="polls ? 'page' : undefined">Polls</a>
         <a href="#/aws" :aria-current="aws ? (awsAccount ? 'location' : 'page') : undefined">AWS</a>
         <a href="#/llm" :aria-current="llm ? 'page' : undefined">LLM</a>
         <a href="#/tailnet" :aria-current="tailnet ? 'page' : undefined">Tailnet</a>
@@ -62,6 +68,8 @@ watch(pageName, () => {
     <Llm v-if="llm" />
     <Tailnet v-else-if="tailnet" />
     <Kurento v-else-if="kurento" />
+    <Groups v-else-if="groups" />
+    <Polls v-else-if="polls" />
     <AwsAccount v-else-if="awsAccount" :id="awsAccount" />
     <Aws v-else-if="aws" />
     <Student v-else-if="studentEmail" :email="studentEmail" />

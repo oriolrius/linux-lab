@@ -1,0 +1,30 @@
+{
+  "name": "slidev-addon-linux-lab",
+  "version": "0.1.0",
+  "description": "Anonymous live polls from a Slidev deck to the students' Linux Lab",
+  "author": "Oriol Rius <https://oriolrius.me>",
+  "license": "MIT",
+  "type": "module",
+  "homepage": "https://github.com/oriolrius/linux-lab/tree/main/slidev-addon#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/oriolrius/linux-lab.git",
+    "directory": "slidev-addon"
+  },
+  "keywords": ["slidev", "slidev-addon", "poll", "quiz"],
+  "engines": {
+    "node": ">=20.12",
+    "slidev": ">=52.0.0"
+  },
+  "files": ["client", "components", "node", "setup", "example.md", "LICENSE"],
+  "scripts": {
+    "test": "node --test test/server.test.ts"
+  },
+  "peerDependencies": {
+    "@slidev/client": ">=52",
+    "vue": "^3.5"
+  },
+  "peerDependenciesMeta": {
+    "@slidev/client": { "optional": true }
+  }
+}

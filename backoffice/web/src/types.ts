@@ -91,3 +91,11 @@ export interface AwsAccountDetail {
   audit: { at: string; who: string; action: string; target: string; detail: string }[] | null
   costEvery: string; scanEvery: string
 }
+
+export interface Group { id: number; name: string; members: string[] }
+/** added: known only from the instructor's list, so it can be deleted from it. */
+export interface RosterStudent { email: string; name: string; online: boolean; added: boolean }
+export interface Poll {
+  id: number; deck: string; key: string; question: string; answers: { text: string; html?: string }[]; multiple: boolean; correct: number[]
+  groupId: number; group: string; opened: string; closed?: string; sent: number; answered: number; counts: number[]
+}

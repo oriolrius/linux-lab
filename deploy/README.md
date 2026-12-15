@@ -235,6 +235,18 @@ setting is empty. `ALLOWED_USERS` names the users who may open it (empty: nobody
   page per student with the workshop history: terminal and desktop sessions grouped by
   workshop, with live view and recording playback (asciinema player for terminals, `<video>`
   with download for desktops).
+- Groups (`#/groups`, `backoffice/groups.go`): the list of students (those the lab knows and
+  those added by hand) and the groups that a poll can go to.
+- Polls (`#/polls`, `backoffice/polls.go`): the polls that a Slidev deck launches with
+  [`slidev-addon/`](../slidev-addon/README.md). The students of the group get the question in
+  their **Web** window, over the control WebSocket. The answers are anonymous: the database
+  keeps a counter for each option, and apart from it, only while the poll is open, who got it
+  and who answered (an HMAC of the email with a key of that poll). The close deletes the key
+  and those rows and keeps the two totals. Decks call `/api/deck/` on the instructors'
+  listener with the header `X-Deck-Token`; `DECK_TOKEN_FILE` names the file with the token (32
+  characters or more; without it there is no `/api/deck/`). A deck has no login, so the
+  instructors' oauth2-proxy needs `--skip-auth-route=^/api/deck/`; the rest stays behind the
+  login. The token opens nothing else: the groups' names and sizes, and the polls.
 - Links to the asciinema server and to the docs (the brand pack's `asciinemaUrl` and
   `docsUrl`).
 - Kurento (`#/kurento`, `backoffice/kurento_admin.go`): the media server's state now, from a

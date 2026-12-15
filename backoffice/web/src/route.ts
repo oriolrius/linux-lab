@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Copyright (C) 2026 Oriol Rius
-// Hash routes: #/ (now), #/students, #/students/<email>, #/aws, #/aws/<account id>, #/llm, #/tailnet, #/kurento; ?watch=<id> or ?rec=<id> opens the terminal player over any
+// Hash routes: #/ (now), #/students, #/students/<email>, #/aws, #/aws/<account id>, #/llm, #/tailnet, #/kurento, #/groups, #/polls; ?watch=<id> or ?rec=<id> opens the terminal player over any
 // of them (&say=1: with the message box ready, for the coding agent's terminal), ?desk=<id> (live) or ?video=<session id>-<clip id> (a recorded clip) the desktop player.
 import { ref } from 'vue'
 
