@@ -491,14 +491,25 @@ export interface TailscaleSettings {
 }
 
 /**
- * The deployment's tailnet (KW_TAILNET at build time: "<login server> <mkey:hex> [exit node]"), or null:
+ * A deployment's setting that the page's server gives when it runs (/kw-runtime.js, server/runtime.ts,
+ * from its environment), or "" when it gives none: the build's value is then the one that counts.
+ */
+function runtimeSetting(name: "tailnet"): string {
+	const r = (globalThis as { __KW_RUNTIME__?: Record<string, unknown> }).__KW_RUNTIME__;
+	const v = r?.[name];
+	return typeof v === "string" ? v.trim() : "";
+}
+
+/**
+ * The deployment's tailnet ("<login server> <mkey:hex> [exit node]": KW_TAILNET of the page's server when
+ * it runs, else KW_TAILNET at build time), or null:
  * a profile with no Tailscale setting of its own has Tailscale on with that login server
  * and key (readConfig()), and with KW_STUDENT the node's host name and auth key come from
  * the deployment's backoffice (tailscale.ts deploymentTailnet()). Turning Tailscale off in
  * Settings saves that, and it stays off.
  */
 export const DEPLOYMENT_TAILNET: { server: string; key: string; exit: string } | null = (() => {
-	const [server = "", key = "", exit = ""] = __KW_TAILNET__.split(/\s+/);
+	const [server = "", key = "", exit = ""] = (runtimeSetting("tailnet") || __KW_TAILNET__).split(/\s+/);
 	return server ? { server: server.replace(/\/+$/, ""), key, exit } : null;
 })();
 

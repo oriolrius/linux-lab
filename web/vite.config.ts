@@ -79,6 +79,8 @@
 //
 // Runtime settings (environment variables of the built Node server):
 //   PORT, HOST (NITRO_PORT, NITRO_HOST)  where it listens (default: port 3000, all interfaces)
+//   KW_TAILNET  the deployment's tailnet, as the build setting of that name; it wins over the
+//               build's (server/runtime.ts: /kw-runtime.js, read by src/config.ts)
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -433,6 +435,8 @@ export default defineConfig({
 				// The images on the Node server (the dev server answers them in
 				// kernelPlugin() before Nitro sees them; Vercel's CDN serves them).
 				{ route: "/distros/**", handler: "./server/distros.ts" },
+				// The deployment's settings read when the server runs (KW_TAILNET), for index.html.
+				{ route: "/kw-runtime.js", handler: "./server/runtime.ts" },
 			],
 			hooks: {
 				compiled(n) { output = { dir: n.options.output.dir, publicDir: n.options.output.publicDir, preset: n.options.preset }; },

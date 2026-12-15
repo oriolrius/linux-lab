@@ -43,7 +43,9 @@ ARG KW_APPS=system
 # The release (deploy/build.sh: git describe of the console-v* tags, e.g. v1.0.0).
 ARG KW_VERSION=
 # The deployment's tailnet: "<login server URL> <mkey:public key of the server> [exit node]"
-# (headscale answers the key at GET <login server>/key). Empty: no tailnet.
+# (headscale answers the key at GET <login server>/key). Empty: no tailnet. The container's
+# environment variable KW_TAILNET, read when it runs, wins over it (web/server/runtime.ts), so one
+# image serves any deployment.
 ARG KW_TAILNET=
 ENV CI=1 KW_LOCAL=0 KW_WISP=${KW_WISP} KW_PRESENCE=${KW_PRESENCE} KW_STUDENT=${KW_STUDENT} KW_DESKTOP_THEME=${KW_DESKTOP_THEME} KW_APPS=${KW_APPS} KW_VERSION=${KW_VERSION} KW_TAILNET="${KW_TAILNET}" \
     KW_KERNEL=/assets/kernel/unkernel.wasm KW_DISTROS=/assets/distros KW_GL=/assets/gl KW_VK=/assets/vk \

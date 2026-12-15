@@ -151,7 +151,8 @@ each one.
   (`backoffice/student_aws.go`) every 60 s while the page shows; the backoffice answers from
   its ISB poll and scans (no AWS call per student). Without a lease it links to the ISB portal.
 - Tailnet (`KW_TAILNET`: the login server's URL, its public key and, optionally, the default
-  exit node; empty for none): every console joins the deployment's
+  exit node; empty for none; the web container's environment variable `KW_TAILNET`, read when
+  it runs, wins over the build's, so a published image serves any deployment): every console joins the deployment's
   [headscale](https://headscale.net) (for example `https://ts.lab.example.com`, with its
   embedded DERP relay; browsers use only WebSockets: `/ts2021` and `/derp`).
   Tailscale is on by default in the page (a student can turn it off in Settings). The page asks
