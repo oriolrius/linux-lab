@@ -55,6 +55,10 @@ business school. The engine is an active project that changes fast. Plan a pilot
 large adoption. Releases have a version (`console-v*` tags) and a change log
 ([deploy/CHANGELOG.md](deploy/CHANGELOG.md)).
 
+## Contributing
+
+[CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug, send a change and run the tests.
+
 ## Security
 
 [SECURITY.md](SECURITY.md) says how to report a vulnerability, and what keeps secrets and
