@@ -21,6 +21,7 @@ import (
 	"sync"
 	"sync/atomic"
 	"testing"
+	"testing/synctest"
 	"time"
 )
 
@@ -74,6 +75,23 @@ func TestFramable(t *testing.T) {
 		{"CSP each port", other, [][2]string{{csp, "frame-ancestors https://lab.example.com:*"}}, true},
 		{"CSP the port of https", other, [][2]string{{csp, "frame-ancestors https://lab.example.com:443"}}, true},
 		{"CSP the port of http", other, [][2]string{{csp, "frame-ancestors http://lab.example.com:80"}}, false},
+		// An https page goes through an http source with the default ports only: a browser
+		// does not take it for an http source that names the page's own port.
+		{"CSP the lab on http with the port of https", other, [][2]string{{csp, "frame-ancestors http://lab.example.com:443"}}, false},
+		{"CSP the lab on http with the port of https, XFO does not count", other, [][2]string{{xfo, "ALLOWALL"}, {csp, "frame-ancestors http://lab.example.com:443"}}, false},
+		{"CSP the lab on http with each port", other, [][2]string{{csp, "frame-ancestors http://lab.example.com:*"}}, true},
+		{"CSP a wildcard on http with the port of https", other, [][2]string{{csp, "frame-ancestors http://*.example.com:443"}}, false},
+		{"CSP the lab without a scheme, with the port of https", other, [][2]string{{csp, "frame-ancestors lab.example.com:443"}}, true},
+		{"CSP the lab without a scheme, with the port of https, an http site", "http://site.example.org/", [][2]string{{csp, "frame-ancestors lab.example.com:443"}}, false},
+		{"CSP self, the lab's host on http with the port of https", "http://lab.example.com:443/", [][2]string{{csp, "frame-ancestors 'self'"}}, false},
+		{"CSP self, the lab's host on another port", "https://lab.example.com:8443/", [][2]string{{csp, "frame-ancestors 'self'"}}, false},
+		// A star with a port is a source for each browser only when it has a scheme.
+		{"CSP a star with each port and no scheme", other, [][2]string{{csp, "frame-ancestors *:*"}}, false},
+		{"CSP a star with the port of https and no scheme", other, [][2]string{{csp, "frame-ancestors *:443"}}, false},
+		{"CSP a star with each port, on https", other, [][2]string{{csp, "frame-ancestors https://*:*"}}, true},
+		{"CSP a star with each port, on http", other, [][2]string{{csp, "frame-ancestors http://*:*"}}, true},
+		{"CSP a star with the port of https, on https", other, [][2]string{{csp, "frame-ancestors https://*:443"}}, true},
+		{"CSP a wildcard with each port and no scheme", other, [][2]string{{csp, "frame-ancestors *.example.com:*"}}, true},
 		{"CSP a path", other, [][2]string{{csp, "frame-ancestors https://lab.example.com/app"}}, false},
 		{"CSP a path and the lab", other, [][2]string{{csp, "frame-ancestors https://lab.example.com/app/ https://lab.example.com"}}, true},
 		{"CSP without frame-ancestors", other, [][2]string{{csp, "script-src 'self'"}}, true},
@@ -109,6 +127,38 @@ func TestFramable(t *testing.T) {
 		}
 		if ok, why := framable(h, labOrigin, site); ok != c.ok || ok != (why == "") {
 			t.Errorf("%s: got %v (%q), want %v", c.name, ok, why, c.ok)
+		}
+	}
+	// A console page on a port that is not the default one of https.
+	const labPort = "https://lab.example.com:8443"
+	for _, c := range []struct {
+		site, policy string
+		ok           bool
+	}{
+		{other, "frame-ancestors https://lab.example.com:8443", true},
+		{other, "frame-ancestors https://lab.example.com:*", true},
+		{other, "frame-ancestors https://lab.example.com", false},
+		{other, "frame-ancestors https://lab.example.com:443", false},
+		{other, "frame-ancestors http://lab.example.com:8443", false},
+		{other, "frame-ancestors http://lab.example.com:*", true},
+		{other, "frame-ancestors http://lab.example.com", false},
+		{other, "frame-ancestors http://lab.example.com:80", false},
+		{other, "frame-ancestors lab.example.com:8443", true},
+		{"http://site.example.org/", "frame-ancestors lab.example.com:8443", false},
+		{"http://site.example.org/", "frame-ancestors lab.example.com:*", true},
+		{"https://lab.example.com:8443/docs/", "frame-ancestors 'self'", true},
+		{"https://lab.example.com/docs/", "frame-ancestors 'self'", false},
+		{"http://lab.example.com:8443/docs/", "frame-ancestors 'self'", false},
+		{"http://lab.example.com/docs/", "frame-ancestors 'self'", false},
+	} {
+		h := http.Header{}
+		h.Set(csp, c.policy)
+		site, err := url.Parse(c.site)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if ok, why := framable(h, labPort, site); ok != c.ok || ok != (why == "") {
+			t.Errorf("the page on port 8443, %s, %q: got %v (%q), want %v", c.site, c.policy, ok, why, c.ok)
 		}
 	}
 	// The origin of the console page is not known: only a policy for each site lets it through.
@@ -223,6 +273,7 @@ func TestFrameRoute(t *testing.T) {
 // gets no answer.
 func TestFrameRedirectToRefused(t *testing.T) {
 	var got atomic.Int32
+	counted := make(chan struct{}, 64)
 	count := func(ln net.Listener) {
 		for {
 			c, err := ln.Accept()
@@ -231,6 +282,10 @@ func TestFrameRedirectToRefused(t *testing.T) {
 			}
 			got.Add(1)
 			c.Close()
+			select {
+			case counted <- struct{}{}:
+			default:
+			}
 		}
 	}
 	ln, err := net.Listen("tcp", "127.0.0.1:0")
@@ -282,8 +337,8 @@ func TestFrameRedirectToRefused(t *testing.T) {
 		}
 		c.Close()
 	}
-	for i := 0; i < 100 && int(got.Load()) < len(listeners); i++ {
-		time.Sleep(10 * time.Millisecond)
+	for range listeners {
+		receive(t, "a listener did not count its connection", counted)
 	}
 	if int(got.Load()) != len(listeners) {
 		t.Fatalf("the listeners counted %d connections, want %d", got.Load(), len(listeners))
@@ -458,6 +513,123 @@ func TestFrameTLS(t *testing.T) {
 	}
 }
 
+// TestFrameRedirectReferrer: the site that a redirect leads to does not get the address that
+// led to it. The client of the check would give it in Referer, with the query and with the
+// fragment, which a browser gives to no site. The first redirect goes to another site, the
+// second one stays on it.
+func TestFrameRedirectReferrer(t *testing.T) {
+	var mu sync.Mutex
+	var seen []*http.Request
+	next := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		mu.Lock()
+		seen = append(seen, r.Clone(context.Background()))
+		mu.Unlock()
+		if r.URL.Path == "/landing" {
+			http.Redirect(w, r, "/final", http.StatusFound)
+		}
+	}))
+	defer next.Close()
+	first := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, "http://next.example.org/landing?step=2", http.StatusFound)
+	}))
+	defer first.Close()
+	f := newFrameCheckerDial(func(ctx context.Context, network, address string) (net.Conn, error) {
+		to := first
+		if address == "next.example.org:80" {
+			to = next
+		}
+		return plainDial(ctx, network, to.Listener.Addr().String())
+	})
+	a, err := f.check(context.Background(), "student", "http://site.example.com/start?token=secret#part", labOrigin)
+	if err != nil || !a.OK || a.URL != "http://next.example.org/final" {
+		t.Fatalf("the answer: %+v %v", a, err)
+	}
+	mu.Lock()
+	defer mu.Unlock()
+	if len(seen) != 2 {
+		t.Fatalf("the next site got %d requests, want 2", len(seen))
+	}
+	for _, r := range seen {
+		if v, ok := r.Header["Referer"]; ok {
+			t.Errorf("%s got the address that led to it: %q", r.URL, v)
+		}
+		for name, values := range r.Header {
+			if all := strings.Join(values, " "); strings.Contains(all, "secret") || strings.Contains(all, "site.example.com") {
+				t.Errorf("%s got a part of the first address in %s: %q", r.URL, name, values)
+			}
+		}
+	}
+}
+
+// goneAfter: the context of a student who goes away after the check looked at it stay times
+// (check looks when it starts, when it has a place, and before it gives an answer of the
+// cache). The next look ends the context. during runs in the last look that finds the
+// student: there a test changes what the check finds next.
+type goneAfter struct {
+	context.Context
+	leave  context.CancelFunc
+	stay   int32
+	looks  atomic.Int32
+	during func()
+}
+
+func (c *goneAfter) Err() error {
+	switch n := c.looks.Add(1); {
+	case n > c.stay:
+		c.leave()
+	case n == c.stay && c.during != nil:
+		c.during()
+	}
+	return c.Context.Err()
+}
+
+// TestFrameGoneCaller: a student who goes away during a check gets no answer, also when the
+// cache has one, and no request is made for that student.
+func TestFrameGoneCaller(t *testing.T) {
+	const site = "http://site.example.com/"
+	key, answer := labOrigin+" "+site, frameAnswer{OK: true, URL: site}
+	var dials atomic.Int32
+	checker := func() *frameChecker {
+		return newFrameCheckerDial(func(context.Context, string, string) (net.Conn, error) {
+			dials.Add(1)
+			return nil, errors.New("no connection in this test")
+		})
+	}
+	gone := func(stay int32, during func()) context.Context {
+		ctx, leave := context.WithCancel(context.Background())
+		t.Cleanup(leave)
+		return &goneAfter{Context: ctx, leave: leave, stay: stay, during: during}
+	}
+	free := func(f *frameChecker, when string) {
+		t.Helper()
+		if dials.Load() != 0 || len(f.slots) != 0 || f.counted() != 0 {
+			t.Errorf("%s: %d connections, %d fetches and %d students counted", when, dials.Load(), len(f.slots), f.counted())
+		}
+	}
+	// The cache has the answer, and the student goes away while the check reads it.
+	f := checker()
+	f.store(key, answer, time.Now())
+	if a, err := f.check(gone(1, nil), "student", site, labOrigin); !errors.Is(err, context.Canceled) || a != (frameAnswer{}) {
+		t.Errorf("gone during the first look at the cache: %+v %v", a, err)
+	}
+	if a, err := f.check(context.Background(), "student", site, labOrigin); err != nil || a != answer {
+		t.Errorf("a student who stays: %+v %v", a, err)
+	}
+	free(f, "an answer of the cache")
+	// The cache has no answer, and the student goes away during the wait for a place.
+	f = checker()
+	if a, err := f.check(gone(1, nil), "student", site, labOrigin); !errors.Is(err, context.Canceled) || a != (frameAnswer{}) {
+		t.Errorf("gone during the wait: %+v %v", a, err)
+	}
+	free(f, "gone during the wait")
+	// Another check of the address ends during the wait, and then the student goes away.
+	f = checker()
+	if a, err := f.check(gone(2, func() { f.store(key, answer, time.Now()) }), "student", site, labOrigin); !errors.Is(err, context.Canceled) || a != (frameAnswer{}) {
+		t.Errorf("gone during the second look at the cache: %+v %v", a, err)
+	}
+	free(f, "gone during the second look at the cache")
+}
+
 // TestFrameRedirects: five redirects are followed, six are not; the answer has the last address.
 func TestFrameRedirects(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -519,99 +691,110 @@ func emptyAnswer(r *http.Request) *http.Response {
 }
 
 // TestFrameBusy: a student has frameInFlight fetches at a time, all the students have
-// frameFetches; a check that is past them gets no answer and makes no request.
+// frameFetches; a check that is past them gets no answer and makes no request. The test has
+// its own clock (testing/synctest): time goes on only while each goroutine waits, so the
+// limits of time are the real ones and each wait has an exact length.
 func TestFrameBusy(t *testing.T) {
-	f := newFrameChecker(nil)
-	// The limits of time of a check must not end the fetches of this test on a slow machine.
-	f.timeout, f.client.Timeout = time.Minute, time.Minute
-	f.wait = 50 * time.Millisecond
-	release := make(chan struct{})
-	open := sync.OnceFunc(func() { close(release) })
-	t.Cleanup(open)
-	started := make(chan struct{}, 4*frameFetches)
-	f.client.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
-		started <- struct{}{}
-		select {
-		case <-release:
-		case <-r.Context().Done():
-			return nil, r.Context().Err()
-		}
-		return emptyAnswer(r), nil
-	})
-	ctx := context.Background()
-	var wg sync.WaitGroup
-	site := func(i int) string { return fmt.Sprintf("https://site-%d.example.com/", i) }
-	run := func(who string, i int) {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if a, err := f.check(ctx, who, site(i), labOrigin); err != nil || !a.OK {
-				t.Errorf("%s, site %d: %+v %v", who, i, a, err)
+	synctest.Test(t, func(t *testing.T) {
+		f := newFrameChecker(nil)
+		release := make(chan struct{})
+		open := sync.OnceFunc(func() { close(release) })
+		t.Cleanup(open)
+		started := make(chan struct{}, 4*frameFetches)
+		f.client.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
+			started <- struct{}{}
+			select {
+			case <-release:
+			case <-r.Context().Done():
+				return nil, r.Context().Err()
 			}
-		}()
-	}
-	for i := 0; i < frameInFlight; i++ {
-		run("a", i)
-	}
-	for i := 0; i < frameInFlight; i++ {
-		receive(t, "a fetch of the student did not start", started)
-	}
-	if _, err := f.check(ctx, "a", site(1000), labOrigin); !errors.Is(err, errTooMany) {
-		t.Fatalf("one more fetch of the student: %v", err)
-	}
-	for i := frameInFlight; i < frameFetches; i++ {
-		run("s"+strconv.Itoa(i/frameInFlight), i)
-	}
-	for i := frameInFlight; i < frameFetches; i++ {
-		receive(t, "a fetch of another student did not start", started)
-	}
-	// All the places are taken: a check waits f.wait for one, and then has no answer.
-	begin := time.Now()
-	if _, err := f.check(ctx, "z", site(1001), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) < f.wait {
-		t.Fatalf("one more fetch of all the students: %v after %v", err, time.Since(begin))
-	}
-	// frameQueue checks wait; one more does not wait. A student who goes away stops the wait.
-	f.wait = time.Minute
-	waiting, cancel := context.WithCancel(ctx)
-	ends := make(chan error, frameQueue)
-	for i := 0; i < frameQueue; i++ {
-		go func() {
-			_, err := f.check(waiting, "w"+strconv.Itoa(i), site(2000+i), labOrigin)
-			ends <- err
-		}()
-	}
-	waitFor(t, "the checks do not wait", func() bool { return len(f.queue) == frameQueue })
-	// At once: a check that waits ends after f.wait, which is a minute here.
-	begin = time.Now()
-	if _, err := f.check(ctx, "z", site(1002), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) > testWait {
-		t.Fatalf("a check past the ones that wait: %v after %v", err, time.Since(begin))
-	}
-	cancel()
-	for i := 0; i < frameQueue; i++ {
-		if err := receive(t, "a check that waits did not end", ends); !errors.Is(err, context.Canceled) {
-			t.Fatalf("a check of a student who went away during the wait: %v", err)
+			return emptyAnswer(r), nil
+		})
+		ctx := context.Background()
+		var wg sync.WaitGroup
+		site := func(i int) string { return fmt.Sprintf("https://site-%d.example.com/", i) }
+		run := func(who string, i int) {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if a, err := f.check(ctx, who, site(i), labOrigin); err != nil || !a.OK {
+					t.Errorf("%s, site %d: %+v %v", who, i, a, err)
+				}
+			}()
 		}
-	}
-	if len(f.queue) != 0 || len(f.slots) != frameFetches || f.counted() != 1+(frameFetches-1)/frameInFlight {
-		t.Fatalf("after the wait: %d wait, %d fetches and %d students counted", len(f.queue), len(f.slots), f.counted())
-	}
-	// A student who went away before the check: no wait, no request.
-	if _, err := f.check(waiting, "z", site(1003), labOrigin); !errors.Is(err, context.Canceled) {
-		t.Fatalf("a check of a student who went away: %v", err)
-	}
-	open()
-	wg.Wait()
-	if len(started) != 0 {
-		t.Errorf("%d requests of checks that got no answer", len(started))
-	}
-	if f.counted() != 0 || len(f.slots) != 0 {
-		t.Errorf("after the fetches: %d students and %d fetches still counted", f.counted(), len(f.slots))
-	}
-	// The answers are in the cache: no fetch, also for a student who has none left.
-	f.busy["a"] = frameInFlight
-	if a, err := f.check(ctx, "a", site(0), labOrigin); err != nil || !a.OK || len(started) != 0 {
-		t.Errorf("a cached answer: %+v %v, %d requests", a, err, len(started))
-	}
+		for i := 0; i < frameInFlight; i++ {
+			run("a", i)
+		}
+		synctest.Wait()
+		if len(started) != frameInFlight {
+			t.Fatalf("%d fetches of the student started, want %d", len(started), frameInFlight)
+		}
+		begin := time.Now()
+		if _, err := f.check(ctx, "a", site(1000), labOrigin); !errors.Is(err, errTooMany) || time.Since(begin) != 0 {
+			t.Fatalf("one more fetch of the student: %v after %v", err, time.Since(begin))
+		}
+		for i := frameInFlight; i < frameFetches; i++ {
+			run("s"+strconv.Itoa(i/frameInFlight), i)
+		}
+		synctest.Wait()
+		if len(started) != frameFetches || len(f.slots) != frameFetches {
+			t.Fatalf("%d fetches started and %d counted, want %d", len(started), len(f.slots), frameFetches)
+		}
+		// All the places are taken: a check waits frameWait for one, and then has no answer.
+		begin = time.Now()
+		if _, err := f.check(ctx, "z", site(1001), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) != frameWait {
+			t.Fatalf("one more fetch of all the students: %v after %v, want after %v", err, time.Since(begin), frameWait)
+		}
+		// frameQueue checks wait; one more does not wait. A student who goes away stops the wait.
+		waiting, cancel := context.WithCancel(ctx)
+		defer cancel()
+		ends := make(chan error, frameQueue)
+		for i := 0; i < frameQueue; i++ {
+			go func() {
+				_, err := f.check(waiting, "w"+strconv.Itoa(i), site(2000+i), labOrigin)
+				ends <- err
+			}()
+		}
+		synctest.Wait()
+		if len(f.queue) != frameQueue || len(ends) != 0 {
+			t.Fatalf("%d checks wait and %d ended, want %d and 0", len(f.queue), len(ends), frameQueue)
+		}
+		begin = time.Now()
+		if _, err := f.check(ctx, "z", site(1002), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) != 0 {
+			t.Fatalf("a check past the ones that wait: %v after %v", err, time.Since(begin))
+		}
+		cancel()
+		synctest.Wait()
+		if len(ends) != frameQueue {
+			t.Fatalf("%d checks ended when their students went away, want %d", len(ends), frameQueue)
+		}
+		for i := 0; i < frameQueue; i++ {
+			if err := <-ends; !errors.Is(err, context.Canceled) {
+				t.Fatalf("a check of a student who went away during the wait: %v", err)
+			}
+		}
+		if len(f.queue) != 0 || len(f.slots) != frameFetches || f.counted() != 1+(frameFetches-1)/frameInFlight {
+			t.Fatalf("after the wait: %d wait, %d fetches and %d students counted", len(f.queue), len(f.slots), f.counted())
+		}
+		// A student who went away before the check: no wait, no request.
+		if _, err := f.check(waiting, "z", site(1003), labOrigin); !errors.Is(err, context.Canceled) {
+			t.Fatalf("a check of a student who went away: %v", err)
+		}
+		// The fetches still run: the wait was shorter than the limit of time of a check.
+		if len(started) != frameFetches {
+			t.Fatalf("%d requests, want the %d of the fetches", len(started), frameFetches)
+		}
+		open()
+		wg.Wait()
+		if f.counted() != 0 || len(f.slots) != 0 {
+			t.Errorf("after the fetches: %d students and %d fetches still counted", f.counted(), len(f.slots))
+		}
+		// The answers are in the cache: no fetch, also for a student who has none left.
+		f.busy["a"] = frameInFlight
+		if a, err := f.check(ctx, "a", site(0), labOrigin); err != nil || !a.OK || len(started) != frameFetches {
+			t.Errorf("a cached answer: %+v %v, %d requests", a, err, len(started))
+		}
+	})
 }
 
 func TestFrameRate(t *testing.T) {

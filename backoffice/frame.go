@@ -9,7 +9,9 @@ package main
 // A browser hides why a cross-origin iframe stays empty, so the backoffice
 // asks the site: it follows the redirects (at most 5, http and https to
 // public addresses only, so no service of the host or its LAN is reached through it) and
-// reads the final answer's CSP frame-ancestors and X-Frame-Options. Answers
+// reads the final answer's CSP frame-ancestors and X-Frame-Options. A request
+// has no cookie and no referrer: the site that a redirect leads to does not get
+// the address that led to it (the frame of the page sends no referrer either). Answers
 // are cached for 10 minutes. When the site gives no answer, the backoffice gives
 // none either (status 502), and the page loads the frame without one: the
 // student's browser can reach sites that the backoffice cannot or must not call
@@ -32,7 +34,8 @@ package main
 // of an answer, 10 seconds for a check. A connection that the transport still
 // makes when its check ended counts as that check until it ends, its TLS
 // handshake included (a name that the resolver still looks up does not: the
-// resolver's own limits of time end it). Students who take all the fetches
+// resolver's own limits of time end it; nor does, while it stops, the attempt
+// that lost when a name has addresses of the two families). Students who take all the fetches
 // make the other checks give no answer, and the page then loads the frame as
 // it does without a check. A fetch that fails has one answer for each cause (a
 // refused address, a name that the resolver does not know, a certificate): the
@@ -65,18 +68,16 @@ type frameAnswer struct {
 }
 
 type frameChecker struct {
-	client  *http.Client
-	tls     *tls.Config   // nil: the roots of the system; a test gives the certificate of its server
-	slots   chan struct{} // one for each fetch that runs
-	queue   chan struct{} // one for each check that waits for a slot
-	wait    time.Duration // for a slot, when all of them are taken
-	timeout time.Duration // for a check: its wait and its fetch
-	mu      sync.Mutex
-	cache   map[string]frameCached
-	size    int                    // bytes of the cache's keys and addresses
-	calls   map[string][]time.Time // the checks of each student in the last minute
-	swept   time.Time              // when calls lost the students who make no checks
-	busy    map[string]int         // the fetches of each student that run
+	client *http.Client
+	tls    *tls.Config   // nil: the roots of the system; a test gives the certificate of its server
+	slots  chan struct{} // one for each fetch that runs
+	queue  chan struct{} // one for each check that waits for a slot
+	mu     sync.Mutex
+	cache  map[string]frameCached
+	size   int                    // bytes of the cache's keys and addresses
+	calls  map[string][]time.Time // the checks of each student in the last minute
+	swept  time.Time              // when calls lost the students who make no checks
+	busy   map[string]int         // the fetches of each student that run
 }
 
 type frameCached struct {
@@ -86,13 +87,13 @@ type frameCached struct {
 
 const (
 	frameTTL       = 10 * time.Minute
-	frameRate      = 60              // checks of one student in a minute
-	frameInFlight  = 4               // fetches of one student at a time
-	frameFetches   = 16              // fetches at a time, for all the students
-	frameQueue     = 32              // checks that wait for one of those fetches to end
-	frameWait      = 3 * time.Second // the time that they wait
-	frameTimeout   = 10 * time.Second
-	frameHandshake = 5 * time.Second // the TLS handshake of one connection
+	frameRate      = 60               // checks of one student in a minute
+	frameInFlight  = 4                // fetches of one student at a time
+	frameFetches   = 16               // fetches at a time, for all the students
+	frameQueue     = 32               // checks that wait for one of those fetches to end
+	frameWait      = 3 * time.Second  // the time that they wait
+	frameTimeout   = 10 * time.Second // a check: its wait and its fetch
+	frameHandshake = 5 * time.Second  // the TLS handshake of one connection
 	frameRedirects = 5
 	frameMaxURL    = 8 << 10  // bytes of an address: the student's, and the one of each redirect
 	frameMaxHeader = 64 << 10 // bytes of the headers of an answer
@@ -251,7 +252,7 @@ func newFrameChecker(deny []netip.Prefix) *frameChecker {
 // newFrameCheckerDial: the checker on a dial function. The service gives frameDialer's;
 // a test gives its own, to stand in for a public site.
 func newFrameCheckerDial(dial func(ctx context.Context, network, address string) (net.Conn, error)) *frameChecker {
-	f := &frameChecker{slots: make(chan struct{}, frameFetches), queue: make(chan struct{}, frameQueue), wait: frameWait, timeout: frameTimeout,
+	f := &frameChecker{slots: make(chan struct{}, frameFetches), queue: make(chan struct{}, frameQueue),
 		cache: map[string]frameCached{}, calls: map[string][]time.Time{}, busy: map[string]int{}}
 	// connect gives the function that makes one connection of a check, with its TLS
 	// handshake for an https address. The transport goes on with a connection when the
@@ -288,6 +289,10 @@ func newFrameCheckerDial(dial func(ctx context.Context, network, address string)
 	}
 	f.client = &http.Client{Transport: tr, Timeout: frameTimeout,
 		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			// The client puts the address of the last request in Referer, with its path, its
+			// query and its fragment. A browser gives a fragment to no site, and the frame
+			// of the page sends no referrer.
+			req.Header.Del("Referer")
 			// via has the requests that were made: one more than the redirects that were followed.
 			if len(via) > frameRedirects {
 				return errors.New("too many redirects")
@@ -402,7 +407,7 @@ func (f *frameChecker) leaveLocked(who string) {
 
 // admit gives a check its place: errTooMany when the student has frameInFlight fetches that
 // run, errBusy when frameFetches run for all the students and frameQueue checks wait already,
-// or when no place is free after f.wait.
+// or when no place is free after frameWait.
 func (f *frameChecker) admit(ctx context.Context, who string) (*permit, error) {
 	f.mu.Lock()
 	if f.busy[who] >= frameInFlight {
@@ -423,7 +428,7 @@ func (f *frameChecker) admit(ctx context.Context, who string) (*permit, error) {
 			return errBusy
 		}
 		defer func() { <-f.queue }()
-		wait := time.NewTimer(f.wait)
+		wait := time.NewTimer(frameWait)
 		defer wait.Stop()
 		select {
 		case f.slots <- struct{}{}:
@@ -576,7 +581,10 @@ func schemeChars(s string) bool {
 // ancestorMatches: one source of a frame-ancestors list lets page show a document of the
 // origin self in a frame (CSP 3, "Does url match expression in origin"). known is false when
 // the page's origin is not known: then only "*" lets it through. An origin has the path "/":
-// a source with another path lets no page through.
+// a source with another path lets no page through. An https page goes through an http source
+// that names no port, or each port ("*"): Chromium does not take the page for an http source
+// that names the page's own port. It takes the page for one that names port 80, and the check
+// does not: a refusal that is not needed harms less than a frame that stays empty.
 func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) bool {
 	if src == "*" {
 		return true
@@ -585,9 +593,13 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 		return false
 	}
 	if asciiLower(src) == "'self'" {
-		return page.host == self.host &&
-			(page.port == self.port || (page.port == schemePort(page.scheme) && self.port == schemePort(self.scheme))) &&
-			(page.scheme == "https" || self.scheme == "http")
+		if page.host != self.host {
+			return false
+		}
+		if page.scheme == self.scheme {
+			return page.port == self.port
+		}
+		return schemeMatches(self.scheme, page.scheme) && self.port == schemePort(self.scheme) && page.port == schemePort(page.scheme)
 	}
 	scheme, rest := "", src
 	if i := strings.Index(src, "://"); i >= 0 {
@@ -617,6 +629,10 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 	}
 	// Without a scheme, the source has the one of the document that it protects.
 	if scheme == "" {
+		// "*:443" and "*:*": WebKit does not read a star with a port and no scheme as a source.
+		if host == "*" && port != "" {
+			return false
+		}
 		scheme = self.scheme
 	}
 	if !schemeMatches(scheme, page.scheme) {
@@ -639,7 +655,7 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 	case "":
 		return page.port == schemePort(page.scheme)
 	}
-	return port == page.port
+	return scheme == page.scheme && port == page.port
 }
 
 // frameAncestors: the sources of the frame-ancestors directive of one policy, and whether the
@@ -725,6 +741,14 @@ func framable(h http.Header, page string, site *url.URL) (bool, string) {
 	return true, ""
 }
 
+// forCaller gives an answer of the cache to a caller who still waits for it.
+func forCaller(caller context.Context, a frameAnswer) (frameAnswer, error) {
+	if err := caller.Err(); err != nil {
+		return frameAnswer{}, err
+	}
+	return a, nil
+}
+
 // check asks the site at raw for the student who, and for the console page with the origin
 // page. An error is not an answer about the site: the site gave none (errNoAnswer, for each
 // cause), the address is too long to check, or the backoffice has too much work at this moment.
@@ -746,23 +770,23 @@ func (f *frameChecker) check(caller context.Context, who, raw, page string) (fra
 	}
 	key := page + " " + target
 	if a, ok := f.cached(key, time.Now()); ok {
-		return a, nil
+		return forCaller(caller, a)
 	}
 	// One limit of time for the wait and the fetch.
-	ctx, cancel := context.WithTimeout(caller, f.timeout)
+	ctx, cancel := context.WithTimeout(caller, frameTimeout)
 	defer cancel()
 	p, err := f.admit(ctx, who)
 	if err != nil {
 		return frameAnswer{}, err
 	}
 	defer p.release()
-	// The student went away during the wait: no answer, also when the cache now has one.
+	// The student went away during the wait: no request, also when the cache now has an answer.
 	if err := caller.Err(); err != nil {
 		return frameAnswer{}, err
 	}
 	// A check of the same address can have ended during the wait.
 	if a, ok := f.cached(key, time.Now()); ok {
-		return a, nil
+		return forCaller(caller, a)
 	}
 	req, err := http.NewRequestWithContext(context.WithValue(ctx, permitKey{}, p), http.MethodGet, target, nil)
 	if err != nil {
