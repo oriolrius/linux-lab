@@ -1,3 +1,14 @@
+## console-v2.1.0 (2026-12-15)
+
+### Feat
+
+- **deploy**: install the full stack with Terraform and Ansible
+- **web**: read the deployment's tailnet when the server runs
+
+### Fix
+
+- **backoffice**: list all the realm's users when no email domain is set
+
 ## console-v2.0.2 (2026-12-15)
 
 ### Fix
