@@ -1,3 +1,9 @@
+## console-v2.0.2 (2026-12-15)
+
+### Fix
+
+- **backoffice**: send no referrer when the frame check follows a redirect
+
 ## console-v2.0.1 (2026-12-15)
 
 ### Fix
