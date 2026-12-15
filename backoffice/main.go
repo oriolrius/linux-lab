@@ -24,6 +24,8 @@
 // students' realm; no defaults), KC_CLIENT_ID, CONSOLE_CLIENT_ID (console),
 // EMAIL_DOMAINS (comma-separated), DB_PATH (SQLite, default /data/backoffice.db),
 // PRACTICES (the form's choices, default P1,P2,P3), TRUSTED_PROXIES (comma-separated IPs allowed to call each listener; empty = any),
+// FRAME_DENY (addresses and prefixes that the Web window's frame check never calls, besides every address that is not
+// public: the deployment's own public addresses; frame.go),
 // ASCIINEMA_DB_URL_FILE (the asciinema server's PostgreSQL DSN; empty: no terminal streams) with ASCIINEMA_API
 // (internal URL of the server) and ASCIINEMA_URL (its public URL), both without a default. Terminal streams: streams.go.
 // Desktop sessions (desktop.go): KURENTO_URL (the media server's WebSocket, wss://<host>/kurento; empty: off) with

@@ -29,8 +29,9 @@ instructor and `idp.example.com` for the identity provider.
   program (`etc/profile.d/kw-shell.sh`); the page's terminals draw it with VictorMono Nerd Font
   Mono (`web/src/assets/fonts`). No web browser in the image: the launcher's
   Web window shows sites in the page (an iframe, so only sites that allow frames; the
-  backoffice's `GET /api/student/frame` checks a site first, from public addresses only,
-  and the window opens a refusing one in a new tab), `xdg-open` opens a URL in a tab of the
+  backoffice's `GET /api/student/frame` checks a site first: it calls public addresses only,
+  and none of `FRAME_DENY`, where a deployment puts its own public addresses;
+  the window opens a refusing site in a new tab), `xdg-open` opens a URL in a tab of the
   student's own browser, and Chromium, Firefox and Ladybird install on first launch
   (launcher's Browsers folder). Docs and Web are not in the Dock (they are in the launcher).
   `deploy/distro.sh build` builds it in a container (Zig 0.16, node 24)
