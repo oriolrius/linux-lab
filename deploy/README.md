@@ -249,7 +249,8 @@ and Services (tabs AWS sandbox, LLM usage, Tailnet, Kurento). Each page keeps it
   and its students are made in one step.
 - Polls (`#/polls`, `backoffice/polls.go`): the polls that a Slidev deck launches with
   [`slidev-addon/`](../slidev-addon/README.md). The students of the group get the question in
-  their **Web** window, over the control WebSocket. The answers are anonymous: the database
+  their **Web** window, over the control WebSocket. When the poll closes, the window shows the
+  result and closes itself after 30 s (**Close now**, **Keep open**). The answers are anonymous: the database
   keeps a counter for each option, and apart from it, only while the poll is open, who got it
   and who answered (an HMAC of the email with a key of that poll). The close deletes the key
   and those rows and keeps the two totals. Decks call `/api/deck/` on the instructors'

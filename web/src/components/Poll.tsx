@@ -5,11 +5,49 @@
 // may be chosen) and Send. After it: a thank you, and the correct answers once
 // the instructor closes a poll that has them. Ids: #poll, #poll-send.
 //
+// When the instructor closes the poll, the window closes itself after
+// CLOSE_AFTER seconds, so the student goes back to the work: Close now does it
+// at once, Keep open stops the count. A new poll, or another page in the
+// window, stops it too.
+//
 // An answer may come as HTML (the slide's markdown). It is read into a
 // document that runs nothing, and only the elements of TAGS are made again
 // here, with no attributes; the others leave their text, or nothing (DROP).
 import { createElement, Fragment, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { currentPoll, pollAnswer, polls$, pollSeen, type PollAnswer } from "../polls.ts";
+import { WEB_WIN, web$ } from "../webview.ts";
+import { wm } from "../wm.ts";
+
+const CLOSE_AFTER = 30;
+
+/** Close the Web window; it opens on Home the next time. */
+function closeWeb(): void {
+	web$.set((s) => ({ ...s, url: null }));
+	wm.close(WEB_WIN);
+}
+
+/** The count before the window closes, with its two buttons. */
+function Countdown({ poll }: { poll: number }) {
+	const [left, setLeft] = useState(CLOSE_AFTER);
+	const [stopped, setStopped] = useState(false);
+	useEffect(() => { setLeft(CLOSE_AFTER); setStopped(false); }, [poll]);
+	useEffect(() => {
+		if (stopped) return;
+		if (left <= 0) { closeWeb(); return; }
+		const t = setTimeout(() => setLeft((n) => n - 1), 1000);
+		return () => clearTimeout(t);
+	}, [left, stopped]);
+	const button = "rounded-md px-4 py-2 text-[14px] font-medium";
+	return (
+		<div id="poll-close" className="mt-6 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+			<p className="mr-auto text-[14px] text-muted">
+				{stopped ? "The poll is closed. You can close this window." : <>The poll is closed. This window closes in <b className="tabular-nums text-fg">{left}</b> s.</>}
+			</p>
+			<button id="poll-close-now" type="button" onClick={closeWeb} className={`${button} bg-accent text-bg hover:opacity-90`}>Close now</button>
+			{!stopped && <button id="poll-keep" type="button" onClick={() => setStopped(true)} className={`${button} border border-line text-fg hover:bg-ink/5`}>Keep open</button>}
+		</div>
+	);
+}
 
 const TAGS = new Set(("p b strong i em u s del code pre kbd mark sub sup br ul ol li span " +
 	"math semantics mrow mi mo mn mtext mspace msup msub msubsup mfrac msqrt mroot mover munder munderover mstyle mtable mtr mtd").split(" "));
@@ -80,6 +118,7 @@ export function PollView() {
 					</ul>
 				</fieldset>
 				{p.error && <p role="alert" className="mt-3 text-[13px] text-fg">{p.error}</p>}
+				{p.closed && done && <Countdown poll={p.id} />}
 				{!done && (
 					<button id="poll-send" type="submit" disabled={!chosen.length || busy}
 						className="mt-4 rounded-md bg-accent px-4 py-2 text-[14px] font-medium text-bg hover:opacity-90 disabled:opacity-40">
