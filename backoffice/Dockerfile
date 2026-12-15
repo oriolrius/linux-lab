@@ -10,7 +10,7 @@
 FROM scratch AS brand
 COPY web/src/brand/ /
 
-FROM node:24.12-bookworm-slim AS web
+FROM node:24.23-bookworm-slim AS web
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -30,7 +30,7 @@ COPY *.go ./
 COPY --from=web /web/dist web/dist
 RUN CGO_ENABLED=0 go test ./... && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /backoffice .
 
-FROM alpine:3.22
+FROM alpine:3.25
 RUN apk add --no-cache ffmpeg ca-certificates tzdata
 COPY --from=go /backoffice /backoffice
 USER 65532:65532
