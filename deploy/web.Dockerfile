@@ -6,9 +6,10 @@
 # served from the deployment's own origin (mirror.unkernel.dev refuses unknown origins).
 # Build from the repository root (deploy/build.sh does):
 #   docker build -f deploy/web.Dockerfile --build-context distro=deploy/distro [--build-context brand=<pack>] .
-ARG NODE_IMAGE=node:24.12-bookworm-slim
+# The base image is pinned by digest, the same one in each stage: Dependabot proposes the new tag and
+# digest (.github/dependabot.yml).
 
-FROM ${NODE_IMAGE} AS assets
+FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS assets
 ARG UNKERNEL_RELEASE=v0.3.0-261208-e33fa0c
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /assets
@@ -32,7 +33,7 @@ RUN cd distros && sha256sum -c ../distro.sha256
 FROM scratch AS brand
 COPY web/src/themes/campus/brand/ /
 
-FROM ${NODE_IMAGE} AS build
+FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
 ARG KW_WISP=/wisp/
 ARG KW_PRESENCE=/api/presence/
 ARG KW_STUDENT=/api/student/
@@ -57,7 +58,7 @@ COPY --from=assets /assets /assets
 COPY --from=brand / /brand/
 RUN pnpm -C web build
 
-FROM ${NODE_IMAGE}
+FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
 WORKDIR /app
 COPY --from=build --chown=node:node /src/web/.output ./.output
