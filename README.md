@@ -28,7 +28,7 @@ Linux programs. Linux Lab is the lab around it.
 | The lab page | `web/` | The student's desktop in the browser: terminals, windows, the Campus theme, the welcome form, the recordings' senders, the tailnet client, the AI assistant's setup |
 | The backoffice | `backoffice/` | The instructor's app (Go + Vue 3): who is online, live terminals and desktops, terminal control, recordings, the tailnet, the assistant's keys, the cloud sandbox view |
 | The system image | `guest/` | The Debian image of the lab, with the workshop tools |
-| The deployment tooling | `deploy/` | The images of a deployment (page, Wisp proxy, backoffice, docs) and how to build them |
+| The deployment tooling | `deploy/` | The images of a deployment (page, Wisp proxy, backoffice, docs), how to build them, and the install: Terraform for an AWS host, Ansible for the stack |
 | The docs site | `docs/` | The source of <https://linuxlab.oriolrius.me>, and the tooling of its demo videos (`docs/.docs/demo/`) |
 | The engine | `src/`, `kernel/`, `js/`, `include/`, `gl/`, `vk/`, `va/` | unkernel: the kernel patches, the CPU, the SDK and the device back ends |
 
@@ -37,6 +37,26 @@ to build it and how to run it in Node or a browser. [AGENTS.md](AGENTS.md) and `
 hold the working notes of each area.
 
 ## Deploying it
+
+### Install
+
+**[deploy/INSTALL.md](deploy/INSTALL.md) installs the whole stack on one server**, from zero:
+the students' page, the backoffice, the docs, the login (Keycloak), the terminal recorder,
+the media server with TURN and the class network with its exit node.
+
+- On AWS, Terraform (`deploy/terraform/aws`) makes the server (network, firewall rules,
+  public address, and a `sslip.io` name when you have no domain).
+- On any Ubuntu or Debian server, Ansible (`deploy/ansible`) installs the stack from the
+  public images on `ghcr.io/oriolrius/linux-lab-*`. A second run changes nothing, so the same
+  playbook changes a setting or updates the stack.
+
+```sh
+cd deploy/terraform/aws && terraform init && terraform apply     # AWS only: the server
+cd ../../ansible && ansible-playbook -i inventory.yml -e @my-lab.yml site.yml
+ansible-playbook -i inventory.yml -e @my-lab.yml verify.yml      # checks the sites
+```
+
+### How a deployment is made
 
 [deploy/README.md](deploy/README.md) describes a deployment: the images, the build
 settings of the page, the backoffice and its services (an OpenID Connect login in front
