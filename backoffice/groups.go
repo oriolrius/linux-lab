@@ -9,11 +9,17 @@
 // added here gets no account: the login is the identity provider's.
 //
 //   - GET /api/groups: {"groups": [...], "students": [...]}
-//   - POST /api/groups {name}, PUT /api/groups/{id} {name}, DELETE /api/groups/{id}
+//   - POST /api/groups {name, students?}: a group, with its students in the same step (an import)
+//   - PUT /api/groups/{id} {name}, DELETE /api/groups/{id}
 //   - POST /api/groups/{id}/members {students: [{email, name}]}: adds them, and puts the
 //     ones that nobody knows in the list
-//   - DELETE /api/groups/{id}/members/{email}
-//   - DELETE /api/roster/{email}: takes a student added here out of the list and the groups
+//   - POST /api/groups/{id}/move {emails, to, copy}: to another group; copy keeps them here too
+//   - POST /api/groups/{id}/remove {emails}, DELETE /api/groups/{id}/members/{email}
+//   - PUT /api/roster/{email} {email, name}: the name that the backoffice shows; the email of a
+//     student added here only (the login gives the others' email)
+//   - DELETE /api/roster/{email}: takes a student out of the list and the groups
+//
+// A name given here wins over the one of the login.
 package main
 
 import (
@@ -94,12 +100,25 @@ func uniqueName(err error) error {
 	return err
 }
 
-func (s *Store) AddGroup(ctx context.Context, name string) (int64, error) {
-	r, err := s.db.ExecContext(ctx, `INSERT INTO student_group (name, created_at) VALUES (?, ?)`, name, ts(time.Now()))
+// AddGroup makes a group with these students, all or nothing.
+func (s *Store) AddGroup(ctx context.Context, name string, l []newStudent) (int64, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return 0, err
+	}
+	defer tx.Rollback()
+	r, err := tx.ExecContext(ctx, `INSERT INTO student_group (name, created_at) VALUES (?, ?)`, name, ts(time.Now()))
 	if err != nil {
 		return 0, uniqueName(err)
 	}
-	return r.LastInsertId()
+	id, err := r.LastInsertId()
+	if err != nil {
+		return 0, err
+	}
+	if err := addMembers(ctx, tx, id, l); err != nil {
+		return 0, err
+	}
+	return id, tx.Commit()
 }
 
 func (s *Store) RenameGroup(ctx context.Context, id int64, name string) error {
@@ -127,12 +146,25 @@ func (s *Store) AddMembers(ctx context.Context, group int64, l []newStudent) err
 		return err
 	}
 	defer tx.Rollback()
-	var one int
-	if err := tx.QueryRowContext(ctx, `SELECT 1 FROM student_group WHERE id = ?`, group).Scan(&one); errors.Is(err, sql.ErrNoRows) {
-		return errNoGroup
-	} else if err != nil {
+	if err := groupExists(ctx, tx, group); err != nil {
 		return err
 	}
+	if err := addMembers(ctx, tx, group, l); err != nil {
+		return err
+	}
+	return tx.Commit()
+}
+
+func groupExists(ctx context.Context, tx *sql.Tx, id int64) error {
+	var one int
+	err := tx.QueryRowContext(ctx, `SELECT 1 FROM student_group WHERE id = ?`, id).Scan(&one)
+	if errors.Is(err, sql.ErrNoRows) {
+		return errNoGroup
+	}
+	return err
+}
+
+func addMembers(ctx context.Context, tx *sql.Tx, group int64, l []newStudent) error {
 	for _, n := range l {
 		if _, err := tx.ExecContext(ctx, `INSERT INTO student_roster (email, name, added_at) VALUES (?, ?, ?)
 			ON CONFLICT(email) DO UPDATE SET name = CASE WHEN excluded.name = '' THEN name ELSE excluded.name END`,
@@ -141,6 +173,77 @@ func (s *Store) AddMembers(ctx context.Context, group int64, l []newStudent) err
 		}
 		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO student_group_member (group_id, email) VALUES (?, ?)`,
 			group, n.Email); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// MoveMembers puts students of one group in another; with copy they stay in the first too.
+func (s *Store) MoveMembers(ctx context.Context, from, to int64, emails []string, copy bool) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, g := range []int64{from, to} {
+		if err := groupExists(ctx, tx, g); err != nil {
+			return err
+		}
+	}
+	for _, e := range emails {
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO student_group_member (group_id, email) VALUES (?, ?)`, to, e); err != nil {
+			return err
+		}
+		if copy || from == to {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM student_group_member WHERE group_id = ? AND email = ?`, from, e); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+func (s *Store) RemoveMembers(ctx context.Context, group int64, emails []string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	for _, e := range emails {
+		if _, err := tx.ExecContext(ctx, `DELETE FROM student_group_member WHERE group_id = ? AND email = ?`, group, e); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+var errStudentEmail = errors.New("a student with this email exists")
+
+// EditStudent sets a student's name and, when to is not old, the email in the list and the groups.
+func (s *Store) EditStudent(ctx context.Context, old, to, name string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+	if _, err := tx.ExecContext(ctx, `INSERT INTO student_roster (email, name, added_at) VALUES (?, ?, ?)
+		ON CONFLICT(email) DO UPDATE SET name = excluded.name`, old, name, ts(time.Now())); err != nil {
+		return err
+	}
+	if to != old {
+		if _, err := tx.ExecContext(ctx, `UPDATE student_roster SET email = ? WHERE email = ?`, to, old); err != nil {
+			if strings.Contains(err.Error(), "UNIQUE") {
+				return errStudentEmail
+			}
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `INSERT OR IGNORE INTO student_group_member (group_id, email)
+			SELECT group_id, ? FROM student_group_member WHERE email = ?`, to, old); err != nil {
+			return err
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM student_group_member WHERE email = ?`, old); err != nil {
 			return err
 		}
 	}
@@ -194,6 +297,10 @@ func (s *server) rosterStudents(ctx context.Context) ([]RosterStudent, error) {
 			return
 		}
 		x := by[email]
+		if x != nil && added && name != "" {
+			x.Name = name
+			return
+		}
 		if x == nil {
 			x = &RosterStudent{Email: email, Added: added}
 			by[email] = x
@@ -202,13 +309,6 @@ func (s *server) rosterStudents(ctx context.Context) ([]RosterStudent, error) {
 			x.Name = name
 		}
 		x.Added = x.Added && added
-	}
-	added, err := s.store.roster(ctx)
-	if err != nil {
-		return nil, err
-	}
-	for e, n := range added {
-		put(e, n, true)
 	}
 	known, err := s.store.Students(ctx)
 	if err != nil {
@@ -222,6 +322,13 @@ func (s *server) rosterStudents(ctx context.Context) ([]RosterStudent, error) {
 	s.kcMu.Unlock()
 	for _, u := range users {
 		put(u.Email, strings.TrimSpace(u.FirstName+" "+u.LastName), false)
+	}
+	added, err := s.store.roster(ctx)
+	if err != nil {
+		return nil, err
+	}
+	for e, n := range added { // last: the instructor's name wins
+		put(e, n, true)
 	}
 	live, _, _ := s.presence.Snapshot(time.Now())
 	for _, u := range live {
@@ -261,6 +368,16 @@ func cleanStudents(l []newStudent) (out []newStudent, err error) {
 	return out, nil
 }
 
+// pushPolls gives the students whose page is open the open polls of their groups now.
+func (s *server) pushPolls(ctx context.Context, l []newStudent) {
+	pages := s.ctl.connected()
+	for _, n := range l {
+		for _, p := range pages[n.Email] {
+			s.pushOpenPolls(ctx, n.Email, p)
+		}
+	}
+}
+
 func pathID(r *http.Request) int64 {
 	id, _ := strconv.ParseInt(r.PathValue("id"), 10, 64)
 	return id
@@ -269,7 +386,7 @@ func pathID(r *http.Request) int64 {
 // storeErr answers a failed change of a group.
 func storeErr(w http.ResponseWriter, err error) {
 	switch {
-	case errors.Is(err, errGroupName):
+	case errors.Is(err, errGroupName), errors.Is(err, errStudentEmail):
 		http.Error(w, err.Error(), http.StatusConflict)
 	case errors.Is(err, errNoGroup):
 		http.Error(w, err.Error(), http.StatusNotFound)
@@ -305,16 +422,32 @@ func (s *server) adminGroupRoutes(mux *http.ServeMux) {
 		return in.Name
 	}
 	mux.HandleFunc("POST /api/groups", func(w http.ResponseWriter, r *http.Request) {
-		n := name(w, r)
-		if n == "" {
+		var in struct {
+			Name     string       `json:"name"`
+			Students []newStudent `json:"students"`
+		}
+		err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(&in)
+		in.Name = strings.Join(strings.Fields(in.Name), " ")
+		if err != nil || in.Name == "" || len(in.Name) > groupNameMax || len(in.Students) > groupMembersMax {
+			http.Error(w, "bad group name", http.StatusBadRequest)
 			return
 		}
-		id, err := s.store.AddGroup(r.Context(), n)
+		l, err := cleanStudents(in.Students)
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		id, err := s.store.AddGroup(r.Context(), in.Name, l)
 		if err != nil {
 			storeErr(w, err)
 			return
 		}
-		writeJSON(w, Group{ID: id, Name: n, Members: []string{}})
+		s.pushPolls(r.Context(), l)
+		members := []string{}
+		for _, n := range l {
+			members = append(members, n.Email)
+		}
+		writeJSON(w, Group{ID: id, Name: in.Name, Members: members})
 	})
 	mux.HandleFunc("PUT /api/groups/{id}", func(w http.ResponseWriter, r *http.Request) {
 		n := name(w, r)
@@ -364,12 +497,84 @@ func (s *server) adminGroupRoutes(mux *http.ServeMux) {
 			storeErr(w, err)
 			return
 		}
-		// A new member whose page is open gets the group's open poll now.
-		pages := s.ctl.connected()
-		for _, n := range l {
-			for _, p := range pages[n.Email] {
-				s.pushOpenPolls(r.Context(), n.Email, p)
+		s.pushPolls(r.Context(), l)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	emails := func(w http.ResponseWriter, r *http.Request, in any, l *[]string) bool {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 1<<20)).Decode(in); err != nil || len(*l) == 0 || len(*l) > groupMembersMax {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return false
+		}
+		for i, e := range *l {
+			(*l)[i] = strings.ToLower(strings.TrimSpace(e))
+		}
+		return true
+	}
+	mux.HandleFunc("POST /api/groups/{id}/move", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Emails []string `json:"emails"`
+			To     int64    `json:"to"`
+			Copy   bool     `json:"copy"`
+		}
+		if !emails(w, r, &in, &in.Emails) {
+			return
+		}
+		if err := s.store.MoveMembers(r.Context(), pathID(r), in.To, in.Emails, in.Copy); err != nil {
+			storeErr(w, err)
+			return
+		}
+		l := make([]newStudent, len(in.Emails))
+		for i, e := range in.Emails {
+			l[i].Email = e
+		}
+		s.pushPolls(r.Context(), l)
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /api/groups/{id}/remove", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Emails []string `json:"emails"`
+		}
+		if !emails(w, r, &in, &in.Emails) {
+			return
+		}
+		if err := s.store.RemoveMembers(r.Context(), pathID(r), in.Emails); err != nil {
+			storeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("PUT /api/roster/{email}", func(w http.ResponseWriter, r *http.Request) {
+		var in newStudent
+		if err := json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in); err != nil {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return
+		}
+		l, err := cleanStudents([]newStudent{{Email: r.PathValue("email")}, in})
+		if err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+		old, to := l[0].Email, l[1].Email
+		if to != old {
+			all, err := s.rosterStudents(r.Context())
+			if err != nil {
+				storeErr(w, err)
+				return
 			}
+			for _, x := range all {
+				switch {
+				case x.Email == old && !x.Added:
+					http.Error(w, "this student has used the lab: the login gives the email", http.StatusConflict)
+					return
+				case x.Email == to:
+					http.Error(w, errStudentEmail.Error(), http.StatusConflict)
+					return
+				}
+			}
+		}
+		if err := s.store.EditStudent(r.Context(), old, to, l[1].Name); err != nil {
+			storeErr(w, err)
+			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})

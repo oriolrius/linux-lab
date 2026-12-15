@@ -228,6 +228,9 @@ every setting. A setting that names a deployment's hosts, realm, bucket or accou
 default: the backoffice stops at the start when the feature that needs it is on and the
 setting is empty. `ALLOWED_USERS` names the users who may open it (empty: nobody).
 
+The menu has four sections: Live overview, Students (tabs Directory, Groups, Import), Polls
+and Services (tabs AWS sandbox, LLM usage, Tailnet, Kurento). Each page keeps its address.
+
 - Live overview: students online (the heartbeats), live terminals and live desktops with
   **Watch live**, workshops, the identity provider's sessions of the page's client and its
   registered users (Keycloak: `KC_URL`, `KC_REALM`, a service account that reads them).
@@ -236,7 +239,14 @@ setting is empty. `ALLOWED_USERS` names the users who may open it (empty: nobody
   workshop, with live view and recording playback (asciinema player for terminals, `<video>`
   with download for desktops).
 - Groups (`#/groups`, `backoffice/groups.go`): the list of students (those the lab knows and
-  those added by hand) and the groups that a poll can go to.
+  those added by hand) and the groups that a poll can go to. Create, rename and delete a
+  group; add, edit, move, copy and take out students, one or several at a time; "Without a
+  group" lists the others. A name given here wins over the login's; the email changes only
+  for a student who never used the lab.
+- Import (`#/groups/import`): a list of students, pasted or from a CSV, TSV or text file
+  (a header with `email` and `name`, or `first name` and `last name`, also in Spanish or
+  Catalan), into a new group or one that exists, after a preview of each row. A new group
+  and its students are made in one step.
 - Polls (`#/polls`, `backoffice/polls.go`): the polls that a Slidev deck launches with
   [`slidev-addon/`](../slidev-addon/README.md). The students of the group get the question in
   their **Web** window, over the control WebSocket. The answers are anonymous: the database

@@ -102,3 +102,10 @@ a:hover { text-decoration-color: var(--brand-highlight); }
 .tag.bad { color: var(--bad); border-color: var(--bad); }
 .tag.ok { color: var(--ok); border-color: var(--ok); }
 .tag.warn { color: var(--warn); border-color: var(--warn); }
+.nav-sep { width: 1px; align-self: center; height: 22px; background: var(--line); }
+.subnav { background: var(--soft); border-top: 1px solid var(--line); }
+.subnav-inner { display: flex; flex-wrap: wrap; column-gap: clamp(14px, 2.4vw, 30px); width: min(100%, 1320px); margin-inline: auto; padding-inline: clamp(16px, 4vw, 56px); }
+.subnav a { display: inline-flex; align-items: center; padding: 9px 0 7px; color: var(--brand-primary); text-decoration: none; font-size: 15px; border-bottom: 3px solid transparent; }
+.subnav a[aria-current] { border-color: var(--brand-accent); font-weight: 600; }
+.subnav a:hover { border-color: var(--brand-highlight); }
+.subnav :focus-visible { outline-offset: -3px; }

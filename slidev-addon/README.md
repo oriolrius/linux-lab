@@ -36,7 +36,7 @@ The token stays in the Slidev server. No browser gets it, and it is not in a bui
 
 ## Use
 
-1. In the backoffice, page **Groups**: make a group and put the students in it.
+1. In the backoffice, **Students** → **Import**: paste the class list or choose its CSV file, and make a group with it.
 2. Start the deck. The terminal prints a **control link**. Open it once in the browser that
    presents: only that browser (or one on the same computer) can launch and close polls.
 3. Choose the group on any poll, or on a slide with `<LabGroup />`. The choice is for all the

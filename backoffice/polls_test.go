@@ -111,6 +111,9 @@ func (r *pollRig) group(name string, emails ...string) int64 {
 	for _, e := range emails {
 		l = append(l, newStudent{Email: e})
 	}
+	if len(l) == 0 {
+		return g.ID
+	}
 	if c := r.admin("POST", fmt.Sprintf("/api/groups/%d/members", g.ID), map[string]any{"students": l}, nil); c != 204 {
 		r.t.Fatalf("members: %d", c)
 	}
@@ -378,5 +381,89 @@ func TestGroups(t *testing.T) {
 	}
 	if c := r.admin("PUT", fmt.Sprintf("/api/groups/%d", g), map[string]string{"name": "x"}, nil); c != 404 {
 		t.Errorf("rename a deleted group: %d", c)
+	}
+}
+
+func TestGroupsManage(t *testing.T) {
+	r := newPollRig(t)
+	get := func() (out struct {
+		Groups   []Group
+		Students []RosterStudent
+	}) {
+		if c := r.admin("GET", "/api/groups", nil, &out); c != 200 {
+			t.Fatalf("groups: %d", c)
+		}
+		return out
+	}
+	members := func(id int64) []string {
+		for _, g := range get().Groups {
+			if g.ID == id {
+				return g.Members
+			}
+		}
+		return nil
+	}
+	name := func(email string) string {
+		for _, s := range get().Students {
+			if s.Email == email {
+				return s.Name
+			}
+		}
+		return "?"
+	}
+
+	// An import makes the group and its students in one step, or nothing.
+	var a Group
+	in := map[string]any{"name": "Class A", "students": []newStudent{{Email: "Ana@Campus.example", Name: "Ana"}, {Email: "ben@campus.example"}}}
+	if c := r.admin("POST", "/api/groups", in, &a); c != 200 || !reflect.DeepEqual(a.Members, []string{"ana@campus.example", "ben@campus.example"}) {
+		t.Fatalf("import: %d %+v", c, a)
+	}
+	bad := map[string]any{"name": "Class B", "students": []newStudent{{Email: "cleo@campus.example"}, {Email: "nope"}}}
+	if c := r.admin("POST", "/api/groups", bad, nil); c != 400 || len(get().Groups) != 1 {
+		t.Fatalf("a bad import: %d, %d groups", c, len(get().Groups))
+	}
+	b := r.group("Class B")
+
+	// Copy keeps the students in both groups; move takes them out of the first.
+	if c := r.admin("POST", fmt.Sprintf("/api/groups/%d/move", a.ID), map[string]any{"emails": []string{"ana@campus.example"}, "to": b, "copy": true}, nil); c != 204 {
+		t.Fatalf("copy: %d", c)
+	}
+	if len(members(a.ID)) != 2 || len(members(b)) != 1 {
+		t.Errorf("after the copy: %v %v", members(a.ID), members(b))
+	}
+	if c := r.admin("POST", fmt.Sprintf("/api/groups/%d/move", a.ID), map[string]any{"emails": []string{"ANA@campus.example", "ben@campus.example"}, "to": b}, nil); c != 204 {
+		t.Fatalf("move: %d", c)
+	}
+	if len(members(a.ID)) != 0 || len(members(b)) != 2 {
+		t.Errorf("after the move: %v %v", members(a.ID), members(b))
+	}
+	if c := r.admin("POST", fmt.Sprintf("/api/groups/%d/move", b), map[string]any{"emails": []string{"ana@campus.example"}, "to": 999}, nil); c != 404 || len(members(b)) != 2 {
+		t.Errorf("move to no group: %d %v", c, members(b))
+	}
+	if c := r.admin("POST", fmt.Sprintf("/api/groups/%d/remove", b), map[string]any{"emails": []string{"ben@campus.example"}}, nil); c != 204 || !reflect.DeepEqual(members(b), []string{"ana@campus.example"}) {
+		t.Errorf("remove: %d %v", c, members(b))
+	}
+
+	// Edit: the instructor's name wins over the login's; the email of a student who used the lab stays.
+	if err := r.s.store.Add(context.Background(), Choice{Email: "ben@campus.example", Name: "Ben", Practice: "P1", At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	if c := r.admin("PUT", "/api/roster/ben@campus.example", newStudent{Email: "ben@campus.example", Name: "Benjamin"}, nil); c != 204 || name("ben@campus.example") != "Benjamin" {
+		t.Errorf("rename: %d %q", c, name("ben@campus.example"))
+	}
+	if c := r.admin("PUT", "/api/roster/ben@campus.example", newStudent{Email: "ben2@campus.example"}, nil); c != 409 {
+		t.Errorf("email of a student who used the lab: %d", c)
+	}
+	if c := r.admin("PUT", "/api/roster/ana@campus.example", newStudent{Email: "ben@campus.example"}, nil); c != 409 {
+		t.Errorf("email of another student: %d", c)
+	}
+	if c := r.admin("PUT", "/api/roster/ana@campus.example", newStudent{Email: "anna@campus.example", Name: "Anna"}, nil); c != 204 {
+		t.Fatalf("new email: %d", c)
+	}
+	if !reflect.DeepEqual(members(b), []string{"anna@campus.example"}) || name("anna@campus.example") != "Anna" || name("ana@campus.example") != "?" {
+		t.Errorf("after the new email: %v %q", members(b), name("anna@campus.example"))
+	}
+	if c := r.admin("PUT", "/api/roster/anna@campus.example", newStudent{Email: "x y"}, nil); c != 400 {
+		t.Errorf("a bad email: %d", c)
 	}
 }
