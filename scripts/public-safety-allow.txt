@@ -45,6 +45,7 @@ host react.dev  # UI framework.
 host registry.npmjs.org  # JavaScript package downloads.
 host releases.hashicorp.com  # Guest tool downloads.
 host scorecard.dev  # OpenSSF Scorecard report.
+host www.bestpractices.dev  # OpenSSF Best Practices badge.
 host scripts.sil.org  # Open Font License.
 host snapshot.debian.org  # Pinned Debian packages.
 host tailwindcss.com  # UI style framework.
