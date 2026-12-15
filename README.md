@@ -1,6 +1,7 @@
 # Linux Lab
 
 [![Security](https://github.com/oriolrius/linux-lab/actions/workflows/security.yml/badge.svg)](https://github.com/oriolrius/linux-lab/actions/workflows/security.yml)
+[![Tests](https://github.com/oriolrius/linux-lab/actions/workflows/tests.yml/badge.svg)](https://github.com/oriolrius/linux-lab/actions/workflows/tests.yml)
 [![CodeQL](https://github.com/oriolrius/linux-lab/actions/workflows/codeql.yml/badge.svg)](https://github.com/oriolrius/linux-lab/actions/workflows/codeql.yml)
 [![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/oriolrius/linux-lab/badge)](https://scorecard.dev/viewer/?uri=github.com/oriolrius/linux-lab)
 

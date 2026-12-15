@@ -1,0 +1,77 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The tests of what Linux Lab adds to the engine: the backoffice (its page builds, go vet,
+# the Go tests, each fuzz target for a short time) and the Wisp proxy. The engine has its
+# own tests, which are upstream's (.agents/testing.md).
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backoffice:
+    name: Backoffice (page, vet, tests, fuzzing)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # The Go program embeds the built page (web/dist, not in git).
+      - name: Build the page
+        working-directory: backoffice/web
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: backoffice/go.mod
+          cache-dependency-path: backoffice/go.sum
+      - name: go vet
+        working-directory: backoffice
+        run: go vet ./...
+      - name: Tests
+        working-directory: backoffice
+        run: go test ./...
+      # The seeds of each fuzz target run with the tests. This step looks for new inputs,
+      # for a short time: a failure prints the input, which then becomes a seed.
+      - name: Fuzzing
+        working-directory: backoffice
+        run: |
+          targets=$(go test -list '^Fuzz' . | grep '^Fuzz')
+          [ -n "$targets" ]
+          for target in $targets; do
+            go test -run '^$' -fuzz "^${target}\$" -fuzztime 20s .
+          done
+
+  wisp:
+    name: Wisp proxy (dependencies, syntax)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install and check
+        working-directory: deploy/wisp
+        run: |
+          npm ci --omit=dev --ignore-scripts --no-audit --no-fund
+          node --check server.mjs

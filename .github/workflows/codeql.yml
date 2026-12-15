@@ -53,10 +53,16 @@ jobs:
         with:
           languages: ${{ matrix.language }}
           build-mode: ${{ matrix.build-mode }}
+          # No upstream test program: they run on a developer's machine or in upstream's CI,
+          # against their own fixtures, and no deployment ships them. Linux Lab's own tests
+          # (backoffice/*_test.go, scripts/test_*.py) are not in these folders.
           config: |
             paths-ignore:
               - "**/node_modules/**"
               - "**/dist/**"
+              - test
+              - web/test
+              - va/test
       # The backoffice embeds its built user interface (web/dist, not in git): an empty
       # page is enough for the Go build that CodeQL watches.
       - name: Build the backoffice

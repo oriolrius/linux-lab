@@ -53,6 +53,11 @@ release notes (`deploy/CHANGELOG.md`). **None so far.**
   base images of the Dockerfiles) and for the actions of the workflows (`.github/dependabot.yml`).
 - Every pull request has a dependency review: a known vulnerability of severity moderate or higher,
   or a malware advisory, blocks it.
-- CodeQL analyses the workflows, the Go, the JavaScript and TypeScript, and the Python. OpenSSF
-  Scorecard rates the repository's practices each week.
+- CodeQL analyses the workflows, the Go, the JavaScript and TypeScript, and the Python (not the
+  engine's test programs, which no deployment ships). OpenSSF Scorecard rates the repository's
+  practices each week.
+- The Tests workflow (`.github/workflows/tests.yml`) runs on each push to `main` and on each pull
+  request: it builds the backoffice's page, and runs `go vet`, the Go tests and each fuzz target of
+  the backoffice for a short time.
 - The workflows pin their actions by commit and run with a read-only token unless a job needs more.
+  The Dockerfiles pin their base images by digest.
