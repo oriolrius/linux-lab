@@ -48,10 +48,14 @@ usePageSEO({
 // draws the same bar, in the same place (DocsSectionTabs.vue).
 const docsNav = useDocsNav();
 
+// Linux Lab's public repository (also `github` in .config/docs.yaml).
+const sourceUrl = "https://github.com/oriolrius/linux-lab";
+
 const heroLinks = [
   { label: "Watch the demo", to: "/product/demo", size: "lg", color: "brand", variant: "solid" },
   { label: "See what it does", to: "/product", size: "lg" },
   { label: "Plan a pilot", to: "/product/deployment#a-pilot", size: "lg" },
+  { label: "Source code", to: sourceUrl, target: "_blank", icon: "i-simple-icons-github", size: "lg" },
 ];
 
 const reasons = [
@@ -228,6 +232,9 @@ const readerGrid = corners(readers.length, { sm: 1, md: 2, lg: 4 });
           </Button>
           <Button to="https://oriolrius.me" target="_blank" variant="outline" size="lg">
             Write to the author
+          </Button>
+          <Button :to="sourceUrl" target="_blank" icon="i-simple-icons-github" variant="outline" size="lg">
+            Read the source code
           </Button>
         </div>
         <p class="lab-engine">

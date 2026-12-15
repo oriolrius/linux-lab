@@ -15,8 +15,11 @@ description: Linux Lab gives every student a real Linux machine that runs in a b
 # amber is the picker's hue that the theme maps to the oriolrius.me orange.
 themeColor: amber
 
-# No `github`: this site is not the engine's repository, and a GitHub mark in
-# the header reads as "the source of this product". The footer notes, the home
+github: oriolrius/linux-lab
+
+# `github` is Linux Lab's own public repository, the source of this product: it
+# gives the GitHub mark in the header, the badge on the footer's rule and "Edit
+# this page" under each page (docs/<page> on main). The footer notes, the home
 # page and 2.architecture/1.engine.md credit the engine. The author is a social
 # (an object is taken as it is).
 # The logo, the favicon and the social card come from .docs/public/icon.svg,

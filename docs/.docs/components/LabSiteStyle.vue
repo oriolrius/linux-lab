@@ -12,13 +12,6 @@
 </template>
 
 <style>
-/* docs.yaml has no `github` (this site is not the engine's repository), so
-   the links that undocs makes from it have no target: "Edit this page" under
-   each page, and the logo badge on the footer's rule. */
-a[href^="https://github.com/undefined"] {
-  display: none !important;
-}
-
 /* The diagrams (PlantUML, .docs/diagrams) are drawn for a white page. In the
    dark mode they keep a white sheet, so their text stays readable. */
 .dark img[src^="/diagrams/"] {
