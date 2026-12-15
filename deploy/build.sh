@@ -18,6 +18,7 @@
 #                  the page's build settings (deploy/web.Dockerfile has the defaults)
 #   MEDIA_SRC      where the docs site's videos come from (docs/.docs/media.sh)
 #   PUSH=1         push the images
+#   IMAGE_SOURCE   the source repository's URL, as the images' label org.opencontainers.image.source
 set -euo pipefail
 images=${*:-web wisp backoffice docs}
 for i in $images; do case $i in web|wisp|backoffice|docs) ;; *) echo "unknown image: $i" >&2; exit 2 ;; esac; done
@@ -27,6 +28,8 @@ prefix=${IMAGE_PREFIX:-linux-lab}
 if [ "${PUSH:-0}" = 1 ] && [ -z "${REGISTRY:-}" ]; then echo "build.sh: PUSH=1 needs REGISTRY" >&2; exit 2; fi
 name() { printf '%s%s-%s:%s\n' "${REGISTRY:+$REGISTRY/}" "$prefix" "$1" "$tag"; }
 brand=()
+labels=()
+if [ -n "${IMAGE_SOURCE:-}" ]; then labels=(--label "org.opencontainers.image.source=$IMAGE_SOURCE"); fi
 if [ -n "${BRAND:-}" ]; then
 	brand_dir=$(cd "$BRAND" && pwd)
 	brand=(--build-context "brand=$brand_dir")
@@ -56,14 +59,14 @@ build() {
 	case $1 in
 	web)
 		deploy/distro.sh   # deploy/distro/: the Debian image and distros.json (checked)
-		docker build -f deploy/web.Dockerfile --build-context distro=deploy/distro "${brand[@]}" "${args[@]}" --build-arg KW_VERSION="$version" -t "$(name web)" . ;;
-	wisp) docker build -f deploy/wisp.Dockerfile -t "$(name wisp)" deploy/wisp ;;
-	backoffice) docker build "${brand[@]}" --build-arg VERSION="$version" -t "$(name backoffice)" backoffice ;;
+		docker build -f deploy/web.Dockerfile --build-context distro=deploy/distro "${brand[@]}" "${labels[@]}" "${args[@]}" --build-arg KW_VERSION="$version" -t "$(name web)" . ;;
+	wisp) docker build -f deploy/wisp.Dockerfile "${labels[@]}" -t "$(name wisp)" deploy/wisp ;;
+	backoffice) docker build "${brand[@]}" "${labels[@]}" --build-arg VERSION="$version" -t "$(name backoffice)" backoffice ;;
 	docs)
 		# The videos are not in git: from MEDIA_SRC, else this checkout's copies, else the public site.
 		if [ -z "${MEDIA_SRC:-}" ] && ls "$top"/docs/.docs/public/media/*.mp4 >/dev/null 2>&1; then export MEDIA_SRC="$top/docs/.docs/public/media"; fi
 		docs/.docs/media.sh fetch
-		docker build -f deploy/docs.Dockerfile -t "$(name docs)" docs ;;
+		docker build -f deploy/docs.Dockerfile "${labels[@]}" -t "$(name docs)" docs ;;
 	esac
 }
 for i in $images; do build "$i"; done

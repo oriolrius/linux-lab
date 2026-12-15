@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The deployment's images on the GitHub Container Registry, for a release (a console-v* tag)
+# or by hand: ghcr.io/<owner>/linux-lab-{web,wisp,backoffice,docs}, tagged
+# <upstream release>-<commit> (deploy/build.sh), and for a release commit also with its
+# version (2.1.0) and latest.
+# They hold no deployment's values: the page takes its tailnet when it runs (KW_TAILNET),
+# and deploy/INSTALL.md installs them. The Debian image of the page comes from the release
+# named in deploy/distro.version (deploy/distro.sh, checked against deploy/distro.sha256).
+name: Images
+
+on:
+  push:
+    tags: ["console-v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  images:
+    name: Build and push the images
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # deploy/build.sh: git describe of the console-v* tags
+      - name: Log in to the registry
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: printf '%s' "$TOKEN" | docker login ghcr.io -u "$ACTOR" --password-stdin
+      - name: Build and push
+        env:
+          OWNER: ${{ github.repository_owner }}
+          REPO_URL: ${{ github.server_url }}/${{ github.repository }}
+        run: |
+          set -euo pipefail
+          owner=$(printf '%s' "$OWNER" | tr '[:upper:]' '[:lower:]')
+          export REGISTRY="ghcr.io/$owner" IMAGE_PREFIX=linux-lab PUSH=1
+          export DISTRO_PACKAGE_URL="$REPO_URL/releases/download"
+          export IMAGE_SOURCE="$REPO_URL"
+          deploy/build.sh | tee images.txt
+      - name: Tag the version and latest
+        run: |
+          set -euo pipefail
+          version=$(git describe --tags --match 'console-v*' 2>/dev/null | sed 's/^console-v//' || true)
+          while read -r image; do
+            base=${image%:*}
+            # Only a release commit gets its version and latest (not 2.1.0-3-gabc1234).
+            case $version in ''|*-g*) continue ;; esac
+            for t in "$version" latest; do
+              docker tag "$image" "$base:$t"
+              docker push -q "$base:$t"
+            done
+          done < <(tail -n 4 images.txt)   # deploy/build.sh prints the four names last
+          tail -n 4 images.txt
