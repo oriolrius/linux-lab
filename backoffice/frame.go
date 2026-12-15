@@ -30,15 +30,19 @@ package main
 // 4 fetches at a time for each student, 16 fetches at a time for all of them
 // and 32 checks that wait for one, 8 KiB for an address, 64 KiB for the headers
 // of an answer, 10 seconds for a check. A connection that the transport still
-// makes when its check ended counts as that check. A fetch that fails has one
-// answer for each cause (a refused address, a name that the resolver does not
-// know, a certificate): the cause can name an address or a resolver of the
-// host's network.
+// makes when its check ended counts as that check until it ends, its TLS
+// handshake included (a name that the resolver still looks up does not: the
+// resolver's own limits of time end it). Students who take all the fetches
+// make the other checks give no answer, and the page then loads the frame as
+// it does without a check. A fetch that fails has one answer for each cause (a
+// refused address, a name that the resolver does not know, a certificate): the
+// cause can name an address or a resolver of the host's network.
 //
 // The check takes the console page for the top page: it knows no other ancestor.
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"log"
@@ -61,16 +65,18 @@ type frameAnswer struct {
 }
 
 type frameChecker struct {
-	client *http.Client
-	slots  chan struct{} // one for each fetch that runs
-	queue  chan struct{} // one for each check that waits for a slot
-	wait   time.Duration // for a slot, when all of them are taken
-	mu     sync.Mutex
-	cache  map[string]frameCached
-	size   int                    // bytes of the cache's keys and addresses
-	calls  map[string][]time.Time // the checks of each student in the last minute
-	swept  time.Time              // when calls lost the students who make no checks
-	busy   map[string]int         // the fetches of each student that run
+	client  *http.Client
+	tls     *tls.Config   // nil: the roots of the system; a test gives the certificate of its server
+	slots   chan struct{} // one for each fetch that runs
+	queue   chan struct{} // one for each check that waits for a slot
+	wait    time.Duration // for a slot, when all of them are taken
+	timeout time.Duration // for a check: its wait and its fetch
+	mu      sync.Mutex
+	cache   map[string]frameCached
+	size    int                    // bytes of the cache's keys and addresses
+	calls   map[string][]time.Time // the checks of each student in the last minute
+	swept   time.Time              // when calls lost the students who make no checks
+	busy    map[string]int         // the fetches of each student that run
 }
 
 type frameCached struct {
@@ -86,6 +92,7 @@ const (
 	frameQueue     = 32              // checks that wait for one of those fetches to end
 	frameWait      = 3 * time.Second // the time that they wait
 	frameTimeout   = 10 * time.Second
+	frameHandshake = 5 * time.Second // the TLS handshake of one connection
 	frameRedirects = 5
 	frameMaxURL    = 8 << 10  // bytes of an address: the student's, and the one of each redirect
 	frameMaxHeader = 64 << 10 // bytes of the headers of an answer
@@ -244,26 +251,38 @@ func newFrameChecker(deny []netip.Prefix) *frameChecker {
 // newFrameCheckerDial: the checker on a dial function. The service gives frameDialer's;
 // a test gives its own, to stand in for a public site.
 func newFrameCheckerDial(dial func(ctx context.Context, network, address string) (net.Conn, error)) *frameChecker {
-	f := &frameChecker{slots: make(chan struct{}, frameFetches), queue: make(chan struct{}, frameQueue), wait: frameWait,
+	f := &frameChecker{slots: make(chan struct{}, frameFetches), queue: make(chan struct{}, frameQueue), wait: frameWait, timeout: frameTimeout,
 		cache: map[string]frameCached{}, calls: map[string][]time.Time{}, busy: map[string]int{}}
-	tr := &http.Transport{
-		Proxy: nil,
-		// The transport goes on with a connection when the request that asked for it
-		// ended (its context keeps the values of the request's). The connection counts
-		// as work of that check until it is made; without a check that counts, no connection.
-		DialContext: func(ctx context.Context, network, address string) (net.Conn, error) {
+	// connect gives the function that makes one connection of a check, with its TLS
+	// handshake for an https address. The transport goes on with a connection when the
+	// request that asked for it ended (its context keeps the values of the request's). The
+	// connection counts as work of that check until the function returns; without a check
+	// that counts, no connection.
+	connect := func(secure bool) func(ctx context.Context, network, address string) (net.Conn, error) {
+		return func(ctx context.Context, network, address string) (net.Conn, error) {
 			p, _ := ctx.Value(permitKey{}).(*permit)
 			if p == nil || !p.hold() {
 				return nil, errBusy
 			}
 			defer p.release()
-			return dial(ctx, network, address)
-		},
+			c, err := dial(ctx, network, address)
+			if err != nil || !secure {
+				return c, err
+			}
+			return f.handshake(ctx, c, address)
+		}
+	}
+	tr := &http.Transport{
+		Proxy:       nil,
+		DialContext: connect(false),
+		// The handshake is the check's own. The transport starts its handshake after the
+		// connection function returned, and a handshake that was told to stop can still
+		// verify a certificate: that work would count for no check.
+		DialTLSContext: connect(true),
 		// No connection is kept for a next request: for each destination that it waits
 		// an idle connection of, the transport keeps a record until one comes, and a
 		// student chooses the destinations.
 		DisableKeepAlives:      true,
-		TLSHandshakeTimeout:    5 * time.Second,
 		ResponseHeaderTimeout:  6 * time.Second,
 		MaxResponseHeaderBytes: frameMaxHeader,
 	}
@@ -282,6 +301,33 @@ func newFrameCheckerDial(dial func(ctx context.Context, network, address string)
 			return nil
 		}}
 	return f
+}
+
+// handshake makes the TLS connection of an https address on c, as the transport makes it
+// when it has no function of its own for that: the name of the address for the certificate,
+// the roots of the system, HTTP/1.1. It returns when the handshake ended, also one that ctx
+// or the limit of time stopped.
+func (f *frameChecker) handshake(ctx context.Context, c net.Conn, address string) (net.Conn, error) {
+	host, _, err := net.SplitHostPort(address)
+	if err != nil {
+		c.Close()
+		return nil, err
+	}
+	cfg := f.tls.Clone()
+	if cfg == nil {
+		cfg = &tls.Config{}
+	}
+	if cfg.ServerName == "" {
+		cfg.ServerName = host
+	}
+	ctx, cancel := context.WithTimeout(ctx, frameHandshake)
+	defer cancel()
+	t := tls.Client(c, cfg)
+	if err := t.HandshakeContext(ctx); err != nil {
+		c.Close()
+		return nil, err
+	}
+	return t, nil
 }
 
 // allow counts a check for who: false past frameRate in the last minute.
@@ -452,11 +498,39 @@ func portNumber(p string) string {
 	return p
 }
 
+// asciiSpace: the characters between the words of a policy (the ASCII white space of the web's
+// standards). A browser takes each other character for a part of a word: "frame-ancestors",
+// a no-break space and a source are one name, which it does not know.
+func asciiSpace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\n' || r == '\f' || r == '\r'
+}
+
+func isASCII(s string) bool {
+	for i := 0; i < len(s); i++ {
+		if s[i] >= 0x80 {
+			return false
+		}
+	}
+	return true
+}
+
+// asciiLower: s with its ASCII letters in lower case. A browser compares the names of a policy
+// in this way; a letter that is not ASCII is never equal to an ASCII one.
+func asciiLower(s string) string {
+	b := []byte(s)
+	for i, c := range b {
+		if c >= 'A' && c <= 'Z' {
+			b[i] = c + 'a' - 'A'
+		}
+	}
+	return string(b)
+}
+
 func originOf(u *url.URL) (webOrigin, bool) {
 	if u == nil {
 		return webOrigin{}, false
 	}
-	o := webOrigin{strings.ToLower(u.Scheme), strings.ToLower(u.Hostname()), portNumber(u.Port())}
+	o := webOrigin{asciiLower(u.Scheme), asciiLower(u.Hostname()), portNumber(u.Port())}
 	if (o.scheme != "http" && o.scheme != "https") || o.host == "" {
 		return webOrigin{}, false
 	}
@@ -510,20 +584,20 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 	if !known {
 		return false
 	}
-	if strings.EqualFold(src, "'self'") {
+	if asciiLower(src) == "'self'" {
 		return page.host == self.host &&
 			(page.port == self.port || (page.port == schemePort(page.scheme) && self.port == schemePort(self.scheme))) &&
 			(page.scheme == "https" || self.scheme == "http")
 	}
 	scheme, rest := "", src
 	if i := strings.Index(src, "://"); i >= 0 {
-		scheme, rest = strings.ToLower(src[:i]), src[i+3:]
+		scheme, rest = asciiLower(src[:i]), src[i+3:]
 		if !schemeChars(scheme) {
 			return false
 		}
 	} else if strings.HasSuffix(src, ":") {
 		// A scheme alone: "https:".
-		return schemeChars(src[:len(src)-1]) && schemeMatches(strings.ToLower(src[:len(src)-1]), page.scheme)
+		return schemeChars(src[:len(src)-1]) && schemeMatches(asciiLower(src[:len(src)-1]), page.scheme)
 	}
 	if i := strings.IndexByte(rest, '/'); i >= 0 {
 		if rest[i:] != "/" {
@@ -531,7 +605,7 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 		}
 		rest = rest[:i]
 	}
-	host, port := strings.ToLower(rest), ""
+	host, port := asciiLower(rest), ""
 	if i := strings.LastIndexByte(host, ':'); i >= 0 {
 		host, port = host[:i], host[i+1:]
 		if port != "*" {
@@ -570,11 +644,19 @@ func ancestorMatches(src string, page webOrigin, known bool, self webOrigin) boo
 
 // frameAncestors: the sources of the frame-ancestors directive of one policy, and whether the
 // policy has one. The first directive with a name counts; a browser ignores the next ones.
+// A directive with a character that is not ASCII: a browser that follows CSP 3 skips it, and
+// another one can read it. Such a frame-ancestors directive has no source here, so the check
+// lets through no more than each of the two.
 func frameAncestors(policy string) ([]string, bool) {
 	for _, d := range strings.Split(policy, ";") {
-		if f := strings.Fields(d); len(f) > 0 && strings.EqualFold(f[0], "frame-ancestors") {
-			return f[1:], true
+		f := strings.FieldsFunc(d, asciiSpace)
+		if len(f) == 0 || asciiLower(f[0]) != "frame-ancestors" {
+			continue
 		}
+		if !isASCII(d) {
+			return nil, true
+		}
+		return f[1:], true
 	}
 	return nil, false
 }
@@ -621,11 +703,12 @@ func framable(h http.Header, page string, site *url.URL) (bool, string) {
 	if enforced {
 		return true, ""
 	}
-	// HTML, "check a navigation response's adherence to X-Frame-Options".
+	// HTML, "check a navigation response's adherence to X-Frame-Options": the values between
+	// commas, without the ASCII white space around them, their ASCII letters in lower case.
 	seen := map[string]bool{}
 	for _, v := range h.Values("X-Frame-Options") {
 		for _, item := range strings.Split(v, ",") {
-			seen[strings.ToLower(strings.TrimSpace(item))] = true
+			seen[asciiLower(strings.Trim(item, " \t\n\v\f\r"))] = true
 		}
 	}
 	switch {
@@ -666,13 +749,17 @@ func (f *frameChecker) check(caller context.Context, who, raw, page string) (fra
 		return a, nil
 	}
 	// One limit of time for the wait and the fetch.
-	ctx, cancel := context.WithTimeout(caller, frameTimeout)
+	ctx, cancel := context.WithTimeout(caller, f.timeout)
 	defer cancel()
 	p, err := f.admit(ctx, who)
 	if err != nil {
 		return frameAnswer{}, err
 	}
 	defer p.release()
+	// The student went away during the wait: no answer, also when the cache now has one.
+	if err := caller.Err(); err != nil {
+		return frameAnswer{}, err
+	}
 	// A check of the same address can have ended during the wait.
 	if a, ok := f.cached(key, time.Now()); ok {
 		return a, nil

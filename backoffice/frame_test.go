@@ -6,6 +6,8 @@ package main
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
 	"errors"
 	"fmt"
 	"io"
@@ -82,6 +84,19 @@ func TestFramable(t *testing.T) {
 		{"the first directive of a policy counts", other, [][2]string{{csp, "frame-ancestors 'none'; frame-ancestors *"}}, false},
 		{"the next directive of a policy does not count", other, [][2]string{{csp, "frame-ancestors *; frame-ancestors 'none'"}}, true},
 		{"a report-only policy", other, [][2]string{{"Content-Security-Policy-Report-Only", "frame-ancestors 'none'"}}, true},
+		// A browser reads a policy with the rules of ASCII: its white space and its letters.
+		{"CSP a tab after the name", other, [][2]string{{xfo, "DENY"}, {csp, "frame-ancestors\t*"}}, true},
+		{"CSP a no-break space after the name is another name, XFO counts", other, [][2]string{{xfo, "DENY"}, {csp, "frame-ancestors\u00a0*"}}, false},
+		{"CSP a no-break space after the name is another name", other, [][2]string{{csp, "frame-ancestors\u00a0'none'"}}, true},
+		{"CSP a vertical tab after the name is another name, XFO counts", other, [][2]string{{xfo, "DENY"}, {csp, "frame-ancestors\v*"}}, false},
+		{"CSP a name with a letter that is not ASCII, XFO counts", other, [][2]string{{xfo, "DENY"}, {csp, "frame-ancestor\u017f *"}}, false},
+		{"CSP a source that is not ASCII", other, [][2]string{{csp, "frame-ancestors https://lab.example.com https://\u00e4.example.com"}}, false},
+		{"CSP star and a word that is not ASCII", other, [][2]string{{csp, "frame-ancestors * \u00e9"}}, false},
+		{"CSP self with a letter that is not ASCII", own, [][2]string{{csp, "frame-ancestors '\u017felf'"}}, false},
+		{"CSP another directive that is not ASCII", other, [][2]string{{xfo, "DENY"}, {csp, "script-src \u00e9; frame-ancestors *"}}, true},
+		{"XFO deny between tabs", other, [][2]string{{xfo, "\tDENY\t"}}, false},
+		{"XFO deny after a no-break space is a value that no browser knows", other, [][2]string{{xfo, "\u00a0DENY"}}, true},
+		{"XFO two values that a no-break space makes different", own, [][2]string{{xfo, "SAMEORIGIN, \u00a0SAMEORIGIN"}}, false},
 	}
 	for _, c := range cases {
 		h := http.Header{}
@@ -275,16 +290,30 @@ func TestFrameRedirectToRefused(t *testing.T) {
 	}
 }
 
+// testWait: how long a test waits for what another goroutine does, on a slow machine too.
+const testWait = 15 * time.Second
+
 // waitFor waits for a condition that another goroutine makes true.
 func waitFor(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	for i := 0; i < 500; i++ {
+	for end := time.Now().Add(testWait); time.Now().Before(end); time.Sleep(10 * time.Millisecond) {
 		if ok() {
 			return
 		}
-		time.Sleep(10 * time.Millisecond)
 	}
-	t.Fatalf("after 5 seconds: %s", what)
+	t.Fatalf("after %v: %s", testWait, what)
+}
+
+// receive waits for a value that another goroutine sends; without one, the test stops.
+func receive[T any](t *testing.T, what string, from <-chan T) T {
+	t.Helper()
+	select {
+	case v := <-from:
+		return v
+	case <-time.After(testWait):
+		t.Fatalf("after %v: %s", testWait, what)
+		panic("not reached")
+	}
 }
 
 // counted reads, under the lock, how many students have a fetch that runs.
@@ -299,6 +328,8 @@ func (f *frameChecker) counted() int {
 // place of the check stays taken until the connection ends.
 func TestFrameDialAfterCancel(t *testing.T) {
 	started, stopped, release := make(chan struct{}), make(chan struct{}), make(chan struct{})
+	open := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(open)
 	// A connection that takes its time: it sees that it must stop, and ends when the test says.
 	f := newFrameCheckerDial(func(ctx context.Context, network, address string) (net.Conn, error) {
 		close(started)
@@ -313,32 +344,117 @@ func TestFrameDialAfterCancel(t *testing.T) {
 		_, err := f.check(ctx, "student", "http://site.example.com/", labOrigin)
 		done <- err
 	}()
-	<-started
+	receive(t, "the connection did not start", started)
 	cancel()
-	if err := <-done; !errors.Is(err, context.Canceled) {
+	if err := receive(t, "the check did not end", done); !errors.Is(err, context.Canceled) {
 		t.Fatalf("the check of a student who went away: %v", err)
 	}
-	select {
-	case <-stopped:
-	case <-time.After(5 * time.Second):
-		t.Fatal("the connection was not told to stop")
-	}
+	receive(t, "the connection was not told to stop", stopped)
 	if len(f.slots) != 1 || f.counted() != 1 {
 		t.Fatalf("during the connection: %d fetches and %d students counted, want 1 and 1", len(f.slots), f.counted())
 	}
-	close(release)
+	open()
 	waitFor(t, "the place of the check is still taken", func() bool { return len(f.slots) == 0 && f.counted() == 0 })
-	// A connection for a check that has no place: refused before it starts.
-	dial := f.client.Transport.(*http.Transport).DialContext
-	if _, err := dial(context.Background(), "tcp", "site.example.com:80"); !errors.Is(err, errBusy) {
-		t.Fatalf("a connection without a check: %v", err)
-	}
+	// A connection for a check that has no place: refused before it starts, with TLS too.
+	tr := f.client.Transport.(*http.Transport)
 	ended := &permit{f: f, who: "student"}
-	if _, err := dial(context.WithValue(context.Background(), permitKey{}, ended), "tcp", "site.example.com:80"); !errors.Is(err, errBusy) {
-		t.Fatalf("a connection for a check that ended: %v", err)
+	for scheme, dial := range map[string]func(context.Context, string, string) (net.Conn, error){"http": tr.DialContext, "https": tr.DialTLSContext} {
+		if _, err := dial(context.Background(), "tcp", "site.example.com:80"); !errors.Is(err, errBusy) {
+			t.Fatalf("%s: a connection without a check: %v", scheme, err)
+		}
+		if _, err := dial(context.WithValue(context.Background(), permitKey{}, ended), "tcp", "site.example.com:80"); !errors.Is(err, errBusy) {
+			t.Fatalf("%s: a connection for a check that ended: %v", scheme, err)
+		}
 	}
 	if len(f.slots) != 0 || f.counted() != 0 {
 		t.Fatalf("after the refused connections: %d fetches and %d students counted", len(f.slots), f.counted())
+	}
+}
+
+// stuckConn: a connection on which a TLS handshake gets no answer, and that goes on when it is
+// closed: the handshake ends when the test opens the gate.
+type stuckConn struct {
+	reading chan struct{} // closed when the handshake waits for the server
+	gate    chan struct{} // closed by the test: the wait ends
+	once    sync.Once
+}
+
+func (c *stuckConn) Read([]byte) (int, error) {
+	c.once.Do(func() { close(c.reading) })
+	<-c.gate
+	return 0, io.ErrClosedPipe
+}
+func (c *stuckConn) Write(b []byte) (int, error)      { return len(b), nil }
+func (c *stuckConn) Close() error                     { return nil }
+func (c *stuckConn) LocalAddr() net.Addr              { return &net.TCPAddr{} }
+func (c *stuckConn) RemoteAddr() net.Addr             { return &net.TCPAddr{} }
+func (c *stuckConn) SetDeadline(time.Time) error      { return nil }
+func (c *stuckConn) SetReadDeadline(time.Time) error  { return nil }
+func (c *stuckConn) SetWriteDeadline(time.Time) error { return nil }
+
+// TestFrameHandshakeAfterCancel: the student goes away during the TLS handshake of a site.
+// The place of the check stays taken until the handshake ended: what it still does then (it
+// can verify a certificate) is work of the check.
+func TestFrameHandshakeAfterCancel(t *testing.T) {
+	c := &stuckConn{reading: make(chan struct{}), gate: make(chan struct{})}
+	open := sync.OnceFunc(func() { close(c.gate) })
+	t.Cleanup(open)
+	f := newFrameCheckerDial(func(context.Context, string, string) (net.Conn, error) { return c, nil })
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	done := make(chan error, 1)
+	go func() {
+		_, err := f.check(ctx, "student", "https://site.example.com/", labOrigin)
+		done <- err
+	}()
+	receive(t, "the handshake did not start", c.reading)
+	cancel()
+	if err := receive(t, "the check did not end", done); !errors.Is(err, context.Canceled) {
+		t.Fatalf("the check of a student who went away: %v", err)
+	}
+	if len(f.slots) != 1 || f.counted() != 1 {
+		t.Fatalf("during the handshake: %d fetches and %d students counted, want 1 and 1", len(f.slots), f.counted())
+	}
+	open()
+	waitFor(t, "the place of the check is still taken", func() bool { return len(f.slots) == 0 && f.counted() == 0 })
+}
+
+// TestFrameTLS: the handshake of an https address is the check's own. The certificate must be
+// for the name of the address and from a root that the checker trusts; the request is HTTP/1.1.
+func TestFrameTLS(t *testing.T) {
+	var protocol atomic.Value
+	srv := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		protocol.Store(r.Proto)
+		w.Header().Set("X-Frame-Options", "DENY")
+	}))
+	defer srv.Close()
+	// Each name is the server of the test, as if it was a public site.
+	toServer := func(ctx context.Context, network, _ string) (net.Conn, error) {
+		return plainDial(ctx, network, srv.Listener.Addr().String())
+	}
+	roots := x509.NewCertPool()
+	roots.AddCert(srv.Certificate())
+	f := newFrameCheckerDial(toServer)
+	f.tls = &tls.Config{RootCAs: roots}
+	ctx := context.Background()
+	// The certificate of the test server is for example.com and the names under it.
+	a, err := f.check(ctx, "student", "https://public.example.com/", labOrigin)
+	if err != nil || a.OK || a.Reason != frameDenied || a.URL != "https://public.example.com/" {
+		t.Fatalf("a certificate for the name of the site: %+v %v", a, err)
+	}
+	if p, _ := protocol.Load().(string); p != "HTTP/1.1" {
+		t.Errorf("the request came with %q, want HTTP/1.1", p)
+	}
+	if a, err := f.check(ctx, "student", "https://site.example.org/", labOrigin); err != errNoAnswer || a != (frameAnswer{}) {
+		t.Errorf("a certificate for another name: %+v %v", a, err)
+	}
+	// Without the root of the test: the checker has the roots of the system only.
+	g := newFrameCheckerDial(toServer)
+	if a, err := g.check(ctx, "student", "https://public.example.com/", labOrigin); err != errNoAnswer || a != (frameAnswer{}) {
+		t.Errorf("a certificate of a root that is not known: %+v %v", a, err)
+	}
+	if len(f.slots) != 0 || f.counted() != 0 || len(g.slots) != 0 || g.counted() != 0 {
+		t.Errorf("after the checks: %d and %d fetches still counted", len(f.slots), len(g.slots))
 	}
 }
 
@@ -406,8 +522,12 @@ func emptyAnswer(r *http.Request) *http.Response {
 // frameFetches; a check that is past them gets no answer and makes no request.
 func TestFrameBusy(t *testing.T) {
 	f := newFrameChecker(nil)
+	// The limits of time of a check must not end the fetches of this test on a slow machine.
+	f.timeout, f.client.Timeout = time.Minute, time.Minute
 	f.wait = 50 * time.Millisecond
 	release := make(chan struct{})
+	open := sync.OnceFunc(func() { close(release) })
+	t.Cleanup(open)
 	started := make(chan struct{}, 4*frameFetches)
 	f.client.Transport = roundTrip(func(r *http.Request) (*http.Response, error) {
 		started <- struct{}{}
@@ -434,7 +554,7 @@ func TestFrameBusy(t *testing.T) {
 		run("a", i)
 	}
 	for i := 0; i < frameInFlight; i++ {
-		<-started
+		receive(t, "a fetch of the student did not start", started)
 	}
 	if _, err := f.check(ctx, "a", site(1000), labOrigin); !errors.Is(err, errTooMany) {
 		t.Fatalf("one more fetch of the student: %v", err)
@@ -443,11 +563,12 @@ func TestFrameBusy(t *testing.T) {
 		run("s"+strconv.Itoa(i/frameInFlight), i)
 	}
 	for i := frameInFlight; i < frameFetches; i++ {
-		<-started
+		receive(t, "a fetch of another student did not start", started)
 	}
 	// All the places are taken: a check waits f.wait for one, and then has no answer.
-	if _, err := f.check(ctx, "z", site(1001), labOrigin); !errors.Is(err, errBusy) {
-		t.Fatalf("one more fetch of all the students: %v", err)
+	begin := time.Now()
+	if _, err := f.check(ctx, "z", site(1001), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) < f.wait {
+		t.Fatalf("one more fetch of all the students: %v after %v", err, time.Since(begin))
 	}
 	// frameQueue checks wait; one more does not wait. A student who goes away stops the wait.
 	f.wait = time.Minute
@@ -460,13 +581,14 @@ func TestFrameBusy(t *testing.T) {
 		}()
 	}
 	waitFor(t, "the checks do not wait", func() bool { return len(f.queue) == frameQueue })
-	begin := time.Now()
-	if _, err := f.check(ctx, "z", site(1002), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) > 10*time.Second {
+	// At once: a check that waits ends after f.wait, which is a minute here.
+	begin = time.Now()
+	if _, err := f.check(ctx, "z", site(1002), labOrigin); !errors.Is(err, errBusy) || time.Since(begin) > testWait {
 		t.Fatalf("a check past the ones that wait: %v after %v", err, time.Since(begin))
 	}
 	cancel()
 	for i := 0; i < frameQueue; i++ {
-		if err := <-ends; !errors.Is(err, context.Canceled) {
+		if err := receive(t, "a check that waits did not end", ends); !errors.Is(err, context.Canceled) {
 			t.Fatalf("a check of a student who went away during the wait: %v", err)
 		}
 	}
@@ -477,7 +599,7 @@ func TestFrameBusy(t *testing.T) {
 	if _, err := f.check(waiting, "z", site(1003), labOrigin); !errors.Is(err, context.Canceled) {
 		t.Fatalf("a check of a student who went away: %v", err)
 	}
-	close(release)
+	open()
 	wg.Wait()
 	if len(started) != 0 {
 		t.Errorf("%d requests of checks that got no answer", len(started))
@@ -858,13 +980,15 @@ func FuzzPublicAddr(f *testing.F) {
 
 // FuzzFramable: the headers of a site never stop the check; an answer has a reason exactly
 // when it refuses; a policy that lets no site through always refuses, a report-only policy
-// changes nothing, and DENY refuses when no policy has a frame-ancestors directive.
+// changes nothing, DENY refuses when no policy has a frame-ancestors directive, and a policy
+// in which each directive has a character that is not ASCII lets through no more than no policy.
 func FuzzFramable(f *testing.F) {
 	f.Add("DENY", "", labOrigin, "https://site.example.org/")
 	f.Add(" sameorigin ", "default-src 'self'; frame-ancestors 'self'", labOrigin, "https://lab.example.com/docs/")
 	f.Add("", "frame-ancestors https://*.example.com;;frame-ancestors", labOrigin, "http://site.example.org:8080/")
 	f.Add("ALLOWALL, foo", "FRAME-ANCESTORS *, frame-ancestors lab.example.com:*", "", "")
 	f.Add("deny", "script-src 'self', frame-ancestors https: http://lab.example.com:80/path", "https://lab.example.com:8443", "://")
+	f.Add("\u00a0DENY, sameorigin", "frame-ancestors\u00a0*; frame-ancestor\u017f *, frame-ancestors\t'\u017felf' \u00e9", labOrigin, "https://lab.example.com/")
 	f.Fuzz(func(t *testing.T, xfo, csp, page, site string) {
 		h := http.Header{}
 		h.Add("X-Frame-Options", xfo)
@@ -884,8 +1008,19 @@ func FuzzFramable(f *testing.F) {
 		if got, _ := framable(report, page, u); got != ok {
 			t.Fatal("a report-only policy changed the answer")
 		}
-		if ok && !strings.Contains(strings.ToLower(csp), "frame-ancestors") && strings.ToLower(strings.TrimSpace(xfo)) == "deny" {
+		// The one value "deny" as a browser reads it: spaces and tabs around four ASCII letters.
+		deny := strings.Trim(xfo, " \t")
+		isDeny := len(deny) == 4 && deny[0]|0x20 == 'd' && deny[1]|0x20 == 'e' && deny[2]|0x20 == 'n' && deny[3]|0x20 == 'y'
+		if ok && !strings.Contains(strings.ToLower(csp), "frame-ancestors") && isDeny {
 			t.Fatalf("X-Frame-Options %q: framable", xfo)
+		}
+		alone := http.Header{}
+		alone.Add("X-Frame-Options", xfo)
+		without, _ := framable(alone, page, u)
+		odd := alone.Clone()
+		odd.Add("Content-Security-Policy", strings.NewReplacer(";", "\u00e9;", ",", "\u00e9,").Replace(csp)+"\u00e9")
+		if with, _ := framable(odd, page, u); with && !without {
+			t.Fatalf("a policy that is not ASCII let the page through: %q", csp)
 		}
 	})
 }
