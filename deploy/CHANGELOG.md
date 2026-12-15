@@ -1,3 +1,12 @@
+## console-v2.2.0 (2026-12-15)
+
+### Feat
+
+- **web**: close the poll's window 30 s after the poll closes
+- **backoffice**: group the menu and manage students and groups
+- **polls**: live anonymous polls from a Slidev deck to the students' lab
+- **docs**: link the public GitHub repository with its icon
+
 ## console-v2.1.0 (2026-12-15)
 
 ### Feat
