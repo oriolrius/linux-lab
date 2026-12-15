@@ -85,3 +85,11 @@ net 100.64.0.2/32  # Mock tailnet node 2.
 net 100.64.0.3/32  # Mock tailnet node 3.
 net 100.64.0.9/32  # Mock tailnet exit node.
 net 1.1.1.1/32  # Public DNS fallback in the demo notes.
+
+# Special-purpose blocks of IANA's registry: the first address of each one, in the table of
+# the addresses that the backoffice's frame check refuses (backoffice/frame.go).
+net 192.0.0.0/32  # IETF protocol assignments.
+net 192.31.196.0/32  # AS112.
+net 192.52.193.0/32  # AMT.
+net 192.88.99.0/32  # 6to4 relays (deprecated).
+net 192.175.48.0/32  # AS112.

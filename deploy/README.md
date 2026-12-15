@@ -30,8 +30,11 @@ instructor and `idp.example.com` for the identity provider.
   Mono (`web/src/assets/fonts`). No web browser in the image: the launcher's
   Web window shows sites in the page (an iframe, so only sites that allow frames; the
   backoffice's `GET /api/student/frame` checks a site first: it calls public addresses only,
-  and none of `FRAME_DENY`, where a deployment puts its own public addresses;
-  the window opens a refusing site in a new tab), `xdg-open` opens a URL in a tab of the
+  and none of `FRAME_DENY`, where a deployment puts its own public addresses and a NAT64
+  prefix of its network (`none` when it has none; while `FRAME_DENY` is empty there is no
+  check);
+  the window opens a refusing site in a new tab, and loads a site that gives the check no
+  answer, as the deployment's own sites, without one), `xdg-open` opens a URL in a tab of the
   student's own browser, and Chromium, Firefox and Ladybird install on first launch
   (launcher's Browsers folder). Docs and Web are not in the Dock (they are in the launcher).
   `deploy/distro.sh build` builds it in a container (Zig 0.16, node 24)

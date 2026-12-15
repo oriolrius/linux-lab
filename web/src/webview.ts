@@ -11,8 +11,9 @@
 //   browser hides why a cross-origin frame stays empty. Where the deployment
 //   has a backoffice (KW_STUDENT), the window asks it first (<KW_STUDENT>frame,
 //   backoffice/frame.go) and shows such a site's reason with Open in a new
-//   tab instead of an empty frame. Without it, the frame loads and a line
-//   under the toolbar says what an empty page means.
+//   tab instead of an empty frame. Without it, or without an answer from it
+//   (a site that the backoffice cannot call, as the deployment's own), the
+//   frame loads and a line under it says what an empty page means.
 // - The page is cross-origin isolated (COEP require-corp): a cross-origin
 //   frame loads only credentialless (Chromium) or from a site that sends
 //   CORP cross-origin. Elsewhere (Firefox, Safari) every address opens in a

@@ -127,6 +127,7 @@ services:
       UI_ADDR: ":8080"
       PRESENCE_ADDR: ":8081"
       TRUSTED_PROXIES: 10.47.0.10
+      FRAME_DENY: none   # the Web window's frame check; the stack has no public address of its own
       ALLOWED_USERS: daniel.reyes
       PRESENCE_TTL: 90s
       # The personas' names come from proxy.mjs's stand-in of the Keycloak admin API.
