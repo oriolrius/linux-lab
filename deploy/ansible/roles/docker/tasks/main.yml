@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Docker Engine with the Compose plugin, from Docker's own apt repository (Ubuntu or Debian).
+- name: Check the system
+  ansible.builtin.assert:
+    that: ansible_facts.os_family == "Debian"
+    fail_msg: "This role installs Docker on Ubuntu or Debian only."
+
+- name: Install the packages that the playbook needs
+  ansible.builtin.apt:
+    name: [ca-certificates, curl, python3-requests]
+    state: present
+    update_cache: true
+    cache_valid_time: 3600
+
+- name: Add Docker's signing key
+  ansible.builtin.get_url:
+    url: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}/gpg"
+    dest: /etc/apt/keyrings/docker.asc
+    mode: "0644"
+
+- name: Add Docker's apt repository
+  ansible.builtin.deb822_repository:
+    name: docker
+    types: [deb]
+    uris: "https://download.docker.com/linux/{{ ansible_facts.distribution | lower }}"
+    suites: ["{{ ansible_facts.distribution_release }}"]
+    components: [stable]
+    architectures: ["{{ 'amd64' if ansible_facts.architecture == 'x86_64' else 'arm64' }}"]
+    signed_by: /etc/apt/keyrings/docker.asc
+
+- name: Install Docker Engine and Compose
+  ansible.builtin.apt:
+    name: [docker-ce, docker-ce-cli, containerd.io, docker-buildx-plugin, docker-compose-plugin]
+    state: present
+    update_cache: true
+
+- name: Start Docker at boot
+  ansible.builtin.systemd_service:
+    name: docker
+    state: started
+    enabled: true

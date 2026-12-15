@@ -1,0 +1,11 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Installs Linux Lab on the hosts of the group `lab` (deploy/INSTALL.md):
+#   ansible-playbook -i inventory.yml site.yml
+- name: Linux Lab
+  hosts: lab
+  become: true
+  roles:
+    - docker
+    - lab

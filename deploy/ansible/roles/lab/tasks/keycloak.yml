@@ -1,0 +1,136 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The realm, its clients and its users, through Keycloak's admin API on the host's loopback
+# (compose.yaml publishes it on 127.0.0.1:8180 only). The modules change only what differs.
+- name: Keep the admin API's address
+  ansible.builtin.set_fact:
+    lab_kc: &kc
+      auth_keycloak_url: http://127.0.0.1:8180
+      auth_realm: master
+      auth_username: admin
+      auth_password: "{{ lab_secret.keycloak_admin_password }}"
+  no_log: true
+
+- name: The realm
+  community.general.keycloak_realm:
+    <<: *kc
+    id: "{{ lab_realm }}"
+    realm: "{{ lab_realm }}"
+    display_name: Linux Lab
+    enabled: true
+    ssl_required: external
+    registration_allowed: false
+    login_with_email_allowed: true
+    duplicate_emails_allowed: false
+    reset_password_allowed: false
+    brute_force_protected: true
+    state: present
+  no_log: true
+  # Keycloak answers 503 for a short time after its health check says ready (bootstrap).
+  register: lab_kc_realm
+  until: lab_kc_realm is succeeded
+  retries: 12
+  delay: 10
+
+- name: The instructors' group
+  community.general.keycloak_group:
+    <<: *kc
+    realm: "{{ lab_realm }}"
+    name: instructors
+    state: present
+  no_log: true
+
+- name: The clients
+  community.general.keycloak_client:
+    <<: *kc
+    realm: "{{ lab_realm }}"
+    client_id: "{{ item.id }}"
+    name: "{{ item.name }}"
+    protocol: openid-connect
+    public_client: false
+    client_authenticator_type: client-secret
+    secret: "{{ lab_secret[item.secret] }}"
+    standard_flow_enabled: "{{ item.urls | length > 0 }}"
+    direct_access_grants_enabled: false
+    implicit_flow_enabled: false
+    service_accounts_enabled: "{{ item.service | default(false) }}"
+    redirect_uris: "{{ item.urls | map('regex_replace', '$', '/oauth2/callback') | list }}"
+    web_origins: "{{ ['+'] if item.urls else [] }}"
+    # Only the clients with a login page have these (Keycloak drops empty attributes).
+    attributes: "{{ {'pkce.code.challenge.method': 'S256', 'post.logout.redirect.uris': item.urls | map('regex_replace', '$', '/*') | join('##')} if item.urls else {} }}"
+    protocol_mappers: "{{ item.mappers | default([]) }}"
+    state: present
+  no_log: true
+  loop:
+    - id: console
+      name: Linux Lab page
+      secret: console_client_secret
+      urls: ["https://{{ lab_domain }}"]
+    - id: backoffice
+      name: Linux Lab backoffice and docs
+      secret: backoffice_client_secret
+      urls: ["https://backoffice.{{ lab_domain }}", "https://docs.{{ lab_domain }}"]
+      mappers:
+        - name: groups
+          protocol: openid-connect
+          protocolMapper: oidc-group-membership-mapper
+          config: { claim.name: groups, full.path: "false", id.token.claim: "true", access.token.claim: "true", userinfo.token.claim: "true" }
+        - name: audience backoffice
+          protocol: openid-connect
+          protocolMapper: oidc-audience-mapper
+          config: { included.client.audience: backoffice, id.token.claim: "false", access.token.claim: "true" }
+    - id: backoffice-reader
+      name: The backoffice's reader of sessions and users
+      secret: reader_client_secret
+      urls: []
+      service: true
+    - id: kurento
+      name: The media server's gate
+      secret: kurento_client_secret
+      urls: []
+    - id: kurento-app
+      name: The backoffice at the media server
+      secret: kurento_app_secret
+      urls: []
+      service: true
+      mappers:
+        - name: audience kurento
+          protocol: openid-connect
+          protocolMapper: oidc-audience-mapper
+          config: { included.client.audience: kurento, id.token.claim: "false", access.token.claim: "true" }
+  loop_control:
+    label: "{{ item.id }}"
+
+- name: The backoffice reads the realm's sessions and users
+  community.general.keycloak_user_rolemapping:
+    <<: *kc
+    realm: "{{ lab_realm }}"
+    service_account_user_client_id: backoffice-reader
+    client_id: realm-management
+    roles:
+      - name: view-users
+      - name: view-clients
+    state: present
+  no_log: true
+
+- name: The users made here
+  community.general.keycloak_user:
+    <<: *kc
+    realm: "{{ lab_realm }}"
+    username: "{{ item.username }}"
+    email: "{{ item.email }}"
+    first_name: "{{ item.first_name | default('') }}"
+    last_name: "{{ item.last_name | default('') }}"
+    email_verified: true
+    enabled: true
+    groups: "{{ [{'name': 'instructors', 'state': 'present'}] if item in lab_instructors else [] }}"
+    credentials:
+      - type: password
+        value: "{{ lab_user_password[item.username] }}"
+        temporary: false
+    state: present
+  no_log: true
+  loop: "{{ lab_instructors + lab_students }}"
+  loop_control:
+    label: "{{ item.username }}"

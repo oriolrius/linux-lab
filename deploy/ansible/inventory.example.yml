@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# An inventory for one host. Copy it to inventory.yml (not in git: it names your hosts and
+# people) and change the values. deploy/terraform/aws writes one for its instance.
+lab:
+  hosts:
+    lab1:
+      ansible_host: 203.0.113.10
+      ansible_user: ubuntu
+  vars:
+    lab_domain: lab.example.com
+    lab_public_ipv4: 203.0.113.10
+    lab_acme_email: admin@example.com
+    lab_instructors:
+      - { username: instructor, email: instructor@example.com, first_name: Ada, last_name: Lovelace }
+    lab_students:
+      - { username: student1, email: student1@example.com, first_name: Alan, last_name: Turing }

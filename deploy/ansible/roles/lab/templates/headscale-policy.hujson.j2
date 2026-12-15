@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+// Copyright (C) 2026 Oriol Rius
+// The page's tailnet. Made by Ansible (role lab). Students' pages are tag:student (keys from
+// the backoffice); the exit node (ts-exit) is tag:exit; the instructors' own devices belong
+// to their headscale users.
+//   - Instructors reach everything.
+//   - Students reach the internet through the exit node, nothing else in the tailnet.
+{
+  "groups": {
+    "group:instructors": [{% for i in lab_instructors %}"{{ i.username }}@"{{ "," if not loop.last }}{% endfor %}],
+  },
+  "tagOwners": {
+    "tag:student": ["group:instructors"],
+    "tag:exit": ["group:instructors"],
+  },
+  "autoApprovers": {
+    "exitNode": ["tag:exit"],
+  },
+  "acls": [
+    { "action": "accept", "src": ["group:instructors"], "dst": ["*:*"] },
+    { "action": "accept", "src": ["tag:student"], "dst": ["autogroup:internet:*"] },
+  ],
+}

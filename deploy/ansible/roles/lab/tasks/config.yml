@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The stack's files. A service whose own file changed is restarted at the end (lab_restart):
+# Compose recreates a container only when compose.yaml or .env change.
+- name: Write compose.yaml and .env
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ lab_dir }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "{{ item.mode }}"
+  no_log: "{{ item.dest == '.env' }}"
+  loop:
+    - { src: compose.yaml.j2, dest: compose.yaml, mode: "0644" }
+    - { src: env.j2, dest: .env, mode: "0600" }
+  loop_control:
+    label: "{{ item.dest }}"
+
+- name: Write the services' files
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "{{ lab_dir }}/{{ item.dest }}"
+    owner: root
+    group: root
+    mode: "0644"
+  register: lab_files
+  when: item.when | default(true) | bool
+  loop:
+    - { src: Caddyfile.j2, dest: Caddyfile, service: caddy }
+    - { src: postgres-init.sql.j2, dest: postgres-init.sql, service: postgres }
+    - { src: kurento.conf.json.j2, dest: kurento.conf.json, service: kms, when: "{{ lab_desktops }}" }
+    - { src: turnserver.conf.j2, dest: turnserver.conf, service: coturn, when: "{{ lab_desktops and lab_turn_cert | length > 0 }}" }
+    - { src: headscale-config.yaml.j2, dest: headscale/config.yaml, service: headscale, when: "{{ lab_tailnet }}" }
+    - { src: headscale-policy.hujson.j2, dest: headscale/policy.hujson, service: headscale, when: "{{ lab_tailnet }}" }
+    - { src: exit-firewall.sh.j2, dest: exit/firewall.sh, service: ts-exit, when: "{{ lab_tailnet }}" }
+    - { src: exit-nginx.conf.j2, dest: exit/nginx.conf, service: exit-filter, when: "{{ lab_tailnet }}" }
+    - { src: exit-allow.map.j2, dest: exit/allow.map, service: exit-filter, when: "{{ lab_tailnet }}" }
+  loop_control:
+    label: "{{ item.dest }}"
+  vars:
+    lab_turn_key: "{{ lab_turn_cert | regex_replace('\\.crt$', '.key') }}"
+
+- name: Write the TURN credentials service
+  ansible.builtin.copy:
+    src: turncreds.py
+    dest: "{{ lab_dir }}/turncreds.py"
+    owner: root
+    group: root
+    mode: "0644"
+  register: lab_turncreds
+  when: lab_desktops
+
+- name: Note the services to restart
+  ansible.builtin.set_fact:
+    lab_restart: >-
+      {{ (lab_restart | default([]))
+         + (lab_files.results | selectattr('changed', 'defined') | selectattr('changed') | map(attribute='item.service') | list)
+         + (['turncreds'] if (lab_turncreds.changed | default(false)) else []) }}

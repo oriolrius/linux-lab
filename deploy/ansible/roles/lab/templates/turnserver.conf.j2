@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# coturn for the desktop streams (turn.{{ lab_domain }}). Made by Ansible (role lab).
+# Credentials: TURN REST API (use-auth-secret); the backoffice gets them from turncreds.
+realm=turn.{{ lab_domain }}
+server-name=turn.{{ lab_domain }}
+listening-ip={{ lab_private_ipv4 }}
+relay-ip={{ lab_private_ipv4 }}
+{% if lab_private_ipv4 != lab_public_ipv4 %}
+external-ip={{ lab_public_ipv4 }}/{{ lab_private_ipv4 }}
+{% endif %}
+listening-port={{ lab_turn_port }}
+tls-listening-port={{ lab_turn_tls_port }}
+min-port={{ lab_turn_relay_ports[0] }}
+max-port={{ lab_turn_relay_ports[1] }}
+use-auth-secret
+fingerprint
+stale-nonce=600
+cert=/certs/{{ lab_turn_cert }}
+pkey=/certs/{{ lab_turn_key }}
+user-quota=12
+total-quota=1200
+no-tcp-relay
+no-multicast-peers
+no-cli
+denied-peer-ip=0.0.0.0-0.255.255.255
+denied-peer-ip=10.0.0.0-10.255.255.255
+denied-peer-ip=100.64.0.0-100.127.255.255
+denied-peer-ip=127.0.0.0-127.255.255.255
+denied-peer-ip=169.254.0.0-169.254.255.255
+denied-peer-ip=172.16.0.0-172.31.255.255
+denied-peer-ip=192.0.0.0-192.0.0.255
+denied-peer-ip=192.0.2.0-192.0.2.255
+denied-peer-ip=192.88.99.0-192.88.99.255
+denied-peer-ip=192.168.0.0-192.168.255.255
+denied-peer-ip=198.18.0.0-198.19.255.255
+denied-peer-ip=198.51.100.0-198.51.100.255
+denied-peer-ip=203.0.113.0-203.0.113.255
+denied-peer-ip=224.0.0.0-255.255.255.255
+no-software-attribute
+no-rfc5780
+log-file=stdout
+simple-log
+pidfile=/var/tmp/turnserver.pid
+userdb=/var/lib/coturn/turndb

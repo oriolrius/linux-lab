@@ -1,0 +1,10 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# ansible-galaxy collection install -r requirements.yml -p .collections
+collections:
+  - name: community.general
+    version: ">=10.6.0,<13.0.0"
+  - name: community.docker
+    version: ">=4.0.0,<6.0.0"
+  - name: ansible.utils
+    version: ">=5.0.0,<7.0.0"

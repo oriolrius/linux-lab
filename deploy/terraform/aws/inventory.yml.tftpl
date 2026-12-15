@@ -1,0 +1,13 @@
+# Made by Terraform (deploy/terraform/aws): the host of this deployment. Your own settings
+# (lab_instructors, lab_students, ...) go in a file of your own: ansible-playbook -e @<file>.
+lab:
+  hosts:
+    ${host}:
+      ansible_host: ${host}
+      ansible_user: ubuntu
+  vars:
+    lab_domain: ${domain}
+    lab_public_ipv4: ${host}
+    lab_private_ipv4: ${private_ip}
+    lab_kms_ports: [${kms_ports[0]}, ${kms_ports[1]}]
+    lab_turn_relay_ports: [${turn_relay_port[0]}, ${turn_relay_port[1]}]

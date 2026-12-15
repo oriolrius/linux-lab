@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The values that a run finds once the services run (headscale.yml, turn.yml), kept in
+# <lab_dir>/state so that the configuration of the next run has them from its start.
+- name: Read the values found
+  ansible.builtin.slurp:
+    src: "{{ lab_dir }}/state/{{ item }}"
+  register: lab_state_files
+  failed_when: false
+  loop: [kw_tailnet, turn_cert]
+
+- name: Keep them as facts
+  ansible.builtin.set_fact:
+    lab_kw_tailnet: "{{ (lab_state_files.results[0].content | default('') | b64decode).strip() }}"
+    lab_turn_cert: "{{ (lab_state_files.results[1].content | default('') | b64decode).strip() }}"

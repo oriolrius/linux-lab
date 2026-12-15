@@ -1,0 +1,594 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Linux Lab on one host ({{ lab_domain }}). Made by Ansible (deploy/ansible, role lab):
+# changes here are lost at the next run. Secrets: {{ lab_dir }}/secrets and .env.
+#
+#   caddy           :80 and :443, the certificates; every site goes through it
+#   auth            the page's login (oauth2-proxy, client console) -> web, wisp, backoffice :8081
+#   backoffice-auth the instructors' login (client backoffice) -> backoffice :8080
+#   docs-auth       the docs site's login (client backoffice) -> docs
+#   keycloak        the identity provider (realm {{ lab_realm }}), postgres its database
+{% if lab_terminals %}
+#   asciinema       the terminal streams and recordings
+{% endif %}
+{% if lab_desktops %}
+#   kms             Kurento Media Server (host network: media on UDP {{ lab_kms_ports[0] }}-{{ lab_kms_ports[1] }})
+#   kurento-auth    the media server's gate (bearer tokens of client kurento-app), turncreds
+#   coturn          TURN (host network: {{ lab_turn_port }} UDP/TCP, {{ lab_turn_tls_port }} TLS)
+{% endif %}
+{% if lab_tailnet %}
+#   headscale       the tailnet's control server and relay; ts-exit the exit node, exit-filter
+{% endif %}
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "20m", max-file: "3" }
+
+# The containers that call the identity provider (or the tailnet's login server) by its
+# public name reach it at caddy on the stack's network, not through the host's public address.
+x-local-names: &local-names
+  extra_hosts:
+    - "idp.{{ lab_domain }}:{{ lab_net_edge }}.2"
+    - "ts.{{ lab_domain }}:{{ lab_net_edge }}.2"
+
+services:
+  caddy:
+    image: {{ lab_images.caddy }}
+    container_name: lab-caddy
+    <<: *hardened
+    cap_add: [NET_BIND_SERVICE]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./data/caddy:/data
+      - ./data/caddy-config:/config
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.2 }
+{% if lab_tailnet %}
+      exit: { ipv4_address: {{ lab_net_exit }}.2 }
+{% endif %}
+
+  web:
+    image: {{ lab_images.web }}
+    container_name: lab-web
+    <<: *hardened
+    environment:
+      PORT: "3000"
+      HOST: 0.0.0.0
+      KW_TAILNET: ${KW_TAILNET:-}
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [edge]
+
+  wisp:
+    image: {{ lab_images.wisp }}
+    container_name: lab-wisp
+    <<: *hardened
+    environment:
+      PORT: "5001"
+      WISP_ALLOWED_ORIGINS: https://{{ lab_domain }}
+      WISP_TRUSTED_PROXIES: {{ lab_net_edge }}.12
+      WISP_LOG: INFO
+    mem_limit: 512m
+    pids_limit: 128
+    networks: [edge]
+
+  auth:
+    image: {{ lab_images.oauth2_proxy }}
+    container_name: lab-auth
+    <<: [*hardened, *local-names]
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=keycloak-oidc
+      - --oidc-issuer-url=https://idp.{{ lab_domain }}/realms/{{ lab_realm }}
+      - --client-id=console
+      - --client-secret-file=/run/secrets/client_secret
+      - --cookie-secret-file=/run/secrets/cookie_secret
+      - --redirect-url=https://{{ lab_domain }}/oauth2/callback
+      - --backend-logout-url=https://idp.{{ lab_domain }}/realms/{{ lab_realm }}/protocol/openid-connect/logout?id_token_hint={id_token}
+      - --code-challenge-method=S256
+      - --scope=openid email profile
+{% for d in lab_email_domains %}
+      - --email-domain={{ d }}
+{% endfor %}
+      - --upstream=http://web:3000/
+      - --upstream=http://wisp:5001/wisp/
+      - --upstream=http://backoffice:8081/api/presence/
+      - --upstream=http://backoffice:8081/api/student/
+      - --reverse-proxy=true
+      - --trusted-proxy-ip={{ lab_net_edge }}.2
+      - --cookie-name=_lab
+      - --cookie-secure=true
+      - --cookie-samesite=lax
+      - --cookie-expire=12h
+      - --skip-provider-button=true
+      - --silence-ping-logging=true
+    volumes:
+      - ./secrets/console_client_secret:/run/secrets/client_secret:ro
+      - ./secrets/console_cookie_secret:/run/secrets/cookie_secret:ro
+    depends_on: [web, wisp, backoffice]
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.12 }
+
+  backoffice:
+    image: {{ lab_images.backoffice }}
+    container_name: lab-backoffice
+    <<: [*hardened, *local-names]
+    environment:
+      UI_ADDR: ":8080"
+      PRESENCE_ADDR: ":8081"
+      TRUSTED_PROXIES: {{ lab_net_edge }}.12,{{ lab_net_edge }}.13
+      ALLOWED_USERS: {{ lab_instructors | map(attribute='username') | join(',') }}
+      PRESENCE_TTL: 90s
+      KC_URL: https://idp.{{ lab_domain }}
+      KC_REALM: {{ lab_realm }}
+      KC_CLIENT_ID: backoffice-reader
+      KC_CLIENT_SECRET_FILE: /run/secrets/kc_reader
+      CONSOLE_CLIENT_ID: console
+      EMAIL_DOMAINS: "{{ (lab_email_domains | reject('equalto', '*') | join(',')) }}"
+      DB_PATH: /data/backoffice.db
+      PRACTICES: {{ lab_practices | join(',') }}
+      FRAME_DENY: {{ ([lab_public_ipv4] + lab_frame_deny_extra) | join(',') }}
+      WS_ORIGINS: {{ lab_domain }},backoffice.{{ lab_domain }}
+{% if lab_terminals %}
+      ASCIINEMA_DB_URL_FILE: /run/secrets/asciinema_db
+      ASCIINEMA_API: http://asciinema:4000
+      ASCIINEMA_URL: https://cast.{{ lab_domain }}
+{% endif %}
+{% if lab_desktops %}
+      KURENTO_URL: ws://kurento-auth:4180/kurento  # gitleaks:allow (a URL, no secret)
+      KURENTO_TOKEN_URL: https://idp.{{ lab_domain }}/realms/{{ lab_realm }}/protocol/openid-connect/token
+      KURENTO_CLIENT_ID: kurento-app
+      KURENTO_CLIENT_SECRET_FILE: /run/secrets/kurento_app
+      KURENTO_TURN_URL: http://kurento-auth:4180/turn/credentials
+      KURENTO_RECORDINGS: file:///recordings
+      DESKTOP_DIR: /recordings
+      DESKTOP_CLIP_MAX: 6h
+      DESKTOP_WORKERS: "2"
+{% if lab_desktop_s3_endpoint %}
+      DESKTOP_S3_ENDPOINT: {{ lab_desktop_s3_endpoint }}
+      DESKTOP_S3_BUCKET: {{ lab_desktop_s3_bucket }}
+      DESKTOP_S3_ACCESS_KEY: {{ lab_desktop_s3_access_key }}
+      DESKTOP_S3_SECRET_FILE: /run/secrets/s3_desktops
+{% if lab_desktop_s3_region %}
+      DESKTOP_S3_REGION: {{ lab_desktop_s3_region }}
+{% endif %}
+{% endif %}
+{% endif %}
+{% if lab_tailnet %}
+      HEADSCALE_URL: http://headscale:8080
+      HEADSCALE_API_KEY_FILE: /run/secrets/headscale_api_key
+      TAILNET_TAG: tag:student
+      TAILNET_PUBLIC_URL: https://ts.{{ lab_domain }}
+      TAILNET_DOMAIN: tn.{{ lab_domain }}
+{% endif %}
+{% if lab_litellm_url %}
+      LITELLM_URL: {{ lab_litellm_url }}
+      LITELLM_MASTER_KEY_FILE: /run/secrets/litellm_master_key
+      LITELLM_MODELS: {{ lab_litellm_models }}
+      LITELLM_MCP_SERVERS: "{{ lab_litellm_mcp_servers }}"
+      LITELLM_MCP_URL: "{{ lab_litellm_mcp_url }}"
+{% endif %}
+    volumes:
+      - ./data/backoffice:/data
+      - ./secrets/reader_client_secret:/run/secrets/kc_reader:ro
+{% if lab_terminals %}
+      - ./secrets/asciinema_db:/run/secrets/asciinema_db:ro
+{% endif %}
+{% if lab_desktops %}
+      - ./secrets/kurento_app_secret:/run/secrets/kurento_app:ro
+      - ./data/recordings:/recordings
+{% if lab_desktop_s3_endpoint %}
+      - ./secrets/s3_desktops:/run/secrets/s3_desktops:ro
+{% endif %}
+{% endif %}
+{% if lab_tailnet %}
+      - ./secrets/headscale_api_key:/run/secrets/headscale_api_key:ro
+{% endif %}
+{% if lab_litellm_url %}
+      - ./secrets/litellm_master_key:/run/secrets/litellm_master_key:ro
+{% endif %}
+    mem_limit: 512m
+    pids_limit: 128
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.20 }
+      db: {}
+
+  backoffice-auth:
+    image: {{ lab_images.oauth2_proxy }}
+    container_name: lab-backoffice-auth
+    <<: [*hardened, *local-names]
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=keycloak-oidc
+      - --oidc-issuer-url=https://idp.{{ lab_domain }}/realms/{{ lab_realm }}
+      - --client-id=backoffice
+      - --client-secret-file=/run/secrets/client_secret
+      - --cookie-secret-file=/run/secrets/cookie_secret
+      - --redirect-url=https://backoffice.{{ lab_domain }}/oauth2/callback
+      - --code-challenge-method=S256
+      - --scope=openid email profile
+      - --email-domain=*
+      - --allowed-group=instructors
+      - --upstream=http://backoffice:8080/
+      - --reverse-proxy=true
+      - --trusted-proxy-ip={{ lab_net_edge }}.2
+      - --cookie-name=_lab_backoffice
+      - --cookie-secure=true
+      - --cookie-samesite=lax
+      - --cookie-expire=12h
+      - --cookie-refresh=5m
+      - --skip-provider-button=true
+      - --silence-ping-logging=true
+    volumes:
+      - ./secrets/backoffice_client_secret:/run/secrets/client_secret:ro
+      - ./secrets/backoffice_cookie_secret:/run/secrets/cookie_secret:ro
+    depends_on: [backoffice]
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.13 }
+
+  docs:
+    image: {{ lab_images.docs }}
+    container_name: lab-docs
+    <<: *hardened
+    tmpfs: [/tmp]
+    mem_limit: 256m
+    pids_limit: 64
+    networks: [edge]
+
+  docs-auth:
+    image: {{ lab_images.oauth2_proxy }}
+    container_name: lab-docs-auth
+    <<: [*hardened, *local-names]
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=keycloak-oidc
+      - --oidc-issuer-url=https://idp.{{ lab_domain }}/realms/{{ lab_realm }}
+      - --client-id=backoffice
+      - --client-secret-file=/run/secrets/client_secret
+      - --cookie-secret-file=/run/secrets/cookie_secret
+      - --redirect-url=https://docs.{{ lab_domain }}/oauth2/callback
+      - --code-challenge-method=S256
+      - --scope=openid email profile
+      - --email-domain=*
+      - --allowed-group=instructors
+      - --upstream=http://docs:3000/
+      - --reverse-proxy=true
+      - --trusted-proxy-ip={{ lab_net_edge }}.2
+      - --cookie-name=_lab_docs
+      - --cookie-secure=true
+      - --cookie-samesite=lax
+      - --cookie-expire=12h
+      - --cookie-refresh=5m
+      - --skip-provider-button=true
+      - --silence-ping-logging=true
+    volumes:
+      - ./secrets/backoffice_client_secret:/run/secrets/client_secret:ro
+      - ./secrets/docs_cookie_secret:/run/secrets/cookie_secret:ro
+    depends_on: [docs]
+    mem_limit: 128m
+    pids_limit: 64
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.15 }
+
+  postgres:
+    image: {{ lab_images.postgres }}
+    container_name: lab-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes:
+      - ./data/postgres:/var/lib/postgresql/data
+      - ./postgres-init.sql:/docker-entrypoint-initdb.d/10-lab.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    mem_limit: 512m
+    networks: [db]
+
+  keycloak:
+    image: {{ lab_images.keycloak }}
+    container_name: lab-keycloak
+    restart: unless-stopped
+    command: ["start"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: keycloak
+      KC_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD}
+      KC_HOSTNAME: https://idp.{{ lab_domain }}
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_PROXY_HEADERS: xforwarded
+      KC_HEALTH_ENABLED: "true"
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+    # The admin API for Ansible (deploy/ansible, keycloak.yml): the host's loopback only.
+    ports: ["127.0.0.1:8180:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 15s
+      timeout: 5s
+      retries: 20
+      start_period: 60s
+    mem_limit: 1536m
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+    networks: [edge, db]
+{% if lab_terminals %}
+
+  asciinema:
+    image: {{ lab_images.asciinema }}
+    container_name: lab-asciinema
+    restart: unless-stopped
+    environment:
+      URL_SCHEME: https
+      URL_HOST: cast.{{ lab_domain }}
+      SECRET_KEY_BASE: ${ASCIINEMA_SECRET_KEY_BASE}
+      DATABASE_URL: postgresql://asciinema:${ASCIINEMA_DB_PASSWORD}@postgres/asciinema
+      SIGN_UP_DISABLED: "true"
+      UPLOAD_AUTH_REQUIRED: "true"
+      DEFAULT_RECORDING_VISIBILITY: unlisted
+      DEFAULT_STREAM_VISIBILITY: unlisted
+    volumes:
+      - ./data/asciinema:/var/lib/asciinema
+      - ./data/asciinema-cache:/var/cache/asciinema
+    depends_on:
+      postgres: { condition: service_healthy }
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+    networks: [edge, db]
+{% endif %}
+{% if lab_desktops %}
+
+  kms:
+    image: {{ lab_images.kurento }}
+    container_name: lab-kms
+    restart: unless-stopped
+    # WebRTC media goes straight to the host's address (UDP {{ lab_kms_ports[0] }}-{{ lab_kms_ports[1] }}). The JSON-RPC
+    # WebSocket has no authentication: it listens on {{ lab_net_edge }}.1 (kurento.conf.json),
+    # the host's address on the stack's network, which only kurento-auth calls.
+    network_mode: host
+    environment:
+      KMS_MIN_PORT: "{{ lab_kms_ports[0] }}"
+      KMS_MAX_PORT: "{{ lab_kms_ports[1] }}"
+      KMS_NETWORK_INTERFACES: {{ lab_public_interface }}
+      KMS_EXTERNAL_IPV4: {{ lab_public_ipv4 }}
+      KMS_UID: "10888"
+    volumes:
+      - ./kurento.conf.json:/etc/kurento/kurento.conf.json:ro
+      - ./data/recordings:/recordings
+    healthcheck:
+      test: ["CMD-SHELL", "[ \"$$(curl -s -o /dev/null -w '%{http_code}' -H 'Connection: Upgrade' -H 'Upgrade: websocket' http://{{ lab_net_edge }}.1:8888/kurento)\" = 500 ]"]
+      start_period: 20s
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    mem_limit: 4g
+    pids_limit: 4096
+    depends_on: [caddy]   # the network of {{ lab_net_edge }}.1 exists
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+
+  kurento-auth:
+    image: {{ lab_images.oauth2_proxy }}
+    container_name: lab-kurento-auth
+    <<: [*hardened, *local-names]
+    command:
+      - --http-address=0.0.0.0:4180
+      - --provider=keycloak-oidc
+      - --oidc-issuer-url=https://idp.{{ lab_domain }}/realms/{{ lab_realm }}
+      - --client-id=kurento
+      - --client-secret-file=/run/secrets/client_secret
+      - --cookie-secret-file=/run/secrets/cookie_secret
+      - --redirect-url=https://{{ lab_domain }}/oauth2/kurento
+      - --email-domain=*
+      # Only bearer tokens with the audience kurento (client kurento-app's service account,
+      # which has no email: its user name stands for it).
+      - --oidc-email-claim=preferred_username
+      - --insecure-oidc-allow-unverified-email=true
+      - --skip-jwt-bearer-tokens=true
+      - --bearer-token-login-fallback=false
+      - --api-route=^/(kurento|turn/)
+      - --upstream=http://{{ lab_net_edge }}.1:8888/kurento
+      - --upstream=http://turncreds:8080/turn/
+      - --silence-ping-logging=true
+    volumes:
+      - ./secrets/kurento_client_secret:/run/secrets/client_secret:ro
+      - ./secrets/kurento_cookie_secret:/run/secrets/cookie_secret:ro
+    depends_on: [kms, turncreds]
+    mem_limit: 128m
+    pids_limit: 64
+    networks: [edge]
+
+  turncreds:
+    image: {{ lab_images.python }}
+    container_name: lab-turncreds
+    <<: *hardened
+    user: "65532:65532"
+    command: ["python", "-u", "/app/turncreds.py"]
+    environment:
+      TURN_HOST: turn.{{ lab_domain }}
+      TURN_PORT: "{{ lab_turn_port }}"
+      TURN_TLS_PORT: "{{ lab_turn_tls_port }}"
+      TURN_TTL: "3600"
+    volumes:
+      - ./turncreds.py:/app/turncreds.py:ro
+      - ./secrets/turn_secret:/run/secrets/turn_secret:ro
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 64m
+    pids_limit: 32
+    networks: [edge]
+
+  coturn:
+    image: {{ lab_images.coturn }}
+    container_name: lab-coturn
+    restart: unless-stopped
+    network_mode: host
+    # Root: it reads caddy's certificate files (root, 0600) as their owner. The image's
+    # turnserver has a file capability (NET_BIND_SERVICE), which must stay in the bounding set.
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    read_only: true
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        cp /etc/coturn/turnserver.conf /var/tmp/turnserver.conf
+        printf 'static-auth-secret=%s\n' "$$(cat /run/secrets/turn_secret)" >> /var/tmp/turnserver.conf
+        exec turnserver -c /var/tmp/turnserver.conf
+    volumes:
+      - ./turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./secrets/turn_secret:/run/secrets/turn_secret:ro
+      - ./data/caddy/caddy/certificates:/certs:ro
+    tmpfs:
+      - /var/tmp:mode=0700
+      - /var/lib/coturn:mode=0700
+    ulimits:
+      nofile: { soft: 65536, hard: 65536 }
+    mem_limit: 512m
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+{% endif %}
+{% if lab_tailnet %}
+
+  headscale:
+    image: {{ lab_images.headscale }}
+    container_name: lab-headscale
+    <<: *hardened
+    user: "65532:65532"
+    command: ["serve", "--config", "/etc/headscale/config.yaml"]
+    volumes:
+      - ./headscale/config.yaml:/etc/headscale/config.yaml:ro
+      - ./headscale/policy.hujson:/etc/headscale/policy.hujson:ro
+      - ./data/headscale:/var/lib/headscale
+    tmpfs:
+      - /var/run/headscale:mode=0770,uid=65532,gid=65532
+      - /tmp:mode=0700,uid=65532,gid=65532
+    healthcheck:
+      test: ["CMD", "headscale", "--config", "/etc/headscale/config.yaml", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 256m
+    pids_limit: 128
+    networks:
+      edge: { ipv4_address: {{ lab_net_edge }}.14 }
+
+  # The page's default exit node: the students' internet traffic leaves from this host.
+  # Its firewall (exit/firewall.sh) refuses private ranges and SMTP, and on this host's own
+  # address lets through only TURN, ping and the hosts of exit/allow.map (exit-filter).
+  ts-exit:
+    image: {{ lab_images.tailscale }}
+    container_name: lab-ts-exit
+    hostname: lab-exit
+    restart: unless-stopped
+    cap_drop: [ALL]
+    cap_add: [NET_ADMIN, NET_RAW]
+    devices: ["/dev/net/tun:/dev/net/tun"]
+    sysctls:
+      net.ipv4.ip_forward: "1"
+      net.ipv6.conf.all.forwarding: "1"
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -e
+        sh /etc/exit/firewall.sh
+        export TS_AUTHKEY="$$(cat /run/secrets/authkey 2>/dev/null || true)"
+        exec /usr/local/bin/containerboot
+    environment:
+      TS_HOSTNAME: lab-exit
+      TS_STATE_DIR: /var/lib/tailscale
+      TS_USERSPACE: "false"
+      TS_AUTH_ONCE: "true"
+      TS_ACCEPT_DNS: "false"
+      TS_EXTRA_ARGS: --login-server=https://ts.{{ lab_domain }} --advertise-exit-node --netfilter-mode=off
+      TS_ENABLE_HEALTH_CHECK: "true"
+      TS_LOCAL_ADDR_PORT: 127.0.0.1:9002
+    extra_hosts:
+      - "ts.{{ lab_domain }}:{{ lab_net_exit }}.2"
+    volumes:
+      - ./exit/firewall.sh:/etc/exit/firewall.sh:ro
+      - ./data/ts-exit:/var/lib/tailscale
+      - ./secrets/ts_exit_authkey:/run/secrets/authkey:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9002/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 512m
+    pids_limit: 128
+    logging:
+      driver: json-file
+      options: { max-size: "20m", max-file: "3" }
+    networks:
+      exit: { ipv4_address: {{ lab_net_exit }}.10 }
+
+  exit-filter:
+    image: {{ lab_images.nginx }}
+    container_name: lab-exit-filter
+    <<: *hardened
+    network_mode: service:ts-exit
+    depends_on: [ts-exit]
+    user: "101:101"
+    command: ["nginx", "-g", "daemon off;", "-c", "/etc/nginx/exit.conf"]
+    volumes:
+      - ./exit/nginx.conf:/etc/nginx/exit.conf:ro
+      - ./exit/allow.map:/etc/nginx/allow.map:ro
+    tmpfs: ["/tmp"]
+    ulimits:
+      nofile: { soft: 8192, hard: 8192 }
+    mem_limit: 128m
+    pids_limit: 64
+{% endif %}
+
+networks:
+  edge:
+    name: lab_edge
+    driver_opts:
+      com.docker.network.bridge.name: lab-edge
+    ipam:
+      config:
+        - subnet: {{ lab_net_edge }}.0/24
+          gateway: {{ lab_net_edge }}.1
+  db:
+    name: lab_db
+    internal: true
+{% if lab_tailnet %}
+  exit:
+    name: lab_exit
+    ipam:
+      config:
+        - subnet: {{ lab_net_exit }}.0/24
+          gateway: {{ lab_net_exit }}.1
+{% endif %}

@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# The exit node's filter for this host's own sites. Made by Ansible (role lab). Students'
+# TCP 443 and 80 to {{ lab_public_ipv4 }} are redirected here (exit/firewall.sh); only the host
+# names in allow.map go on to caddy, which sees them from a private address.
+worker_processes 1;
+pid /tmp/nginx.pid;
+error_log /dev/stderr warn;
+events { worker_connections 2048; }
+
+stream {
+    map $ssl_preread_server_name $self_tls {
+        hostnames;
+        include /etc/nginx/allow.map;
+        default 0;
+    }
+    map $self_tls $self_tls_up {
+        1 {{ lab_net_exit }}.2:443;
+        default 127.0.0.1:9;   # nothing listens: the connection closes
+    }
+    log_format sni '$remote_addr $ssl_preread_server_name $self_tls $status $bytes_sent $bytes_received $session_time';
+    access_log /dev/stdout sni;
+    server {
+        listen 8443;
+        ssl_preread on;
+        proxy_pass $self_tls_up;
+        proxy_connect_timeout 10s;
+        proxy_timeout 1d;
+    }
+}
+
+http {
+    access_log /dev/stdout;
+    client_body_temp_path /tmp/client_body;
+    proxy_temp_path /tmp/proxy;
+    fastcgi_temp_path /tmp/fastcgi;
+    uwsgi_temp_path /tmp/uwsgi;
+    scgi_temp_path /tmp/scgi;
+    map $host $self_http {
+        hostnames;
+        include /etc/nginx/allow.map;
+        default 0;
+    }
+    server {
+        listen 8080;
+        client_max_body_size 0;
+        if ($self_http = 0) { return 403 "This host is not open to the lab's machines\n"; }
+        location / {
+            proxy_pass http://{{ lab_net_exit }}.2;
+            proxy_http_version 1.1;
+            proxy_set_header Host $host;
+            proxy_set_header Upgrade $http_upgrade;
+            proxy_set_header Connection $http_connection;
+            proxy_buffering off;
+            proxy_read_timeout 1d;
+        }
+    }
+}

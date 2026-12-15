@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+- name: Restart the backoffice
+  community.docker.docker_compose_v2:
+    project_src: "{{ lab_dir }}"
+    services: [backoffice]
+    state: restarted

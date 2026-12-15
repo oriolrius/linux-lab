@@ -1,0 +1,17 @@
+{
+  "mediaServer": {
+    "resources": {
+      "garbageCollectorPeriod": 240,
+      "disableRequestCache": false
+    },
+    "net": {
+      "websocket": {
+        "address": "{{ lab_net_edge }}.1",
+        "ipv6": false,
+        "port": 8888,
+        "path": "kurento",
+        "threads": 10
+      }
+    }
+  }
+}

@@ -1,0 +1,118 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Linux Lab on one host, with Docker Compose (deploy/INSTALL.md). Every step can run again:
+# a second run with the same settings changes nothing.
+#   1. the folders, the secrets (made once) and the configuration files
+#   2. the services that the others need: postgres, keycloak, caddy, asciinema, headscale
+#   3. their setup: the database roles, the Keycloak realm, the tailnet's keys, the TURN
+#      server's certificate
+#   4. the whole stack, with the values that step 3 found
+- name: Check the settings
+  ansible.builtin.assert:
+    that:
+      - lab_domain | length > 0
+      - lab_public_ipv4 | ansible.utils.ipv4
+      - lab_instructors | length > 0
+    fail_msg: "Set lab_domain, lab_public_ipv4 (an IPv4 address) and at least one of lab_instructors."
+
+- name: Make the folders
+  ansible.builtin.file:
+    path: "{{ lab_dir }}/{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode | default('0755') }}"
+  loop:
+    - { path: "" }
+    - { path: secrets, mode: "0711" }
+    - { path: secrets/env, mode: "0700" }
+    - { path: secrets/users, mode: "0700" }
+    - { path: state, mode: "0700" }
+    - { path: data }
+    - { path: data/caddy, mode: "0700" }
+    - { path: data/caddy-config, mode: "0700" }
+    - { path: data/backoffice, owner: "65532", group: "65532", mode: "0700" }
+    - { path: data/postgres, owner: "999", group: "999", mode: "0700" }   # the postgres image's user
+    - { path: data/recordings, owner: "10888", group: "65532", mode: "2775" }
+    - { path: data/headscale, owner: "65532", group: "65532", mode: "0700" }
+    - { path: data/ts-exit, mode: "0700" }
+    - { path: headscale }
+    - { path: exit }
+
+- name: Make the secrets
+  ansible.builtin.import_tasks: secrets.yml
+
+- name: Read the values found by an earlier run
+  ansible.builtin.import_tasks: state.yml
+
+- name: Write the configuration
+  ansible.builtin.import_tasks: config.yml
+
+- name: Start the database
+  community.docker.docker_compose_v2:
+    project_src: "{{ lab_dir }}"
+    services: [postgres]
+    wait: true
+    wait_timeout: 300
+
+- name: Set up the databases
+  ansible.builtin.import_tasks: databases.yml
+
+- name: Start the identity provider, the web server and the tailnet's server
+  community.docker.docker_compose_v2:
+    project_src: "{{ lab_dir }}"
+    services: "{{ ['caddy', 'keycloak'] + (['asciinema'] if lab_terminals else []) + (['headscale'] if lab_tailnet else []) }}"
+    wait: true
+    wait_timeout: 600
+
+- name: Set up the identity provider
+  ansible.builtin.import_tasks: keycloak.yml
+
+- name: Set up the terminal streams
+  ansible.builtin.include_tasks: asciinema.yml
+  when: lab_terminals
+
+- name: Set up the tailnet
+  ansible.builtin.include_tasks: headscale.yml
+  when: lab_tailnet
+
+- name: Find the TURN server's certificate
+  ansible.builtin.include_tasks: turn.yml
+  when: lab_desktops
+
+- name: Write the values found
+  ansible.builtin.import_tasks: state.yml
+
+- name: Write the configuration with them
+  ansible.builtin.import_tasks: config.yml
+
+- name: Start the whole stack
+  community.docker.docker_compose_v2:
+    project_src: "{{ lab_dir }}"
+    remove_orphans: true
+    wait: true
+    wait_timeout: 600
+
+- name: Restart the services whose configuration files changed
+  community.docker.docker_compose_v2:
+    project_src: "{{ lab_dir }}"
+    services: "{{ lab_restart | unique }}"
+    state: restarted
+  when: lab_restart | default([]) | length > 0
+
+- name: Reload the TURN server's certificate each week (caddy renews it)
+  ansible.builtin.cron:
+    name: linux-lab coturn certificate
+    special_time: weekly
+    job: docker kill -s USR2 lab-coturn >/dev/null 2>&1 || true
+    state: "{{ 'present' if lab_desktops else 'absent' }}"
+
+- name: Say where things are
+  ansible.builtin.debug:
+    msg:
+      - "Page:        https://{{ lab_domain }}"
+      - "Backoffice:  https://backoffice.{{ lab_domain }}"
+      - "Docs:        https://docs.{{ lab_domain }}"
+      - "Keycloak:    https://idp.{{ lab_domain }} (realm {{ lab_realm }}; admin password in {{ lab_dir }}/secrets/env/keycloak_admin_password)"
+      - "Passwords of the users made here: {{ lab_dir }}/secrets/users/<username>"

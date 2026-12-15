@@ -1,0 +1,41 @@
+#!/bin/sh
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# ts-exit's firewall, in its own network namespace (it runs before containerboot; tailscaled
+# runs with --netfilter-mode=off, so these are the only rules). Made by Ansible (role lab).
+# Students' traffic comes in on tailscale0.
+#   - Internet: forwarded and masqueraded (TCP, UDP, ICMP), except SMTP (25).
+#   - Private, CGNAT, link-local and multicast ranges: refused (the host's Docker networks,
+#     its VPC or LAN).
+#   - This host's own address ({{ lab_public_ipv4 }}): TCP 443 and 80 go to the nginx filter
+#     (allow.map), TURN and ping go through; the rest is refused.
+#   - This container: only the nginx filter's ports and ping from tailscale0.
+set -eu
+SELF={{ lab_public_ipv4 }}
+PRIVATE=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,100.64.0.0/10,169.254.0.0/16,127.0.0.0/8,224.0.0.0/4,240.0.0.0/4,0.0.0.0/8
+ipt() { iptables "$@"; }
+ipt -F; ipt -t nat -F
+ipt -t nat -A PREROUTING -i tailscale0 -d $SELF -p tcp --dport 443 -j REDIRECT --to-ports 8443
+ipt -t nat -A PREROUTING -i tailscale0 -d $SELF -p tcp --dport 80 -j REDIRECT --to-ports 8080
+ipt -t nat -A POSTROUTING -o eth0 -j MASQUERADE
+
+ipt -P FORWARD DROP
+ipt -A FORWARD -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ipt -A FORWARD -i tailscale0 -o eth0 -d $PRIVATE -p tcp -j REJECT --reject-with tcp-reset
+ipt -A FORWARD -i tailscale0 -o eth0 -d $PRIVATE -j REJECT --reject-with icmp-net-prohibited
+ipt -A FORWARD -i tailscale0 -o eth0 -p tcp --dport 25 -j REJECT --reject-with tcp-reset
+ipt -A FORWARD -i tailscale0 -o eth0 -d $SELF -p icmp -j ACCEPT
+ipt -A FORWARD -i tailscale0 -o eth0 -d $SELF -p udp --dport {{ lab_turn_port }} -j ACCEPT
+ipt -A FORWARD -i tailscale0 -o eth0 -d $SELF -p tcp -m multiport --dports {{ lab_turn_port }},{{ lab_turn_tls_port }} -j ACCEPT
+ipt -A FORWARD -i tailscale0 -o eth0 -d $SELF -p tcp -j REJECT --reject-with tcp-reset
+ipt -A FORWARD -i tailscale0 -o eth0 -d $SELF -j REJECT --reject-with icmp-port-unreachable
+ipt -A FORWARD -i tailscale0 -o eth0 -j ACCEPT
+
+ipt -A INPUT -i tailscale0 -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+ipt -A INPUT -i tailscale0 -p tcp -m multiport --dports 8080,8443 -j ACCEPT
+ipt -A INPUT -i tailscale0 -p icmp -j ACCEPT
+ipt -A INPUT -i tailscale0 -p tcp -j REJECT --reject-with tcp-reset
+ipt -A INPUT -i tailscale0 -j DROP
+
+# No IPv6 through the exit node (the guests are IPv4 only).
+ip6tables -P FORWARD DROP 2>/dev/null || echo "firewall: no ip6tables filter table; IPv6 has no route out anyway" >&2

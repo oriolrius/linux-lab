@@ -1,0 +1,6 @@
+-- Made by Ansible (role lab). Runs once, when the database folder is new; the passwords are
+-- set again by every run (tasks/databases.yml).
+CREATE ROLE keycloak LOGIN;
+CREATE DATABASE keycloak OWNER keycloak;
+CREATE ROLE asciinema LOGIN;
+CREATE DATABASE asciinema OWNER asciinema;

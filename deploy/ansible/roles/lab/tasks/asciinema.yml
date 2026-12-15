@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The backoffice's role in asciinema's database: it finds or makes each student's account
+# and reads the streams and recordings. The tables exist once asciinema has started.
+- name: The backoffice's role in asciinema's database
+  community.docker.docker_container_exec:
+    container: lab-postgres
+    argv: [psql, -v, ON_ERROR_STOP=1, -U, postgres, -d, asciinema, -q, -c, "{{ lab_asciinema_role_sql }}"]
+  no_log: true
+  changed_when: false
+  register: lab_asciinema_role
+  until: lab_asciinema_role.rc == 0
+  retries: 30
+  delay: 10
+  vars:
+    lab_asciinema_role_sql: |
+      DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'console_backoffice') THEN
+          CREATE ROLE console_backoffice LOGIN PASSWORD '{{ lab_secret.asciinema_backoffice_password }}';
+        ELSE
+          ALTER ROLE console_backoffice LOGIN PASSWORD '{{ lab_secret.asciinema_backoffice_password }}';
+        END IF;
+      END $$;
+      GRANT CONNECT ON DATABASE asciinema TO console_backoffice;
+      GRANT USAGE ON SCHEMA public TO console_backoffice;
+      GRANT SELECT, INSERT ON users, clis TO console_backoffice;
+      GRANT UPDATE (name, updated_at) ON users TO console_backoffice;
+      GRANT USAGE ON SEQUENCE users_id_seq, clis_id_seq TO console_backoffice;
+      GRANT SELECT ON streams, asciicasts TO console_backoffice;

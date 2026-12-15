@@ -1,0 +1,93 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The settings of a Linux Lab deployment (deploy/INSTALL.md). Give at least lab_domain,
+# lab_public_ipv4 and lab_instructors (inventory or group_vars); the rest have defaults.
+
+# The page's host name. The other sites are subdomains of it: backoffice., docs., idp.
+# (Keycloak), ts. (headscale), cast. (asciinema) and turn. (the TURN server's certificate).
+# Their DNS records must point at lab_public_ipv4 before the first run (the certificates).
+lab_domain: ""
+# The host's public IPv4 address: the media server's and the TURN server's address, the
+# tailnet relay's, the exit node's own address, and the frame check's refused address.
+lab_public_ipv4: ""
+# The host's own address on its network interface, when it is not the public one (a cloud
+# instance behind 1:1 NAT); default: the address of the default route.
+lab_private_ipv4: "{{ ansible_default_ipv4.address }}"
+# The interface of lab_private_ipv4 (the media server gives its candidates there).
+lab_public_interface: "{{ ansible_default_ipv4.interface }}"
+# The ACME account email for the certificates (optional).
+lab_acme_email: ""
+
+# The instructors: they sign in to the backoffice and the docs site, and they reach every
+# student's machine in the tailnet. Each: username, email, first_name, last_name.
+# A password is made for each one and kept in <lab_dir>/secrets/users/<username>.
+lab_instructors: []
+# Students made in Keycloak by this playbook (for tests; real students come from your own
+# identity source or sign-up). Same fields as lab_instructors.
+lab_students: []
+# The email domains that may open the page ("*": any address of a user of the realm).
+lab_email_domains: ["*"]
+# The welcome form's workshops.
+lab_practices: [P1, P2, P3]
+# Addresses that the Web window's frame check never fetches, besides lab_public_ipv4 and
+# every address that is not public (deploy/README.md, the backoffice).
+lab_frame_deny_extra: []
+# Host names on this server that students may open from their machines through the exit
+# node (the exit node refuses the rest of this server's HTTP and HTTPS).
+lab_exit_allow_hosts: ["{{ lab_domain }}", "cast.{{ lab_domain }}"]
+
+# Where the stack lives on the host.
+lab_dir: /opt/linux-lab
+# The Keycloak realm.
+lab_realm: lab
+
+# Parts of the stack.
+lab_tailnet: true        # headscale, the page's tailnet and the exit node
+lab_desktops: true       # Kurento (desktop streams) and the TURN server
+lab_terminals: true      # asciinema (terminal streams)
+
+# Desktop clips in object storage (S3 API). Empty endpoint: the clips stay on the host in
+# <lab_dir>/data/recordings/final.
+lab_desktop_s3_endpoint: ""
+lab_desktop_s3_bucket: ""
+lab_desktop_s3_access_key: ""
+lab_desktop_s3_secret: ""
+lab_desktop_s3_region: ""
+
+# Codewhale (the coding agent): an existing LiteLLM gateway. Empty URL: off.
+lab_litellm_url: ""
+lab_litellm_master_key: ""
+lab_litellm_models: ""        # comma-separated model names
+lab_litellm_mcp_servers: ""
+lab_litellm_mcp_url: ""
+
+# Ports. The TURN server's TLS port is not 443: the web server has that one.
+lab_turn_port: 3478
+lab_turn_tls_port: 5349
+lab_turn_relay_ports: [50000, 50999]
+lab_kms_ports: [40000, 40499]
+
+# The networks of the stack (/24 each; .1 is the host's address on it).
+lab_net_edge: 10.222.80
+lab_net_exit: 10.222.81
+
+# Images. The four Linux Lab images come from the Images workflow (ghcr.io).
+lab_registry: ghcr.io/oriolrius
+lab_version: latest
+lab_images:
+  web: "{{ lab_registry }}/linux-lab-web:{{ lab_version }}"
+  wisp: "{{ lab_registry }}/linux-lab-wisp:{{ lab_version }}"
+  backoffice: "{{ lab_registry }}/linux-lab-backoffice:{{ lab_version }}"
+  docs: "{{ lab_registry }}/linux-lab-docs:{{ lab_version }}"
+  caddy: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+  oauth2_proxy: quay.io/oauth2-proxy/oauth2-proxy:v7.15.6@sha256:c3415e8660af553f5e18f5d90db050614c02493c0ac6260ac59442f6d9b12048
+  keycloak: quay.io/keycloak/keycloak:26.8.1@sha256:3f3c5f8e03c614774b4bd9173b88391fefa4153bfc010d8012d59ad825377332
+  postgres: postgres:16.16-bookworm@sha256:cd0e9518bda5f2ea667ff84d22795d089720c883f288e215d97ce57437e8ef37
+  asciinema: ghcr.io/asciinema/asciinema-server:20261206@sha256:5ed5ea028ba2827e763858ca9f6fc0594caf86d671be5125526dee403c4d53b3
+  kurento: kurento/kurento-media-server:7.3.0@sha256:03c0d34d0828a1fd6d977af8ec9736510a8a31e2c95b036e68f2b456be63370e
+  coturn: coturn/coturn:4.19.2-debian@sha256:ccdbc51e6f072130b0fc9eebda21f8d026d0a25581746c52557e887818011a3f
+  python: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+  headscale: headscale/headscale:v0.29.8@sha256:f549a444481d7ab0ad8b506a7ee43cadb00001a20fbaec34b56f8ccb136735e0
+  tailscale: tailscale/tailscale:v1.106.4@sha256:f35eb2bb8142b452a8f3bd04b163406200c3a28cb11437b539efdec9bad23a9c
+  nginx: nginx:1.30-alpine@sha256:8eb04fe3b385090e9aa02961f77398ad09b6bf33ab07f6669a5bb7acce22c0d3

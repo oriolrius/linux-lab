@@ -1,0 +1,14 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The passwords of the database roles (postgres-init.sql makes the roles once).
+- name: Set the database roles' passwords
+  community.docker.docker_container_exec:
+    container: lab-postgres
+    argv: [psql, -v, ON_ERROR_STOP=1, -U, postgres, -d, postgres, -q, -c, "{{ item }}"]
+  no_log: true
+  changed_when: false
+  loop:
+    - "ALTER ROLE keycloak LOGIN PASSWORD '{{ lab_secret.keycloak_db_password }}'"
+    - "ALTER ROLE asciinema LOGIN PASSWORD '{{ lab_secret.asciinema_db_password }}'"
+

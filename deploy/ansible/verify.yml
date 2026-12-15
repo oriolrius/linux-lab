@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Checks a running Linux Lab from the outside, as a browser sees it (deploy/INSTALL.md):
+#   ansible-playbook -i inventory.yml verify.yml
+# It runs on this machine and calls the host's public names. Each check says what it found.
+- name: Linux Lab, checks from the outside
+  hosts: lab
+  gather_facts: false
+  vars:
+    lab_tailnet: true
+    lab_terminals: true
+    lab_desktops: true
+  tasks:
+    - name: Each site answers on HTTPS with a valid certificate
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: "https://{{ item.host }}{{ item.path }}"
+        follow_redirects: none
+        status_code: "{{ item.status }}"
+      loop:
+        - { host: "{{ lab_domain }}", path: /, status: [302, 403] }                   # the page asks for a login
+        - { host: "backoffice.{{ lab_domain }}", path: /, status: [302, 403] }
+        - { host: "docs.{{ lab_domain }}", path: /, status: [302, 403] }
+        - { host: "idp.{{ lab_domain }}", path: "/realms/{{ lab_realm | default('lab') }}/.well-known/openid-configuration", status: [200] }
+        - { host: "ts.{{ lab_domain }}", path: /health, status: [200] }
+        - { host: "ts.{{ lab_domain }}", path: /api/v1/user, status: [404] }          # the API is not public
+        - { host: "cast.{{ lab_domain }}", path: /, status: [200] }
+        - { host: "turn.{{ lab_domain }}", path: /, status: [200] }
+      loop_control:
+        label: "https://{{ item.host }}{{ item.path }}"
+
+    - name: The login goes to the identity provider of the lab
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: "https://{{ lab_domain }}/oauth2/start?rd=/"
+        follow_redirects: none
+        status_code: [302]
+      register: lab_login
+
+    - name: Check where it goes
+      ansible.builtin.assert:
+        that: lab_login.location is search('^https://idp\.' ~ (lab_domain | regex_escape) ~ '/realms/')
+        fail_msg: "The login goes to {{ lab_login.location }}"
+
+    - name: The tailnet's login server gives its key
+      delegate_to: localhost
+      ansible.builtin.uri:
+        url: "https://ts.{{ lab_domain }}/key?v=116"
+        return_content: true
+      register: lab_ts_key
+
+    - name: Check the key
+      ansible.builtin.assert:
+        that: lab_ts_key.json.publicKey is search('^mkey:[0-9a-f]{64}$')
+
+    - name: The containers run and are healthy
+      become: true
+      ansible.builtin.command: docker ps --all --filter label=com.docker.compose.project --format "{{ '{{' }}.Names{{ '}}' }} {{ '{{' }}.Status{{ '}}' }}"
+      register: lab_ps
+      changed_when: false
+
+    - name: Check them
+      ansible.builtin.assert:
+        that:
+          - lab_ps.stdout_lines | length >= 10
+          - lab_ps.stdout_lines | select('search', 'unhealthy|Exited|Restarting|Created') | list | length == 0
+        fail_msg: "{{ lab_ps.stdout_lines }}"
+        success_msg: "{{ lab_ps.stdout_lines }}"

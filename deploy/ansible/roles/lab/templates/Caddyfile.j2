@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+# Made by Ansible (deploy/ansible, role lab). Each site gets its certificate from the ACME CA.
+{
+{% if lab_acme_email %}
+	email {{ lab_acme_email }}
+{% endif %}
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+(common) {
+	header -Server
+	encode zstd gzip
+}
+
+# The page and its APIs, through the page's login (auth).
+{{ lab_domain }} {
+	import common
+	reverse_proxy {{ lab_net_edge }}.12:4180 {
+		flush_interval -1
+	}
+}
+
+# The instructors' backoffice and the docs site, each through its login.
+backoffice.{{ lab_domain }} {
+	import common
+	reverse_proxy {{ lab_net_edge }}.13:4180 {
+		flush_interval -1
+	}
+}
+docs.{{ lab_domain }} {
+	import common
+	reverse_proxy {{ lab_net_edge }}.15:4180
+}
+
+# The identity provider.
+idp.{{ lab_domain }} {
+	import common
+	reverse_proxy keycloak:8080
+}
+{% if lab_tailnet %}
+
+# The tailnet's login server and relay (WebSockets /ts2021 and /derp). Its API is for the
+# backoffice only, on the stack's network.
+ts.{{ lab_domain }} {
+	import common
+	@api path /api/* /swagger*
+	respond @api 404
+	reverse_proxy {{ lab_net_edge }}.14:8080
+}
+{% endif %}
+{% if lab_terminals %}
+
+# The terminal recordings and streams (asciinema).
+cast.{{ lab_domain }} {
+	import common
+	reverse_proxy asciinema:4000
+}
+{% endif %}
+{% if lab_desktops %}
+
+# Only for the TURN server's certificate (coturn reads it from caddy's data).
+turn.{{ lab_domain }} {
+	respond "TURN: {{ lab_turn_port }} UDP/TCP, {{ lab_turn_tls_port }} TLS" 200
+}
+{% endif %}

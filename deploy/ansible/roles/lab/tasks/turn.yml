@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# coturn's TLS certificate is caddy's certificate of turn.<lab_domain>: wait until caddy has
+# it, and keep its path (below caddy's certificates folder, which coturn mounts as /certs).
+- name: Wait for caddy's certificate of turn.{{ lab_domain }}
+  ansible.builtin.find:
+    paths: "{{ lab_dir }}/data/caddy/caddy/certificates"
+    patterns: "turn.{{ lab_domain }}.crt"
+    recurse: true
+  register: lab_turn_found
+  until: lab_turn_found.matched > 0
+  retries: 60
+  delay: 10
+
+- name: Keep its path
+  ansible.builtin.copy:
+    dest: "{{ lab_dir }}/state/turn_cert"
+    content: "{{ lab_turn_found.files[0].path | relpath(lab_dir ~ '/data/caddy/caddy/certificates') }}\n"
+    owner: root
+    group: root
+    mode: "0600"

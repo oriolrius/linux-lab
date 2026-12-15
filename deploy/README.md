@@ -11,6 +11,8 @@ instructor and `idp.example.com` for the identity provider.
 - A deployment's own files (its brand pack, its real host names, its secrets, a wrapper
   that sets the build settings) do not belong in this repository: keep them in `overlay/`,
   which git ignores (see Brand packs and private files).
+- To install the full stack on a server, read [INSTALL.md](INSTALL.md): Terraform for an AWS
+  host (`terraform/aws/`) and Ansible for the install (`ansible/`).
 
 ## The images
 

@@ -1,0 +1,5 @@
+# Made by Ansible (role lab): the host names on this server that students reach through the
+# exit node (lab_exit_allow_hosts).
+{% for h in lab_exit_allow_hosts %}
+{{ h }} 1;
+{% endfor %}

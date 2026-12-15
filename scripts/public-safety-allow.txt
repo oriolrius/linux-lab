@@ -94,3 +94,16 @@ net 192.31.196.0/32  # AS112.
 net 192.52.193.0/32  # AMT.
 net 192.88.99.0/32  # 6to4 relays (deprecated).
 net 192.175.48.0/32  # AS112.
+# The install (deploy/ansible, deploy/terraform)
+host download.docker.com  # Docker's apt repository.
+net 10.88.0.0/32  # Default VPC block of the AWS example host.
+# The last address of each block that the TURN server refuses as a peer (turnserver.conf.j2).
+net 0.255.255.255/32  # "This network".
+net 10.255.255.255/32  # Private network.
+net 100.127.255.255/32  # Shared address space.
+net 169.254.255.255/32  # Link local.
+net 172.31.255.255/32  # Private network.
+net 192.0.0.255/32  # IETF protocol assignments.
+net 192.88.99.255/32  # 6to4 relays (deprecated).
+net 192.168.255.255/32  # Private network.
+net 198.19.255.255/32  # Benchmarking.

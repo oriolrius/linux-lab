@@ -1,0 +1,103 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# The tailnet: a headscale user for each instructor, the backoffice's API key, the exit
+# node's first key, and the page's KW_TAILNET (the login server, its key, the exit node).
+- name: List headscale's users
+  community.docker.docker_container_exec:
+    container: lab-headscale
+    argv: [headscale, --config, /etc/headscale/config.yaml, users, list, -o, json]
+  register: lab_hs_users
+  changed_when: false
+
+- name: Make a headscale user for each instructor
+  community.docker.docker_container_exec:
+    container: lab-headscale
+    argv: [headscale, --config, /etc/headscale/config.yaml, users, create, "{{ item.username }}"]
+  when: item.username not in ((lab_hs_users.stdout | from_json) or []) | map(attribute='name') | list
+  loop: "{{ lab_instructors }}"
+  loop_control:
+    label: "{{ item.username }}"
+
+- name: Read the backoffice's API key file
+  ansible.builtin.stat:
+    path: "{{ lab_dir }}/secrets/headscale_api_key"
+  register: lab_hs_apikey
+
+- name: Make the backoffice's API key
+  community.docker.docker_container_exec:
+    container: lab-headscale
+    argv: [headscale, --config, /etc/headscale/config.yaml, apikeys, create, --expiration, 3650d]
+  register: lab_hs_newkey
+  no_log: true
+  when: lab_hs_apikey.stat.size == 0
+
+- name: Keep the backoffice's API key
+  ansible.builtin.copy:
+    dest: "{{ lab_dir }}/secrets/headscale_api_key"
+    content: "{{ lab_hs_newkey.stdout_lines | last }}"
+    owner: "65532"
+    group: "65532"
+    mode: "0400"
+  no_log: true
+  when: lab_hs_newkey is changed
+  notify: Restart the backoffice
+
+- name: Look for the exit node's state
+  ansible.builtin.stat:
+    path: "{{ lab_dir }}/data/ts-exit/tailscaled.state"
+  register: lab_exit_state
+
+- name: Find the first instructor's headscale user
+  community.docker.docker_container_exec:
+    container: lab-headscale
+    argv: [headscale, --config, /etc/headscale/config.yaml, users, list, -o, json]
+  register: lab_hs_users2
+  changed_when: false
+  when: not lab_exit_state.stat.exists
+
+- name: Make the exit node's key (one use, tag:exit), for its first login only
+  community.docker.docker_container_exec:
+    container: lab-headscale
+    argv:
+      - headscale
+      - --config
+      - /etc/headscale/config.yaml
+      - preauthkeys
+      - create
+      - --user
+      - "{{ ((lab_hs_users2.stdout | from_json) | selectattr('name', 'equalto', lab_instructors[0].username) | first).id }}"
+      - --tags
+      - tag:exit
+      - --expiration
+      - 1h
+  register: lab_hs_exitkey
+  no_log: true
+  when: not lab_exit_state.stat.exists
+
+- name: Keep the exit node's key
+  ansible.builtin.copy:
+    dest: "{{ lab_dir }}/secrets/ts_exit_authkey"
+    content: "{{ lab_hs_exitkey.stdout_lines | last }}"
+    owner: root
+    group: root
+    mode: "0400"
+  no_log: true
+  when: lab_hs_exitkey is changed
+
+- name: Ask headscale for its public key
+  ansible.builtin.uri:
+    url: "http://{{ lab_net_edge }}.14:8080/key?v=116"
+    return_content: true
+  register: lab_hs_key
+  until: lab_hs_key.status == 200
+  retries: 12
+  delay: 5
+
+- name: Keep the page's tailnet (KW_TAILNET)
+  ansible.builtin.copy:
+    dest: "{{ lab_dir }}/state/kw_tailnet"
+    content: "https://ts.{{ lab_domain }} {{ lab_hs_key.json.publicKey }} lab-exit\n"
+    owner: root
+    group: root
+    mode: "0600"

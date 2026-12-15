@@ -1,0 +1,5 @@
+# Copy to terraform.tfvars (not in git) and change the values.
+region         = "eu-central-1"
+ssh_public_key = "ssh-ed25519 AAAA... you@example.com"
+admin_cidrs    = ["198.51.100.7/32"]
+# domain       = "lab.example.com"   # empty: lab.<address>.sslip.io
