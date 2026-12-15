@@ -1,3 +1,12 @@
+## console-v2.0.1 (2026-12-15)
+
+### Fix
+
+- **deploy**: make package.json of the Wisp image readable
+- **backoffice**: keep the place of a check through the TLS handshake
+- **backoffice**: limit the frame check and refuse more addresses
+- **backoffice**: refuse more addresses in the frame check
+
 ## console-v2.0.0 (2026-12-14)
 
 The first public release: the repository holds no deployment's names.
