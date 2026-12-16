@@ -10,10 +10,10 @@ The deck talks to the lab's backoffice, so the results are there too (page **Pol
 ## Install
 
 You need Slidev 52 or later, Node 20.12 or later, and a Linux Lab with the decks' token
-(`DECK_TOKEN_FILE`, see [deploy/README.md](../deploy/README.md), Polls).
+(`DECK_TOKEN_FILE`, see [deploy/README.md](https://github.com/oriolrius/linux-lab/blob/main/deploy/README.md#the-backoffice), Polls).
 
 ```sh
-pnpm add "github:oriolrius/linux-lab#main&path:/slidev-addon"
+pnpm add slidev-addon-linux-lab    # or: npm i slidev-addon-linux-lab
 ```
 
 In the headmatter of the deck:
@@ -67,7 +67,7 @@ The token stays in the Slidev server. No browser gets it, and it is not in a bui
 | `correctAnswer` | the index of the correct answer (from 0), or an array of them |
 | `id` | finds the poll after a reload; the question by default, so two polls with the same question need one |
 
-[example.md](example.md) has one slide of each type.
+[example.md](https://github.com/oriolrius/linux-lab/blob/main/slidev-addon/example.md) has one slide of each type.
 
 ### From slidev-component-poll
 
@@ -92,7 +92,7 @@ change nothing. The two can be in one deck.
 ## Develop
 
 `node --test test/server.test.ts` tests the server part. The other end is
-[`backoffice/polls.go`](../backoffice/polls.go) and
-[`web/src/components/Poll.tsx`](../web/src/components/Poll.tsx).
+[`backoffice/polls.go`](https://github.com/oriolrius/linux-lab/blob/main/backoffice/polls.go) and
+[`web/src/components/Poll.tsx`](https://github.com/oriolrius/linux-lab/blob/main/web/src/components/Poll.tsx).
 
 MIT. A project of [Oriol Rius](https://oriolrius.me).

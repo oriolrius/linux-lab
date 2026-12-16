@@ -11,12 +11,26 @@
     "url": "git+https://github.com/oriolrius/linux-lab.git",
     "directory": "slidev-addon"
   },
-  "keywords": ["slidev", "slidev-addon", "poll", "quiz"],
+  "keywords": [
+    "slidev",
+    "slidev-addon",
+    "poll",
+    "quiz",
+    "linux-lab",
+    "classroom"
+  ],
   "engines": {
     "node": ">=20.12",
     "slidev": ">=52.0.0"
   },
-  "files": ["client", "components", "node", "setup", "example.md", "LICENSE"],
+  "files": [
+    "client",
+    "components",
+    "node",
+    "setup",
+    "example.md",
+    "LICENSE"
+  ],
   "scripts": {
     "test": "node --test test/server.test.ts"
   },
@@ -25,6 +39,14 @@
     "vue": "^3.5"
   },
   "peerDependenciesMeta": {
-    "@slidev/client": { "optional": true }
+    "@slidev/client": {
+      "optional": true
+    }
+  },
+  "bugs": {
+    "url": "https://github.com/oriolrius/linux-lab/issues"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
