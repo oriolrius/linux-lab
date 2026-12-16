@@ -368,12 +368,13 @@ func cleanStudents(l []newStudent) (out []newStudent, err error) {
 	return out, nil
 }
 
-// pushPolls gives the students whose page is open the open polls of their groups now.
+// pushPolls gives the students whose page is open the open polls and the live slides of their groups now.
 func (s *server) pushPolls(ctx context.Context, l []newStudent) {
 	pages := s.ctl.connected()
 	for _, n := range l {
 		for _, p := range pages[n.Email] {
 			s.pushOpenPolls(ctx, n.Email, p)
+			s.pushSlides(ctx, n.Email, p)
 		}
 	}
 }

@@ -1,11 +1,14 @@
 # slidev-addon-linux-lab
 
-Live polls from a [Slidev](https://github.com/slidevjs/slidev) deck to the students' Linux Lab. You launch a
-poll on a slide; the **Web** window opens in the lab of each student of your group, with the
+Live polls and a live broadcast of the slides, from a [Slidev](https://github.com/slidevjs/slidev) deck to the
+students' Linux Lab. You launch a poll on a slide; the **Web** window opens in the lab of each student of your group, with the
 question; the slide shows the answers as they arrive. The answers are anonymous: you see how
 many students got the poll and how many answered, not who or what each one answered.
 
 The deck talks to the lab's backoffice, so the results are there too (page **Polls**).
+
+You can also broadcast the deck: the slides open in the lab of each student of the group and follow
+your slide and click. The students get the slides, not a video, and they cannot move them.
 
 ## Install
 
@@ -67,6 +70,27 @@ The token stays in the Slidev server. No browser gets it, and it is not in a bui
 | `correctAnswer` | the index of the correct answer (from 0), or an array of them |
 | `id` | finds the poll after a reload; the question by default, so two polls with the same question need one |
 
+### Broadcast the slides
+
+```md
+<LabBroadcast />
+```
+
+On a slide (the first one, for example), only for the instructor's browser: the group and
+**Broadcast slides**. The Slidev server then:
+
+1. builds the deck (`slidev build --without-notes --router-mode memory`: no speaker notes, and a
+   URL that does not move), in a few seconds;
+2. uploads the build to Linux Lab, which gives it to the students of the group only;
+3. puts it live: the slides open in the **Web** window of each student who has the lab open, on
+   your slide. A student who opens the lab later gets them then.
+
+Then each slide and each click of yours, in the slide show or in the presenter view, goes to the
+students. Their keys, swipes and the navigation bar do nothing: the deck goes back to your slide.
+A **LIVE** badge with the number of students online shows on your slides. **Update (new build)**
+sends your edits (a new build); **Stop** closes the slides in the labs. The broadcast stays when
+the Slidev server starts again. A poll opens over the slides, and the slides come back after it.
+
 [example.md](https://github.com/oriolrius/linux-lab/blob/main/slidev-addon/example.md) has one slide of each type.
 
 ### From slidev-component-poll
@@ -83,6 +107,9 @@ change nothing. The two can be in one deck.
 - A student answers once and cannot change the answer.
 - With very few answers, the totals can tell who answered what: one answer is one student.
 - A built deck or a PDF shows the question and the answers only: the polls need `slidev` running.
+- The broadcast sends the deck's build: what `slidev build` cannot do (a server-side feature, a
+  file outside the deck) does not work in the students' copy. The build runs in the lab's
+  origin, as code that you wrote.
 - Everyone who can open the deck sees the totals. Who controls: the browser with the control
   link, and one on `localhost`. A plain TCP forward to the server's port looks like
   `localhost`: do not publish the port that way.
@@ -91,12 +118,14 @@ change nothing. The two can be in one deck.
 
 ## Develop
 
-`node --test test/server.test.ts` tests the server part.
+`node --test test/*.test.ts` tests the server part.
 
 A release: set the version in `package.json`, commit, and push the tag
 `slidev-addon-v<version>`. The workflow `.github/workflows/slidev-addon.yml` tests it and
 publishes it to npm with trusted publishing: no npm token, and npm adds the provenance. The other end is
-[`backoffice/polls.go`](https://github.com/oriolrius/linux-lab/blob/main/backoffice/polls.go) and
-[`web/src/components/Poll.tsx`](https://github.com/oriolrius/linux-lab/blob/main/web/src/components/Poll.tsx).
+[`backoffice/polls.go`](https://github.com/oriolrius/linux-lab/blob/main/backoffice/polls.go),
+[`backoffice/slides.go`](https://github.com/oriolrius/linux-lab/blob/main/backoffice/slides.go),
+[`web/src/components/Poll.tsx`](https://github.com/oriolrius/linux-lab/blob/main/web/src/components/Poll.tsx) and
+[`web/src/components/Slides.tsx`](https://github.com/oriolrius/linux-lab/blob/main/web/src/components/Slides.tsx).
 
 MIT. A project of [Oriol Rius](https://oriolrius.me).

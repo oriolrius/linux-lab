@@ -15,13 +15,15 @@
 // here, with no attributes; the others leave their text, or nothing (DROP).
 import { createElement, Fragment, useEffect, useMemo, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
 import { currentPoll, pollAnswer, polls$, pollSeen, type PollAnswer } from "../polls.ts";
-import { WEB_WIN, web$ } from "../webview.ts";
+import { slides$ } from "../slides.ts";
+import { SLIDES_URL, WEB_WIN, web$, webGo } from "../webview.ts";
 import { wm } from "../wm.ts";
 
 const CLOSE_AFTER = 30;
 
-/** Close the Web window; it opens on Home the next time. */
+/** Close the Web window (it opens on Home the next time), or go back to the instructor's slides. */
 function closeWeb(): void {
+	if (slides$.get().live) return webGo(SLIDES_URL);
 	web$.set((s) => ({ ...s, url: null }));
 	wm.close(WEB_WIN);
 }

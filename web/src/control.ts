@@ -8,12 +8,14 @@
 // terminal's own input, as the student's keys do: one pty, two keyboards.
 // {type: "control", term, on, by} says that the instructor took or let go of
 // terminal `term`; the student sees a toast, with no question asked. The
-// instructor's polls come on it too ({type: "poll"}, {type: "pollClosed"}; polls.ts), and the
+// instructor's polls come on it too ({type: "poll"}, {type: "pollClosed"}; polls.ts), the
+// instructor's slides ({type: "slides"}, {type: "slidesEnd"}; slides.ts), and the
 // start of an attendance session ({type: "attendance"}; welcome.ts). A lost connection is
 // opened again.
 import { KW } from "./kw.ts";
 import { type Poll, pollArrived, pollClosed } from "./polls.ts";
 import { tab } from "./presence.ts";
+import { type Slides, slidesArrived, slidesEnded } from "./slides.ts";
 import { sessionTaken } from "./seat.ts";
 import { attendanceArrived } from "./welcome.ts";
 
@@ -31,6 +33,7 @@ interface Msg {
 	on?: boolean;
 	by?: string;
 	poll?: Poll;
+	slides?: Slides;
 }
 
 function label(term: number): string {
@@ -42,6 +45,8 @@ function handle(m: Msg): void {
 	if (m.type === "ended") return void sessionTaken(); // another window took the student's session (seat.ts)
 	if (m.type === "poll" && m.poll) return pollArrived(m.poll);
 	if (m.type === "pollClosed" && m.poll) return pollClosed(m.poll.id, m.poll.correct ?? []);
+	if (m.type === "slides" && m.slides) return slidesArrived(m.slides);
+	if (m.type === "slidesEnd" && m.slides) return slidesEnded(m.slides.id);
 	if (m.type === "attendance") return void attendanceArrived();
 	if (typeof m.term !== "number") return;
 	if (m.type === "input" && typeof m.data === "string") {

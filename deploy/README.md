@@ -257,7 +257,14 @@ and Services (tabs AWS sandbox, LLM usage, Tailnet, Kurento). Each page keeps it
   listener with the header `X-Deck-Token`; `DECK_TOKEN_FILE` names the file with the token (32
   characters or more; without it there is no `/api/deck/`). A deck has no login, so the
   instructors' oauth2-proxy needs `--skip-auth-route=^/api/deck/`; the rest stays behind the
-  login. The token opens nothing else: the groups' names and sizes, and the polls.
+  login. The token opens nothing else: the groups' names and sizes, the polls, and the broadcasts.
+- Slides (`backoffice/slides.go`): with the same token, a deck broadcasts its slides. The deck
+  uploads its build (`slidev build` without the speaker notes), which the backoffice keeps in
+  `SLIDES_DIR` (default: `slides` beside `DB_PATH`, emptied at each start) and serves to the
+  students of the group only, at `/api/student/slides/<id>/`, while the broadcast is live. Each
+  slide and click of the instructor goes to their **Web** window over the control WebSocket. The
+  build runs in the console's origin (a same-origin frame, for the login cookie): it is the
+  instructor's code, and only a holder of the token can upload one.
 - Links to the asciinema server, as the last tab of Services, and to the docs, in the menu
   (the brand pack's `asciinemaUrl` and `docsUrl`).
 - Kurento (`#/kurento`, `backoffice/kurento_admin.go`): the media server's state now, from a

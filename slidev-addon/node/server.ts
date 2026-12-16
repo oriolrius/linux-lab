@@ -10,6 +10,11 @@
 //   POST /__linuxlab/launch {key, question, answers, multiple, correct}
 //   POST /__linuxlab/close {id}
 //   GET  /__linuxlab/control?key=KEY  makes this browser the instructor's (a cookie)
+//   POST /__linuxlab/broadcast {page, clicks}  builds the deck (slidev build, without the speaker
+//                                   notes), uploads it and puts it live for the group (backoffice
+//                                   slides.go); again: a new build, for the deck's edits
+//   POST /__linuxlab/slide {page, clicks}  the instructor's slide (setup/root.ts sends each change)
+//   POST /__linuxlab/stop {}        the end of the broadcast
 //
 // Everyone who can open the deck can read the state (the slide shows it). The three POSTs are
 // for the instructor: a browser on this computer (127.0.0.1), or one that opened the control
@@ -18,13 +23,17 @@
 // (The address alone does not tell: from Windows, a server in WSL sees an address of the LAN.)
 // The POSTs also come from a page of this server only: another site's page can reach localhost.
 //
-// The group is kept in node_modules/.cache, one file for each deck, so the choice stays
-// when the server starts again. The deck's `linuxLab.group` names the one to start with.
+// The group and the live broadcast are kept in node_modules/.cache, one file for each deck, so
+// they stay when the server starts again. The deck's `linuxLab.group` names the one to start with.
+import { spawn } from 'node:child_process'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { basename, dirname, join } from 'node:path'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { basename, dirname, join, relative, sep } from 'node:path'
 import { parseEnv } from 'node:util'
+import { gzipSync } from 'node:zlib'
 
 export interface Answer { text: string; html?: string }
 export interface Group { id: number; name: string; students: number; online: number }
@@ -41,6 +50,17 @@ export interface Poll {
   answered: number
   counts: number[]
 }
+/** The deck's broadcast of its slides (backoffice slides.go). */
+export interface Broadcast {
+  /** building: slidev build runs; uploading; live; failed: see error. */
+  phase: 'building' | 'uploading' | 'live' | 'failed'
+  error?: string
+  group?: string
+  /** The students of the group whose Linux Lab is open. */
+  online?: number
+  page: number
+  clicks: number
+}
 export interface State {
   /** Why there is no live poll ("" when all is well). */
   error: string
@@ -48,7 +68,10 @@ export interface State {
   groups: Group[]
   group: Group | null
   poll: Poll | null
+  broadcast: Broadcast | null
 }
+/** A file of the deck's build. */
+export interface BuiltFile { path: string; data: Buffer }
 
 export interface LabOptions {
   url: string
@@ -60,6 +83,8 @@ export interface LabOptions {
   file: string
   /** The key of the control link. */
   controlKey: string
+  /** Builds the deck for the base path, and gives its files (slidev build). */
+  build?: (base: string) => Promise<BuiltFile[]>
 }
 
 const PREFIX = '/__linuxlab/'
@@ -68,6 +93,7 @@ const BODY_MAX = 256 * 1024
 const GROUPS_MS = 4000
 const OPEN_MS = 700 // an open poll is read again after this, however many windows ask
 const IDLE_MS = 3000
+const BROADCAST_MS = 3000 // how often the backoffice is asked about a live broadcast
 
 class HttpError extends Error {
   status: number
@@ -83,21 +109,30 @@ const same = (a: string, b: string) => timingSafeEqual(digest(a), digest(b))
 
 export function createLab(o: LabOptions) {
   let chosen: number | null = null
+  /** The broadcast: its backoffice id once it has one. */
+  let cast: (Broadcast & { id?: string; checked?: number }) | null = null
   try {
-    const id = JSON.parse(readFileSync(o.file, 'utf8')).group
-    if (Number.isInteger(id)) chosen = id
+    const saved = JSON.parse(readFileSync(o.file, 'utf8'))
+    if (Number.isInteger(saved.group)) chosen = saved.group
+    if (typeof saved.broadcast === 'string') cast = { id: saved.broadcast, phase: 'live', page: 1, clicks: 0, checked: 0 }
   } catch { /* none yet */ }
+  const save = () => {
+    try {
+      mkdirSync(dirname(o.file), { recursive: true })
+      writeFileSync(o.file, JSON.stringify({ group: chosen, broadcast: cast?.phase === 'live' ? cast.id : undefined }))
+    } catch { /* a read-only folder: the choice stays until the server stops */ }
+  }
 
-  async function call(path: string, body?: unknown): Promise<any> {
+  async function call(path: string, body?: unknown, raw?: { method: string; type: string; ms: number }): Promise<any> {
     if (!o.url || !o.token) throw new HttpError(503, 'Linux Lab is not set: LINUXLAB_URL and LINUXLAB_TOKEN')
     let r: Response
     try {
       r = await fetch(new URL(`/api/deck/${path}`, o.url), {
-        method: body === undefined ? 'GET' : 'POST',
-        headers: { 'x-deck-token': o.token, ...(body === undefined ? {} : { 'content-type': 'application/json' }) },
-        body: body === undefined ? undefined : JSON.stringify(body),
+        method: raw?.method ?? (body === undefined ? 'GET' : 'POST'),
+        headers: { 'x-deck-token': o.token, ...(body === undefined ? {} : { 'content-type': raw?.type ?? 'application/json' }) },
+        body: body === undefined ? undefined : raw ? body as Buffer : JSON.stringify(body),
         redirect: 'manual', // a login page: the proxy does not let /api/deck/ through
-        signal: AbortSignal.timeout(10_000),
+        signal: AbortSignal.timeout(raw?.ms ?? 10_000),
       })
     } catch {
       throw new HttpError(502, 'Linux Lab does not answer')
@@ -144,12 +179,90 @@ export function createLab(o: LabOptions) {
     return local(req.socket.remoteAddress) && !brought
   }
 
+  /** A live broadcast: asks the backoffice how many students are online, and whether it still runs. */
+  async function readBroadcast(): Promise<Broadcast | null> {
+    const c = cast
+    if (c?.phase === 'live' && c.id && Date.now() - (c.checked ?? 0) > BROADCAST_MS) {
+      c.checked = Date.now()
+      try {
+        const r = await call(`slides/${c.id}`)
+        Object.assign(c, { online: r.online, group: r.broadcast.group, error: undefined })
+      } catch (e) {
+        if ((e as HttpError).status === 404 && cast === c) { // the backoffice ended it (a restart)
+          cast = { phase: 'failed', error: 'The broadcast ended in Linux Lab', page: c.page, clicks: c.clicks }
+          save()
+        } else c.error = (e as Error).message
+      }
+    }
+    if (!cast) return null
+    const { id: _, checked: __, ...out } = cast
+    return out
+  }
+
   async function state(key: string, control: boolean): Promise<State> {
+    const broadcast = await readBroadcast()
     try {
       const [list, poll] = await Promise.all([readGroups(), key ? readPoll(key) : null])
-      return { error: '', control, groups: control ? list : [], group: current(list), poll }
+      return { error: '', control, groups: control ? list : [], group: current(list), poll, broadcast }
     } catch (e) {
-      return { error: (e as Error).message, control, groups: [], group: null, poll: null }
+      return { error: (e as Error).message, control, groups: [], group: null, poll: null, broadcast }
+    }
+  }
+
+  /** The instructor's slide, sent to the backoffice: the last one wins, one call at a time. */
+  let want: { page: number; clicks: number } | null = null
+  let sending = false
+  async function flush() {
+    if (sending) return
+    sending = true
+    try {
+      for (let c = cast; want && c?.phase === 'live' && c.id && (want.page !== c.page || want.clicks !== c.clicks); c = cast) {
+        const w = want
+        try {
+          await call(`slides/${c.id}/goto`, w)
+          c.page = w.page
+          c.clicks = w.clicks
+        } catch (e) {
+          if ((e as HttpError).status === 404 || (e as HttpError).status === 410) {
+            if (cast === c) { cast = { phase: 'failed', error: 'The broadcast ended in Linux Lab', page: w.page, clicks: w.clicks }; save() }
+          } else c.error = (e as Error).message
+          break
+        }
+      }
+    } finally {
+      sending = false
+    }
+  }
+
+  async function broadcast(group: Group, at: { page: number; clicks: number }) {
+    if (!o.build) throw new HttpError(501, 'This server cannot build the deck')
+    const c: NonNullable<typeof cast> = { phase: 'building', group: group.name, ...at }
+    const was = cast
+    cast = c
+    want = at
+    let id: string | undefined
+    try {
+      const made = await call('slides', { deck: o.deck })
+      id = made.id
+      const files = await o.build(made.base)
+      if (cast !== c) throw new Error('stopped')
+      c.phase = 'uploading'
+      const body = gzipSync(JSON.stringify({ files: files.map(f => ({ path: f.path, data: f.data.toString('base64') })) }))
+      await call(`slides/${id}/files`, body, { method: 'PUT', type: 'application/gzip', ms: 300_000 })
+      if (cast !== c) throw new Error('stopped')
+      const started = await call(`slides/${id}/start`, { group: group.id, page: want?.page ?? c.page, clicks: want?.clicks ?? c.clicks })
+      Object.assign(c, { id, phase: 'live', page: started.broadcast.page, clicks: started.broadcast.clicks, online: started.online, checked: Date.now() })
+      save()
+      void flush()
+    } catch (e) {
+      if (id && (cast !== c || c.phase !== 'live')) void call(`slides/${id}/stop`, {}).catch(() => {})
+      if (cast === c) {
+        // A new build that fails leaves the one before live in the backoffice: it stays, with the error.
+        cast = was?.phase === 'live' && was.id
+          ? { ...was, error: `The new build failed: ${(e as Error).message}` }
+          : { ...c, phase: 'failed', error: (e as Error).message }
+        save()
+      }
     }
   }
 
@@ -158,10 +271,30 @@ export function createLab(o: LabOptions) {
       groups = null
       if (!(await readGroups()).some(g => g.id === body.id)) throw new HttpError(404, 'This group does not exist')
       chosen = body.id
-      try {
-        mkdirSync(dirname(o.file), { recursive: true })
-        writeFileSync(o.file, JSON.stringify({ group: chosen }))
-      } catch { /* a read-only folder: the choice stays until the server stops */ }
+      save()
+      return {}
+    }
+    if (what === 'slide') {
+      const page = Number(body.page), clicks = Number(body.clicks ?? 0)
+      if (!Number.isInteger(page) || page < 1 || !Number.isInteger(clicks) || clicks < 0) throw new HttpError(400, 'bad slide')
+      want = { page, clicks }
+      void flush()
+      return {}
+    }
+    if (what === 'broadcast') {
+      if (cast?.phase === 'building' || cast?.phase === 'uploading') throw new HttpError(409, 'The deck is building')
+      groups = null
+      const group = current(await readGroups())
+      if (!group) throw new HttpError(409, 'Choose a group first')
+      const page = Number(body.page) || want?.page || 1, clicks = Number(body.clicks) || 0
+      void broadcast(group, { page, clicks })
+      return {}
+    }
+    if (what === 'stop') {
+      const c = cast
+      cast = null
+      save()
+      if (c?.id) await call(`slides/${c.id}/stop`, {}).catch((e) => { if ((e as HttpError).status !== 404) throw e })
       return {}
     }
     if (what === 'launch') {
@@ -246,6 +379,53 @@ export function controlKey(file: string): string {
   return k
 }
 
+/** The files of a folder, with their paths from it. */
+function files(dir: string): BuiltFile[] {
+  return readdirSync(dir, { recursive: true, withFileTypes: true }).filter(e => e.isFile()).map((e) => {
+    const full = join(e.parentPath, e.name)
+    return { path: relative(dir, full).split(sep).join('/'), data: readFileSync(full) }
+  })
+}
+
+/**
+ * Builds the deck as the students get it: slidev build in its own process, without the speaker
+ * notes, with the memory router (the URL stays: the deck moves by postMessage only; setup/root.ts).
+ */
+export function slidevBuild(entry: string, userRoot: string): (base: string) => Promise<BuiltFile[]> {
+  return async (base) => {
+    let cli: string
+    try {
+      const req = createRequire(join(userRoot, 'package.json'))
+      const pkg = req.resolve('@slidev/cli/package.json')
+      const bin = JSON.parse(readFileSync(pkg, 'utf8')).bin
+      cli = join(dirname(pkg), typeof bin === 'string' ? bin : bin.slidev)
+    } catch {
+      cli = process.argv[1]! // the running slidev
+    }
+    const out = mkdtempSync(join(tmpdir(), 'linuxlab-deck-'))
+    try {
+      const tail: string[] = []
+      const code = await new Promise<number | null>((done, fail) => {
+        const p = spawn(process.execPath, [cli, 'build', entry, '--base', base, '--out', out, '--without-notes', '--router-mode', 'memory'], {
+          cwd: userRoot, env: { ...process.env, NODE_ENV: 'production' }, stdio: ['ignore', 'pipe', 'pipe'],
+        })
+        const keep = (b: Buffer) => { tail.push(b.toString()); if (tail.length > 40) tail.shift() }
+        p.stdout.on('data', keep)
+        p.stderr.on('data', keep)
+        p.on('error', fail)
+        p.on('close', done)
+      })
+      if (code !== 0) {
+        const why = tail.join('').replace(/\x1b\[[0-9;]*m/g, '').trim().split('\n').slice(-3).join(' ').slice(-300)
+        throw new HttpError(500, `slidev build failed: ${why}`)
+      }
+      return files(out)
+    } finally {
+      rmSync(out, { recursive: true, force: true })
+    }
+  }
+}
+
 interface ViteServer {
   middlewares: { use: (f: ReturnType<typeof createLab>) => void }
   httpServer: { once: (e: 'listening', f: () => void) => void; address: () => unknown } | null
@@ -269,7 +449,7 @@ export function linuxLab({ entry, userRoot, data: { headmatter } }: SlidevOption
       server.httpServer?.once('listening', () => {
         const a = server.httpServer!.address() as { port?: number } | null
         // Slidev runs Vite with its logger at "warn".
-        console.log(`\n  Linux Lab polls: to control them, open this link once in the browser that presents\n  http://localhost:${a?.port}${PREFIX}control?key=${key}\n`)
+        console.log(`\n  Linux Lab polls and broadcast: to control them, open this link once in the browser that presents\n  http://localhost:${a?.port}${PREFIX}control?key=${key}\n`)
       })
       server.middlewares.use(createLab({
         url: env.LINUXLAB_URL || headmatter.linuxLab?.url || '',
@@ -278,6 +458,7 @@ export function linuxLab({ entry, userRoot, data: { headmatter } }: SlidevOption
         group: headmatter.linuxLab?.group ? String(headmatter.linuxLab.group) : undefined,
         file: join(cache, `${id}.json`),
         controlKey: key,
+        build: slidevBuild(entry, userRoot),
       }))
     },
   }

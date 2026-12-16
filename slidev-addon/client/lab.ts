@@ -6,7 +6,7 @@ import { slideWidth } from '@slidev/client'
 import { computed, getCurrentScope, onScopeDispose, reactive, watch, type Ref } from 'vue'
 import type { State } from '../node/server'
 
-export type { Answer, Group, Poll, State } from '../node/server'
+export type { Answer, Broadcast, Group, Poll, State } from '../node/server'
 
 const PERIOD = 1000
 /** Live polls need the Slidev server: a built deck shows the question only. */
@@ -63,7 +63,7 @@ export function useLab(key: string, active: Ref<boolean>): Entry {
 }
 
 /** A call of the instructor; then every slide that shows reads its state again. */
-export async function lab(what: 'group' | 'launch' | 'close', body: unknown): Promise<void> {
+export async function lab(what: 'group' | 'launch' | 'close' | 'broadcast' | 'stop', body: unknown): Promise<void> {
   const r = await fetch(`/__linuxlab/${what}`, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15_000),
   })

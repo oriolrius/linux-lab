@@ -10,6 +10,8 @@ linuxLab:
 
 <LabGroup />
 
+<LabBroadcast />
+
 ---
 
 # One answer

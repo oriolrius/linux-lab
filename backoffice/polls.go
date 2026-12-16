@@ -556,6 +556,7 @@ func (s *server) deckHandler() http.Handler {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	s.deckSlideRoutes(mux) // and the slides: slides.go
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if s.deckToken == "" {
 			http.Error(w, "polls are off: DECK_TOKEN_FILE is empty", http.StatusNotFound)
