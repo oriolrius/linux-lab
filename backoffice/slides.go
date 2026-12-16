@@ -26,7 +26,9 @@
 // watches no more.
 //
 // The instructors' page (UI listener): GET /api/slides (the live broadcasts with each student's
-// state, and the ended ones), POST /api/slides/{id}/stop, DELETE /api/slides/{id} (an ended one).
+// state, and the ended ones), POST /api/slides/{id}/stop, DELETE /api/slides/{id} (an ended one),
+// and GET /api/student/slides/{id}/... (the build of a live broadcast, at its base path, for the
+// preview of the page Now; for any instructor, whatever the group).
 //
 // The broadcasts are in the table slide_broadcast, their builds in SLIDES_DIR: a restart of the
 // backoffice keeps them. An ended broadcast keeps its row (deck, group, times, the most students
@@ -758,6 +760,21 @@ func (s *server) adminSlideRoutes(mux *http.ServeMux) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+	// The build of a live broadcast, for the preview on the page Now: at the path that the build
+	// has as its base (the students' one), on this listener, for any live broadcast.
+	mux.HandleFunc("GET /api/student/slides/{id}/{file...}", func(w http.ResponseWriter, r *http.Request) {
+		id := r.PathValue("id")
+		if s.slides == nil || !slideIDRe.MatchString(id) {
+			http.NotFound(w, r)
+			return
+		}
+		b, ok := s.slides.get(id)
+		if !ok || !b.Live {
+			http.Error(w, "this presentation ended", http.StatusGone)
+			return
+		}
+		s.serveSlideFile(w, r, b)
+	})
 	mux.HandleFunc("DELETE /api/slides/{id}", func(w http.ResponseWriter, r *http.Request) {
 		if _, err := s.store.db.ExecContext(r.Context(), `DELETE FROM slide_broadcast WHERE id = ? AND ended_at != ''`, r.PathValue("id")); err != nil {
 			storeErr(w, err)
@@ -765,6 +782,43 @@ func (s *server) adminSlideRoutes(mux *http.ServeMux) {
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
+}
+
+// serveSlideFile serves a file of a broadcast's build.
+func (s *server) serveSlideFile(w http.ResponseWriter, r *http.Request, b Broadcast) {
+	file := r.PathValue("file")
+	if file == "" {
+		file = "index.html"
+	}
+	if !fs.ValidPath(file) {
+		http.NotFound(w, r)
+		return
+	}
+	h := w.Header()
+	// The console page is cross-origin isolated: its frame needs COEP too. credentialless
+	// lets the deck's fonts and images from other sites load (without cookies).
+	h.Set("Cross-Origin-Embedder-Policy", "credentialless")
+	h.Set("Cross-Origin-Resource-Policy", "same-origin")
+	h.Set("X-Content-Type-Options", "nosniff")
+	h.Set("Content-Security-Policy", "frame-ancestors 'self'")
+	h.Set("X-Frame-Options", "SAMEORIGIN") // the instructors' listener says DENY for its own pages
+	if strings.HasPrefix(file, "assets/") {
+		h.Set("Cache-Control", "private, max-age=86400")
+	} else {
+		h.Set("Cache-Control", "private, no-cache")
+	}
+	f, err := os.DirFS(filepath.Join(s.slides.dir, b.ID)).Open(file)
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer f.Close()
+	st, err := f.Stat()
+	if err != nil || st.IsDir() {
+		http.NotFound(w, r)
+		return
+	}
+	http.ServeContent(w, r, file, st.ModTime(), f.(io.ReadSeeker))
 }
 
 // studentSlideRoutes serves the build of a live broadcast to its students, and hears whether it shows.
@@ -811,41 +865,8 @@ func (s *server) studentSlideRoutes(mux *http.ServeMux) {
 		w.WriteHeader(http.StatusNoContent)
 	})
 	mux.HandleFunc("GET /api/student/slides/{id}/{file...}", func(w http.ResponseWriter, r *http.Request) {
-		b, _, ok := allowed(w, r)
-		if !ok {
-			return
+		if b, _, ok := allowed(w, r); ok {
+			s.serveSlideFile(w, r, b)
 		}
-		file := r.PathValue("file")
-		if file == "" {
-			file = "index.html"
-		}
-		if !fs.ValidPath(file) {
-			http.NotFound(w, r)
-			return
-		}
-		h := w.Header()
-		// The console page is cross-origin isolated: its frame needs COEP too. credentialless
-		// lets the deck's fonts and images from other sites load (without cookies).
-		h.Set("Cross-Origin-Embedder-Policy", "credentialless")
-		h.Set("Cross-Origin-Resource-Policy", "same-origin")
-		h.Set("X-Content-Type-Options", "nosniff")
-		h.Set("Content-Security-Policy", "frame-ancestors 'self'")
-		if strings.HasPrefix(file, "assets/") {
-			h.Set("Cache-Control", "private, max-age=86400")
-		} else {
-			h.Set("Cache-Control", "private, no-cache")
-		}
-		f, err := os.DirFS(filepath.Join(s.slides.dir, b.ID)).Open(file)
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		defer f.Close()
-		st, err := f.Stat()
-		if err != nil || st.IsDir() {
-			http.NotFound(w, r)
-			return
-		}
-		http.ServeContent(w, r, file, st.ModTime(), f.(io.ReadSeeker))
 	})
 }

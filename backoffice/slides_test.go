@@ -148,8 +148,25 @@ func TestSlidesFlow(t *testing.T) {
 		t.Fatalf("group 0 is everyone: %d %q", c, body)
 	}
 
+	// The instructors' page gets the build of a live broadcast too (the preview of Now).
+	if c := r.admin("GET", "/api/student/slides/"+nb2.ID+"/index.html", nil, nil); c != 200 {
+		t.Fatalf("preview: %d", c)
+	}
+	req, _ := http.NewRequest("GET", r.ui.URL+"/api/student/slides/"+nb2.ID+"/index.html", nil)
+	req.Header.Set("X-Forwarded-Preferred-Username", "daniel.reyes")
+	if res, err := http.DefaultClient.Do(req); err != nil || res.StatusCode != 200 || res.Header.Get("X-Frame-Options") != "SAMEORIGIN" {
+		t.Fatalf("the preview cannot be framed: %v %v", err, res.Header)
+	} else {
+		res.Body.Close()
+	}
+	if c := r.admin("GET", "/api/student/slides/"+nb2.ID+"/../x", nil, nil); c == 200 {
+		t.Fatalf("preview outside the build: %d", c)
+	}
 	if c := r.deck("POST", "/api/deck/slides/"+nb2.ID+"/stop", nil, nil); c != 204 {
 		t.Fatalf("stop: %d", c)
+	}
+	if c := r.admin("GET", "/api/student/slides/"+nb2.ID+"/index.html", nil, nil); c != 410 {
+		t.Fatalf("preview after the end: %d", c)
 	}
 	if m := evePage(); m == nil || m.Type != "slides" {
 		t.Fatalf("eve start: %+v", m)

@@ -88,7 +88,7 @@ Then each slide and each click of yours, in the slide show or in the presenter v
 students. Their keys, swipes and the navigation bar do nothing: the deck goes back to your slide.
 A **LIVE** badge with the number of students who watch shows on your slides, and on the panel's
 button; the backoffice page **Class** → **Now** lists them, and the students of the group who
-do not watch. **Update (new build)** sends your edits (a new build); **Stop** closes the slides
+do not watch, with a preview of the slide that they see and the deck's outline. **Update (new build)** sends your edits (a new build); **Stop** closes the slides
 in the labs. The broadcast stays when the Slidev server or the backoffice starts again.
 
 A poll that you launch while the slides show is answered on its slide, in the students' labs:

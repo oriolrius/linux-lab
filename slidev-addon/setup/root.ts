@@ -6,7 +6,8 @@
 //   refuses other browsers (403): then this window stops sending.
 // - In a student's lab (the build, client/follow.ts): the deck goes where the lab says, and
 //   back there after a key, a swipe or a click. The navigation bar is hidden. The lab sends the
-//   deck's polls too, which LabPoll shows on its slide.
+//   deck's polls too, which LabPoll shows on its slide. The deck says where it is ({shown}), for
+//   the backoffice's preview.
 import { useNav } from '@slidev/client'
 import { watch } from 'vue'
 import { type At, follow, framePolls, fromLab, toLab } from '../client/follow'
@@ -28,7 +29,7 @@ function report() {
 }
 
 function followLab() {
-  const { currentSlideNo, clicks, go } = useNav()
+  const { currentSlideNo, clicks, clicksTotal, slides, total, go } = useNav()
   document.documentElement.classList.add('linuxlab-follow')
   const style = document.createElement('style')
   style.textContent = 'html.linuxlab-follow #page-root nav, html.linuxlab-follow .slidev-goto-dialog { display: none !important }'
@@ -46,6 +47,11 @@ function followLab() {
   })
   watch([currentSlideNo, clicks], () => setTimeout(align, 0))
   toLab({ ready: true, polls: true })
+  // Where the deck is, for a page that shows it (the backoffice's preview): the slide, its clicks
+  // and the deck's titles.
+  watch([currentSlideNo, clicks, clicksTotal, total], ([page, n, of, all]) => toLab({
+    shown: { page, clicks: n, clicksTotal: of, total: all, titles: slides.value.map(r => r.meta?.slide?.title ?? '') },
+  }), { immediate: true })
 }
 
 export default function setupLinuxLab() {

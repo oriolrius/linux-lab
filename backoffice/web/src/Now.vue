@@ -8,6 +8,7 @@ import type { Broadcast, LivePresentation, Poll } from './types'
 import { at, span } from './fmt'
 import PollResult from './PollResult.vue'
 import SlideAudience from './SlideAudience.vue'
+import SlidePreview from './SlidePreview.vue'
 import ClassAttendance from './ClassAttendance.vue'
 
 const live = ref<LivePresentation[] | null>(null)
@@ -30,8 +31,9 @@ async function load() {
     error.value = live.value ? 'The class could not refresh. Showing the last update.' : 'The class could not load.'
   }
   now.value = Date.now()
-  const open = live.value?.some(p => p.polls.some(q => !q.closed))
-  if (!gone) timer = window.setTimeout(load, open ? 1000 : live.value?.length ? 2000 : 5000)
+  // An open poll or live slides: each second, so the preview follows the instructor.
+  const busy = live.value?.some(p => p.broadcast || p.polls.some(q => !q.closed))
+  if (!gone) timer = window.setTimeout(load, busy ? 1000 : live.value?.length ? 2000 : 5000)
 }
 async function act(method: string, path: string) {
   const r = await fetch(path, { method }).catch(() => null)
@@ -68,10 +70,10 @@ onUnmounted(() => { gone = true; clearTimeout(timer) })
     <template v-if="p.broadcast">
       <header>
         <h3>Slides</h3>
-        <span class="muted">slide {{ p.broadcast.page }}<template v-if="p.broadcast.clicks">, click {{ p.broadcast.clicks }}</template></span>
         <span class="grow"></span>
         <button type="button" class="live" @click="stop(p.broadcast)">Stop slides</button>
       </header>
+      <SlidePreview :broadcast="p.broadcast" />
       <SlideAudience :broadcast="p.broadcast" :now="now" />
     </template>
     <p v-else class="muted">The slides do not show now.</p>

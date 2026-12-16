@@ -50,7 +50,10 @@ export function fromLab(e: MessageEvent): { at?: At; polls?: FramePoll[] } | nul
   return Number.isInteger(d.page) && d.page >= 1 ? { at: { page: d.page, clicks: Number.isInteger(d.clicks) && d.clicks >= 0 ? d.clicks : 0 } } : null
 }
 
-/** A message to the lab: ready (with what this addon does), an answer, or a poll that shows. */
-export function toLab(m: { ready: true; polls: true } | { answer: { id: number; chosen: number[] } } | { pollSeen: number }): void {
+/** Where the deck is: the slide (from 1), its click and clicks, the number of slides, the slides' titles. */
+export interface Shown { page: number; clicks: number; clicksTotal: number; total: number; titles: string[] }
+
+/** A message to the lab: ready (with what this addon does), an answer, a poll that shows, or where the deck is. */
+export function toLab(m: { ready: true; polls: true } | { answer: { id: number; chosen: number[] } } | { pollSeen: number } | { shown: Shown }): void {
   if (follow) window.parent.postMessage({ target: 'linuxlab', ...m }, location.origin)
 }

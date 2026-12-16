@@ -276,7 +276,9 @@ Tailnet, Kurento). Each page keeps its address; `#/slides` opens Now.
   presentation is one run of a deck for a group (table `presentation`). A broadcast or a poll
   joins the last presentation of its deck and group while that one is live (a broadcast live or
   a poll open) or less than one hour after its last activity; else it starts a new one. Now
-  shows the live ones with their broadcast and students, their polls (**Close poll**) and the
+  shows the live ones with their broadcast (a preview: the build, framed and moved as in a
+  student's lab, served to the instructors at its base path; a build of addon 0.4 or later
+  also says its number of slides, the slide's clicks and the titles) and students, their polls (**Close poll**) and the
   attendance session open for the group; Presentations shows the last 50 with their
   broadcasts, polls and the attendance sessions of their time, and deletes one that is not live.
 - Links to the asciinema server, as the last tab of Services, and to the docs, in the menu
