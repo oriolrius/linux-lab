@@ -96,7 +96,7 @@ const close = () => act(() => lab('close', { id: poll.value!.id }))
         <b>{{ poll.answered }}</b> of <b>{{ poll.sent }}</b> {{ poll.sent === 1 ? 'student' : 'students' }} answered · {{ poll.group }} · {{ open ? 'open' : 'closed' }}
       </span>
       <template v-if="e.state?.control">
-        <LabGroup v-if="!open" />
+        <LabGroup v-if="!open" inline />
         <button v-if="open" type="button" :disabled="busy" @click="close">Close poll</button>
         <button v-else type="button" :disabled="busy || !e.state.group" @click="launch">{{ poll ? 'Launch again' : 'Launch poll' }}</button>
       </template>

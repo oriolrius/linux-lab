@@ -91,7 +91,11 @@ change nothing. The two can be in one deck.
 
 ## Develop
 
-`node --test test/server.test.ts` tests the server part. The other end is
+`node --test test/server.test.ts` tests the server part.
+
+A release: set the version in `package.json`, commit, and push the tag
+`slidev-addon-v<version>`. The workflow `.github/workflows/slidev-addon.yml` tests it and
+publishes it to npm with trusted publishing: no npm token, and npm adds the provenance. The other end is
 [`backoffice/polls.go`](https://github.com/oriolrius/linux-lab/blob/main/backoffice/polls.go) and
 [`web/src/components/Poll.tsx`](https://github.com/oriolrius/linux-lab/blob/main/web/src/components/Poll.tsx).
 

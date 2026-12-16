@@ -1,6 +1,6 @@
 {
   "name": "slidev-addon-linux-lab",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Anonymous live polls from a Slidev deck to the students' Linux Lab",
   "author": "Oriol Rius <https://oriolrius.me>",
   "license": "MIT",

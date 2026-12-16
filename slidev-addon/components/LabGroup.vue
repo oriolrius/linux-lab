@@ -7,6 +7,9 @@ import { useIsSlideActive, useNav } from '@slidev/client'
 import { computed, ref } from 'vue'
 import { lab, live, size, useLab } from '../client/lab'
 
+/** inline: in a LabPoll, which shows the state's error itself. */
+const props = defineProps<{ inline?: boolean }>()
+
 const { isPrintMode } = useNav()
 const active = useIsSlideActive()
 const e = useLab('', active)
@@ -28,7 +31,7 @@ async function choose(ev: Event) {
         <option v-for="g in groups" :key="g.id" :value="g.id">{{ g.name }} ({{ g.online }}{{ g.id ? ` of ${g.students}` : '' }} online)</option>
       </select>
     </label>
-    <span v-if="error || e.failed || e.state.error" role="alert">{{ error || e.failed || e.state.error }}</span>
+    <span v-if="error || (!props.inline && (e.failed || e.state.error))" role="alert">{{ error || e.failed || e.state.error }}</span>
   </span>
 </template>
 

@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-2.0-or-later
+# Copyright (C) 2026 Oriol Rius
+#
+# Publishes the Slidev addon (slidev-addon/) to npm for a slidev-addon-v<version> tag, with
+# npm's trusted publishing: npm trusts this workflow file, in the environment npm, of this
+# repository (`npm trust list slidev-addon-linux-lab`), so there is no npm token anywhere.
+# npm adds the provenance (the commit and the run) by itself. The package accepts no token
+# for a publish (`npm access set mfa=publish`).
+# Release: set the version in slidev-addon/package.json, commit, then
+#   git tag slidev-addon-v<version> && git push origin slidev-addon-v<version>
+name: Slidev addon
+
+on:
+  push:
+    tags: ["slidev-addon-v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: slidev-addon-publish
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Test and publish to npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Its deployment rule lets only slidev-addon-v* tags in, and npm trusts this environment only.
+    environment: npm
+    permissions:
+      contents: read
+      id-token: write   # the OIDC token that npm exchanges for a one-use publish token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: The tag is the package's version
+        working-directory: slidev-addon
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ "$TAG" != "slidev-addon-v$version" ]; then
+            echo "::error::the tag is $TAG, package.json has $version"
+            exit 1
+          fi
+          # Trusted publishing needs npm 11.5.1 or later.
+          node -e 'const [a,b,c]=process.argv[1].split(".").map(Number); process.exit(a>11||(a===11&&(b>5||(b===5&&c>=1)))?0:1)' "$(npm --version)"
+      - name: Tests
+        working-directory: slidev-addon
+        run: node --test test/server.test.ts
+      - name: Publish
+        working-directory: slidev-addon
+        run: npm publish --access public
