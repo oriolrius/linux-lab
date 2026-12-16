@@ -114,6 +114,9 @@ func OpenStore(path string) (*Store, error) {
 	if err == nil {
 		err = st.migrateSlides()
 	}
+	if err == nil {
+		err = st.migratePresentations() // after the polls and the slides: it adds a column to both
+	}
 	if err != nil {
 		db.Close()
 		return nil, err

@@ -121,3 +121,8 @@ export interface Broadcast {
 /** state: watching (the slides show in the lab), online (the lab is open, the slides do not show), offline. */
 export interface SlideStudent { email: string; name?: string; state: 'watching' | 'online' | 'offline'; since?: string }
 export interface LiveBroadcast extends Broadcast { students: SlideStudent[] }
+/** One run of a deck for a group (presentations.go): its broadcasts, its polls and the attendance sessions of its time. */
+export interface Presentation { id: number; deck: string; groupId: number; group: string; started: string; last: string; live: boolean }
+export interface ClassAttendance { id: number; name: string; startsAt: string; endsAt: string; counts?: Record<string, number> }
+export interface LivePresentation extends Presentation { broadcast: LiveBroadcast | null; polls: Poll[]; attendance: ClassAttendance[] }
+export interface PastPresentation extends Presentation { broadcasts: Broadcast[]; polls: Poll[]; attendance: ClassAttendance[] }

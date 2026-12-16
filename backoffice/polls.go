@@ -71,6 +71,8 @@ type Poll struct {
 	Sent     int          `json:"sent"`     // students whose page showed it
 	Answered int          `json:"answered"` // students who answered
 	Counts   []int        `json:"counts"`   // students who chose each answer
+	// PresentationID: the run of the deck that the poll is part of (presentations.go).
+	PresentationID int64 `json:"presentationId"`
 }
 
 // studentPoll is what the student's page gets. Correct comes when the poll closes.
@@ -80,6 +82,10 @@ type studentPoll struct {
 	Answers  []PollAnswer `json:"answers,omitempty"`
 	Multiple bool         `json:"multiple,omitempty"`
 	Correct  []int        `json:"correct,omitempty"`
+	// Deck and Key say which slide of which deck has the poll: the student's page answers it in the
+	// slides when it shows them (web/src/components/Slides.tsx).
+	Deck string `json:"deck,omitempty"`
+	Key  string `json:"key,omitempty"`
 }
 
 var (
@@ -151,8 +157,8 @@ func (s *Store) AddPoll(ctx context.Context, p *Poll) error {
 		return err
 	}
 	defer tx.Rollback()
-	r, err := tx.ExecContext(ctx, `INSERT INTO poll (deck, key, question, answers, multiple, correct, group_id, group_name, secret, opened_at)
-		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, p.Deck, p.Key, p.Question, answers, p.Multiple, correct, p.GroupID, p.Group, secret, ts(p.Opened))
+	r, err := tx.ExecContext(ctx, `INSERT INTO poll (deck, key, question, answers, multiple, correct, group_id, group_name, secret, opened_at, presentation_id)
+		VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, p.Deck, p.Key, p.Question, answers, p.Multiple, correct, p.GroupID, p.Group, secret, ts(p.Opened), p.PresentationID)
 	if err != nil {
 		return err
 	}
@@ -171,7 +177,7 @@ func (s *Store) AddPoll(ctx context.Context, p *Poll) error {
 // polls reads polls with their totals; an open one counts its rows.
 func (s *Store) polls(ctx context.Context, where string, args ...any) ([]Poll, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT p.id, p.deck, p.key, p.question, p.answers, p.multiple, p.correct, p.group_id, p.group_name,
-		p.opened_at, p.closed_at,
+		p.opened_at, p.closed_at, p.presentation_id,
 		p.sent + (SELECT count(*) FROM poll_person x WHERE x.poll_id = p.id),
 		p.answered + (SELECT count(*) FROM poll_person x WHERE x.poll_id = p.id AND x.answered = 1),
 		(SELECT json_group_array(n) FROM (SELECT n FROM poll_count c WHERE c.poll_id = p.id ORDER BY c.answer))
@@ -185,7 +191,7 @@ func (s *Store) polls(ctx context.Context, where string, args ...any) ([]Poll, e
 		var p Poll
 		var answers, correct, opened, closed, counts string
 		if err := rows.Scan(&p.ID, &p.Deck, &p.Key, &p.Question, &answers, &p.Multiple, &correct, &p.GroupID, &p.Group,
-			&opened, &closed, &p.Sent, &p.Answered, &counts); err != nil {
+			&opened, &closed, &p.PresentationID, &p.Sent, &p.Answered, &counts); err != nil {
 			return nil, err
 		}
 		if err := errors.Join(json.Unmarshal([]byte(answers), &p.Answers), json.Unmarshal([]byte(correct), &p.Correct),
@@ -383,7 +389,7 @@ func (s *server) sendToStudents(ctx context.Context, p *Poll, m ctlMsg) error {
 }
 
 func pollMsg(p *Poll) ctlMsg {
-	return ctlMsg{Type: "poll", Poll: &studentPoll{ID: p.ID, Question: p.Question, Answers: p.Answers, Multiple: p.Multiple}}
+	return ctlMsg{Type: "poll", Poll: &studentPoll{ID: p.ID, Question: p.Question, Answers: p.Answers, Multiple: p.Multiple, Deck: p.Deck, Key: p.Key}}
 }
 
 // pushOpenPolls sends a page the open polls that its student did not answer.
@@ -408,6 +414,9 @@ func (s *server) closePoll(ctx context.Context, id int64) error {
 	}
 	p, err := s.store.Poll(ctx, id)
 	if err != nil || p == nil {
+		return err
+	}
+	if err := s.store.touchPresentation(ctx, p.PresentationID, time.Now()); err != nil {
 		return err
 	}
 	log.Printf("poll %d closed: sent to %d, answered by %d", id, p.Sent, p.Answered)
@@ -475,6 +484,9 @@ func (s *server) openPoll(ctx context.Context, in *pollIn) (*Poll, error) {
 				return nil, err
 			}
 		}
+	}
+	if p.PresentationID, err = s.store.presentationFor(ctx, p.Deck, p.GroupID, p.Group, p.Opened); err != nil {
+		return nil, err
 	}
 	if err := s.store.AddPoll(ctx, p); err != nil {
 		return nil, err

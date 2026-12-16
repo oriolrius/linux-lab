@@ -18,12 +18,13 @@ import Kurento from './Kurento.vue'
 import Groups from './Groups.vue'
 import Import from './Import.vue'
 import Polls from './Polls.vue'
-import Slides from './Slides.vue'
+import Now from './Now.vue'
+import Presentations from './Presentations.vue'
 import Attendance from './Attendance.vue'
 import AttendanceSession from './AttendanceSession.vue'
 import { route, withPlayer } from './route'
 
-type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'attendance' | 'attendanceSession' | 'polls' | 'slides' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
+type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'attendance' | 'attendanceSession' | 'polls' | 'now' | 'presentations' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
 interface Tab { page: Page; label: string; href: string; also?: Page[] }
 interface Section { label: string; tabs: Tab[] }
 
@@ -34,9 +35,12 @@ const sections: Section[] = [
     { page: 'groups', label: 'Groups', href: '#/groups' },
     { page: 'import', label: 'Import', href: '#/groups/import' },
   ] },
-  { label: 'Attendance', tabs: [{ page: 'attendance', label: 'Attendance', href: '#/attendance', also: ['attendanceSession'] }] },
-  { label: 'Polls', tabs: [{ page: 'polls', label: 'Polls', href: '#/polls' }] },
-  { label: 'Slides', tabs: [{ page: 'slides', label: 'Slides', href: '#/slides' }] },
+  { label: 'Class', tabs: [
+    { page: 'now', label: 'Now', href: '#/class' },
+    { page: 'presentations', label: 'Presentations', href: '#/presentations' },
+    { page: 'polls', label: 'Polls', href: '#/polls' },
+    { page: 'attendance', label: 'Attendance', href: '#/attendance', also: ['attendanceSession'] },
+  ] },
   { label: 'Services', tabs: [
     { page: 'aws', label: 'AWS sandbox', href: '#/aws', also: ['awsAccount'] },
     { page: 'llm', label: 'LLM usage', href: '#/llm' },
@@ -53,7 +57,8 @@ const page = computed<Page>(() => {
     case 'groups': return b === 'import' ? 'import' : 'groups'
     case 'attendance': return /^\d+$/.test(b ?? '') ? 'attendanceSession' : 'attendance'
     case 'aws': return /^\d{12}$/.test(b ?? '') ? 'awsAccount' : 'aws'
-    case 'polls': case 'slides': case 'llm': case 'tailnet': case 'kurento': return a
+    case 'class': case 'slides': return 'now'
+    case 'polls': case 'presentations': case 'llm': case 'tailnet': case 'kurento': return a
     default: return 'live'
   }
 })
@@ -106,7 +111,8 @@ watch(page, () => {
     <Import v-else-if="page === 'import'" />
     <Groups v-else-if="page === 'groups'" />
     <Polls v-else-if="page === 'polls'" />
-    <Slides v-else-if="page === 'slides'" />
+    <Now v-else-if="page === 'now'" />
+    <Presentations v-else-if="page === 'presentations'" />
     <AttendanceSession v-else-if="page === 'attendanceSession'" :id="arg!" />
     <Attendance v-else-if="page === 'attendance'" />
     <AwsAccount v-else-if="page === 'awsAccount'" :id="arg!" />

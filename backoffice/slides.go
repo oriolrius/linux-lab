@@ -82,6 +82,8 @@ type Broadcast struct {
 	Started *time.Time `json:"started,omitempty"`
 	Ended   *time.Time `json:"ended,omitempty"`
 	Peak    int        `json:"peak"` // the most students that watched at once
+	// PresentationID: the run of the deck that the broadcast is part of (presentations.go).
+	PresentationID int64 `json:"presentationId"`
 }
 
 // studentSlides is what the student's page gets.
@@ -131,7 +133,7 @@ func scanBroadcasts(rows *sql.Rows, err error) ([]Broadcast, error) {
 	for rows.Next() {
 		var b Broadcast
 		var created, started, ended string
-		if err := rows.Scan(&b.ID, &b.Deck, &b.GroupID, &b.Group, &b.Page, &b.Clicks, &b.Ready, &b.Live, &created, &started, &ended, &b.Peak); err != nil {
+		if err := rows.Scan(&b.ID, &b.Deck, &b.GroupID, &b.Group, &b.Page, &b.Clicks, &b.Ready, &b.Live, &created, &started, &ended, &b.Peak, &b.PresentationID); err != nil {
 			return nil, err
 		}
 		b.Created, _ = time.Parse(time.RFC3339Nano, created)
@@ -141,7 +143,7 @@ func scanBroadcasts(rows *sql.Rows, err error) ([]Broadcast, error) {
 	return out, rows.Err()
 }
 
-const broadcastCols = `id, deck, group_id, group_name, page, clicks, ready, live, created_at, started_at, ended_at, peak`
+const broadcastCols = `id, deck, group_id, group_name, page, clicks, ready, live, created_at, started_at, ended_at, peak, presentation_id`
 
 // NewSlides reads the broadcasts that did not end, and deletes the files of the others.
 func NewSlides(dir string, st *Store) (*Slides, error) {
@@ -185,11 +187,11 @@ func (h *Slides) save(b *Broadcast) {
 	if b.Ended != nil {
 		ended = ts(*b.Ended)
 	}
-	_, err := h.db.Exec(`INSERT INTO slide_broadcast (`+broadcastCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+	_, err := h.db.Exec(`INSERT INTO slide_broadcast (`+broadcastCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 		ON CONFLICT(id) DO UPDATE SET group_id = excluded.group_id, group_name = excluded.group_name, page = excluded.page,
 		clicks = excluded.clicks, ready = excluded.ready, live = excluded.live, started_at = excluded.started_at,
-		ended_at = excluded.ended_at, peak = excluded.peak`,
-		b.ID, b.Deck, b.GroupID, b.Group, b.Page, b.Clicks, b.Ready, b.Live, ts(b.Created), started, ended, b.Peak)
+		ended_at = excluded.ended_at, peak = excluded.peak, presentation_id = excluded.presentation_id`,
+		b.ID, b.Deck, b.GroupID, b.Group, b.Page, b.Clicks, b.Ready, b.Live, ts(b.Created), started, ended, b.Peak, b.PresentationID)
 	if err != nil {
 		log.Printf("slides: %v", err)
 	}
@@ -237,6 +239,9 @@ func (h *Slides) end(id string) (Broadcast, bool) {
 		now := time.Now()
 		b.Ended, b.Live, b.Ready = &now, false, false
 		h.save(b)
+		if _, err := h.db.Exec(`UPDATE presentation SET last_at = ? WHERE id = ? AND last_at < ?`, ts(now), b.PresentationID, ts(now)); err != nil {
+			log.Printf("slides: %v", err)
+		}
 	}
 	return *b, true
 }
@@ -627,6 +632,16 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 			}
 		}
 		id := r.PathValue("id")
+		var pid int64
+		if x, ok := s.slides.get(id); ok && x.Ready {
+			var err error
+			if x.Live && x.GroupID == in.Group && x.PresentationID != 0 {
+				pid = x.PresentationID // a start again (the same group) stays in its presentation
+			} else if pid, err = s.store.presentationFor(r.Context(), x.Deck, in.Group, name, time.Now()); err != nil {
+				slidesFail(w, err)
+				return
+			}
+		}
 		s.slides.mu.Lock()
 		b, ok := s.slides.all[id]
 		var others []string
@@ -638,7 +653,7 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 				}
 			}
 			t := time.Now()
-			b.GroupID, b.Group, b.Page, b.Clicks, b.Live = in.Group, name, max(int(in.Page), 1), max(int(in.Clicks), 0), true
+			b.GroupID, b.Group, b.Page, b.Clicks, b.Live, b.PresentationID = in.Group, name, max(int(in.Page), 1), max(int(in.Clicks), 0), true, pid
 			if b.Started == nil {
 				b.Started = &t
 			}

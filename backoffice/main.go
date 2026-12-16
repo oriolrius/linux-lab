@@ -474,6 +474,7 @@ func (s *server) uiHandler() http.Handler {
 	s.adminGroupRoutes(mux)
 	s.adminPollRoutes(mux)
 	s.adminSlideRoutes(mux)
+	s.adminPresentationRoutes(mux)
 	s.adminAttendanceRoutes(mux)
 	s.adminTailnetRoutes(mux)
 	s.adminKurentoRoutes(mux)

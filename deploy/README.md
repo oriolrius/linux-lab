@@ -228,8 +228,9 @@ every setting. A setting that names a deployment's hosts, realm, bucket or accou
 default: the backoffice stops at the start when the feature that needs it is on and the
 setting is empty. `ALLOWED_USERS` names the users who may open it (empty: nobody).
 
-The menu has six sections: Live overview, Students (tabs Directory, Groups, Import),
-Attendance, Polls, Slides and Services (tabs AWS sandbox, LLM usage, Tailnet, Kurento). Each page keeps its address.
+The menu has four sections: Live overview, Students (tabs Directory, Groups, Import), Class
+(tabs Now, Presentations, Polls, Attendance) and Services (tabs AWS sandbox, LLM usage,
+Tailnet, Kurento). Each page keeps its address; `#/slides` opens Now.
 
 - Live overview: students online (the heartbeats), live terminals and live desktops with
   **Watch live**, workshops, the identity provider's sessions of the page's client and its
@@ -258,17 +259,26 @@ Attendance, Polls, Slides and Services (tabs AWS sandbox, LLM usage, Tailnet, Ku
   characters or more; without it there is no `/api/deck/`). A deck has no login, so the
   instructors' oauth2-proxy needs `--skip-auth-route=^/api/deck/`; the rest stays behind the
   login. The token opens nothing else: the groups' names and sizes, the polls, and the broadcasts.
-- Slides (`#/slides`, `backoffice/slides.go`): with the same token, a deck broadcasts its
+- Slides (`backoffice/slides.go`): with the same token, a deck broadcasts its
   slides. The deck uploads its build (`slidev build` without the speaker notes), which the
   backoffice keeps in `SLIDES_DIR` (default: `slides` beside `DB_PATH`) and serves to the
   students of the group only, at `/api/student/slides/<id>/`, while the broadcast is live. Each
   slide and click of the instructor goes to their **Web** window over the control WebSocket. The
-  page shows each live broadcast with every student of its group: watching (the lab shows the
-  slides), lab open without the slides, or offline; **Stop broadcast** ends it. The broadcasts
+  page Now shows each live broadcast with every student of its group: watching (the lab shows the
+  slides), lab open without the slides, or offline; **Stop slides** ends it. The broadcasts
   are in the table `slide_broadcast`, so a restart keeps them; an ended one keeps its row (deck,
   group, times, the most students that watched at once) and loses its files. The build runs in
   the console's origin (a same-origin frame, for the login cookie): it is the instructor's code,
-  and only a holder of the token can upload one.
+  and only a holder of the token can upload one. A build of addon 0.3 or later takes the answers
+  of the deck's polls on their slide: the page gives the frame the deck's polls and sends the
+  answers that it gives back.
+- Class, Now and Presentations (`#/class`, `#/presentations`, `backoffice/presentations.go`): a
+  presentation is one run of a deck for a group (table `presentation`). A broadcast or a poll
+  joins the last presentation of its deck and group while that one is live (a broadcast live or
+  a poll open) or less than one hour after its last activity; else it starts a new one. Now
+  shows the live ones with their broadcast and students, their polls (**Close poll**) and the
+  attendance session open for the group; Presentations shows the last 50 with their
+  broadcasts, polls and the attendance sessions of their time, and deletes one that is not live.
 - Links to the asciinema server, as the last tab of Services, and to the docs, in the menu
   (the brand pack's `asciinemaUrl` and `docsUrl`).
 - Kurento (`#/kurento`, `backoffice/kurento_admin.go`): the media server's state now, from a
