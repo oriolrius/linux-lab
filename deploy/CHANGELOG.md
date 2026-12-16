@@ -1,3 +1,10 @@
+## console-v2.5.0 (2026-12-16)
+
+### Feat
+
+- **backoffice**: show who watches the broadcast slides, and keep them across restarts
+- **slidev-addon**: broadcast the slides of a deck to the students' lab
+
 ## console-v2.4.0 (2026-12-16)
 
 ### Feat
