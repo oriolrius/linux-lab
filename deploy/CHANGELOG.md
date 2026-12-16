@@ -1,3 +1,10 @@
+## console-v2.3.0 (2026-12-16)
+
+### Feat
+
+- **backoffice**: move the asciinema link to the Services tabs
+- **backoffice**: take attendance with a photo in the welcome form
+
 ## console-v2.2.0 (2026-12-15)
 
 ### Feat
