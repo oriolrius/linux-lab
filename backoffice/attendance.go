@@ -7,17 +7,22 @@
 // the session's name as its only workshop and takes a photo with the camera: the first
 // submit marks the student's attendance, with the state of that time (present, late, or
 // absent after the late window). A later visit shows the mark and takes no photo. After the
-// end, the form is the usual one again. The instructor changes any student's state by hand.
+// end, the form is the usual one again. The instructor changes any student's state by hand,
+// and while the session is on can ask a student (or every student with a mark) for a new
+// photo: the old photo is deleted at once, the page shows the form again, and the new photo
+// keeps the mark as it is.
 //
 // The student's page calls (presence listener, the login proxy's X-Forwarded-Email):
-//   - GET /api/student/me has "attendance": {id, name, endsAt, mark} while a session is on
+//   - GET /api/student/me has "attendance": {id, name, endsAt, mark} while a session is on;
+//     mark.retake: the instructor asks for a new photo
 //   - POST /api/student/attendance/{id}?tab=: the photo (image/jpeg or image/png, the body),
-//     or an empty body with ?nophoto=1 when the camera failed. Marks once; the answer is the
-//     mark. It is also the student's workshop choice (the session's name).
+//     or an empty body with ?nophoto=1 when the camera failed. Marks once (a later photo
+//     only answers a request for a new one); the answer is the mark. It is also the
+//     student's workshop choice (the session's name).
 //
 // The page gets {type: "attendance"} on its control WebSocket (control.go) when a session of
-// its student starts while the page is open, or when it connects during one, and shows the
-// form again.
+// its student starts while the page is open, when it connects during one, or when the
+// instructor asks for a new photo, and shows the form again.
 //
 // The backoffice UI (instructor):
 //
@@ -32,15 +37,20 @@
 //
 //   - PUT /api/attendance/{id}/marks/{email} {state}: present, late, absent or excused
 //
+//   - POST /api/attendance/{id}/marks {emails, state}: the same for several students
+//
 //   - GET /api/attendance/{id}/photos/{email}
 //
 //   - POST /api/attendance/{id}/verify {emails}: the instructor confirmed these students'
 //     identity (no emails: every student with a photo); their photos are deleted
 //
+//   - POST /api/attendance/{id}/retake {emails}: ask these students (no emails: every
+//     student with a mark of their own) for a new photo; only while the session is on
+//
 // The photos stay in the backoffice's database (attendance_photo), never in a public place,
 // and only until the instructor confirms that each student is who the student says: the
 // confirmation deletes the photo, and a photo that nobody confirmed is deleted when it is
-// ATTENDANCE_PHOTO_TTL old (default 48h). The mark stays, with who confirmed it.
+// ATTENDANCE_PHOTO_TTL old (default 48h, from the time of the photo). The mark stays, with who confirmed it.
 package main
 
 import (
@@ -137,6 +147,17 @@ type Mark struct {
 	Verified   time.Time `json:"verified"`
 	// PhotoGone: verified or expired when the photo was deleted; empty otherwise.
 	PhotoGone string `json:"photoGone,omitempty"`
+	// RetakeBy and Retake: the instructor asked for a new photo, which has not come yet.
+	RetakeBy string    `json:"retakeBy,omitempty"`
+	Retake   time.Time `json:"retake"`
+}
+
+// retake says whether the instructor waits for a new photo.
+func (m *Mark) retake() bool { return !m.Retake.IsZero() }
+
+// studentJSON is the mark as the student's page sees it.
+func (m *Mark) studentJSON() map[string]any {
+	return map[string]any{"state": m.State, "marked": m.Marked, "photo": m.Photo, "changed": m.ChangedBy != "", "retake": m.retake()}
 }
 
 func (s *Store) migrateAttendance() error {
@@ -173,6 +194,26 @@ func (s *Store) migrateAttendance() error {
 		PRIMARY KEY (session_id, email),
 		FOREIGN KEY (session_id, email) REFERENCES attendance_mark(session_id, email) ON DELETE CASCADE
 	);`)
+	if err != nil {
+		return err
+	}
+	for _, c := range []struct{ table, col string }{
+		{"attendance_mark", "retake_by"}, {"attendance_mark", "retake_at"}, {"attendance_photo", "taken_at"},
+	} {
+		if err := s.addColumn(c.table, c.col, `TEXT NOT NULL DEFAULT ''`); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// addColumn adds the column to the table when the table has none of that name.
+func (s *Store) addColumn(table, col, def string) error {
+	var n int
+	if err := s.db.QueryRow(`SELECT count(*) FROM pragma_table_info(?) WHERE name = ?`, table, col).Scan(&n); err != nil || n > 0 {
+		return err
+	}
+	_, err := s.db.Exec(`ALTER TABLE ` + table + ` ADD COLUMN ` + col + ` ` + def)
 	return err
 }
 
@@ -271,7 +312,7 @@ func (s *Store) DeleteAttendance(ctx context.Context, id int64) error {
 
 func (s *Store) marks(ctx context.Context, session int64, email string) ([]Mark, error) {
 	q := `SELECT m.email, m.name, m.state, m.marked_at, m.changed_by, m.changed_at, m.verified_by, m.verified_at, m.photo_gone,
-		p.email IS NOT NULL
+		m.retake_by, m.retake_at, p.email IS NOT NULL
 		FROM attendance_mark m LEFT JOIN attendance_photo p ON p.session_id = m.session_id AND p.email = m.email
 		WHERE m.session_id = ?`
 	args := []any{session}
@@ -287,11 +328,12 @@ func (s *Store) marks(ctx context.Context, session int64, email string) ([]Mark,
 	out := []Mark{}
 	for rows.Next() {
 		var m Mark
-		var marked, changed, verified string
-		if err := rows.Scan(&m.Email, &m.Name, &m.State, &marked, &m.ChangedBy, &changed, &m.VerifiedBy, &verified, &m.PhotoGone, &m.Photo); err != nil {
+		var marked, changed, verified, retake string
+		if err := rows.Scan(&m.Email, &m.Name, &m.State, &marked, &m.ChangedBy, &changed, &m.VerifiedBy, &verified, &m.PhotoGone,
+			&m.RetakeBy, &retake, &m.Photo); err != nil {
 			return nil, err
 		}
-		m.Marked, m.Changed, m.Verified = parseTS(marked), parseTS(changed), parseTS(verified)
+		m.Marked, m.Changed, m.Verified, m.Retake = parseTS(marked), parseTS(changed), parseTS(verified), parseTS(retake)
 		out = append(out, m)
 	}
 	return out, rows.Err()
@@ -307,7 +349,8 @@ func (s *Store) MarkOf(ctx context.Context, session int64, email string) (*Mark,
 }
 
 // MarkAttendance marks the student once: an existing mark (the student's or the
-// instructor's) stays as it is and comes back.
+// instructor's) stays as it is and comes back. A photo for a mark with a request for a new
+// photo takes the old photo's place and ends the request.
 func (s *Store) MarkAttendance(ctx context.Context, a *Attendance, email, name string, at time.Time, photoType string, photo []byte) (*Mark, error) {
 	email = strings.ToLower(email)
 	tx, err := s.db.BeginTx(ctx, nil)
@@ -320,10 +363,24 @@ func (s *Store) MarkAttendance(ctx context.Context, a *Attendance, email, name s
 	if err != nil {
 		return nil, err
 	}
-	if n, _ := r.RowsAffected(); n == 1 && len(photo) > 0 {
-		if _, err := tx.ExecContext(ctx, `INSERT INTO attendance_photo (session_id, email, type, data) VALUES (?, ?, ?, ?)`,
-			a.ID, email, photoType, photo); err != nil {
-			return nil, err
+	if len(photo) > 0 {
+		put := false
+		if n, _ := r.RowsAffected(); n == 1 {
+			put = true
+		} else {
+			u, err := tx.ExecContext(ctx, `UPDATE attendance_mark SET retake_by = '', retake_at = '', photo_gone = ''
+				WHERE session_id = ? AND email = ? AND retake_at != ''`, a.ID, email)
+			if err != nil {
+				return nil, err
+			}
+			k, _ := u.RowsAffected()
+			put = k == 1
+		}
+		if put {
+			if _, err := tx.ExecContext(ctx, `INSERT OR REPLACE INTO attendance_photo (session_id, email, type, data, taken_at)
+				VALUES (?, ?, ?, ?, ?)`, a.ID, email, photoType, photo, ts(at)); err != nil {
+				return nil, err
+			}
 		}
 	}
 	if err := tx.Commit(); err != nil {
@@ -332,13 +389,66 @@ func (s *Store) MarkAttendance(ctx context.Context, a *Attendance, email, name s
 	return s.MarkOf(ctx, a.ID, email)
 }
 
-// SetMark is the instructor's change of a student's state.
-func (s *Store) SetMark(ctx context.Context, session int64, email, name, state, by string) error {
+// SetMarks is the instructor's change of the state of these students (email: name).
+func (s *Store) SetMarks(ctx context.Context, session int64, students map[string]string, state, by string) error {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
 	now := ts(time.Now())
-	_, err := s.db.ExecContext(ctx, `INSERT INTO attendance_mark (session_id, email, name, state, changed_by, changed_at)
-		VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (session_id, email) DO UPDATE SET state = excluded.state,
-		changed_by = excluded.changed_by, changed_at = excluded.changed_at`, session, strings.ToLower(email), name, state, by, now)
-	return err
+	for email, name := range students {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO attendance_mark (session_id, email, name, state, changed_by, changed_at)
+			VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (session_id, email) DO UPDATE SET state = excluded.state,
+			changed_by = excluded.changed_by, changed_at = excluded.changed_at`, session, strings.ToLower(email), name, state, by, now); err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
+
+// AskRetake asks these students (none: every student of the session with a mark of their
+// own) for a new photo and deletes their photo now; it gives the students it asked. A
+// student who never sent the form is not asked: the first form takes a photo anyway.
+func (s *Store) AskRetake(ctx context.Context, session int64, emails []string, by string) ([]string, error) {
+	tx, err := s.db.BeginTx(ctx, nil)
+	if err != nil {
+		return nil, err
+	}
+	defer tx.Rollback()
+	if len(emails) == 0 {
+		rows, err := tx.QueryContext(ctx, `SELECT email FROM attendance_mark WHERE session_id = ? AND marked_at != ''`, session)
+		if err != nil {
+			return nil, err
+		}
+		for rows.Next() {
+			var e string
+			if err := rows.Scan(&e); err != nil {
+				rows.Close()
+				return nil, err
+			}
+			emails = append(emails, e)
+		}
+		rows.Close()
+	}
+	now := ts(time.Now())
+	asked := []string{}
+	for _, e := range emails {
+		e = strings.ToLower(e)
+		r, err := tx.ExecContext(ctx, `UPDATE attendance_mark SET retake_by = ?, retake_at = ?, verified_by = '', verified_at = '',
+			photo_gone = '' WHERE session_id = ? AND email = ? AND marked_at != ''`, by, now, session, e)
+		if err != nil {
+			return nil, err
+		}
+		if k, _ := r.RowsAffected(); k == 0 {
+			continue
+		}
+		if _, err := tx.ExecContext(ctx, `DELETE FROM attendance_photo WHERE session_id = ? AND email = ?`, session, e); err != nil {
+			return nil, err
+		}
+		asked = append(asked, e)
+	}
+	return asked, tx.Commit()
 }
 
 // VerifyPhotos records that the instructor confirmed the identity of these students (none:
@@ -392,7 +502,8 @@ func (s *Store) ExpirePhotos(ctx context.Context, before time.Time) (int, error)
 	}
 	defer tx.Rollback()
 	const old = `SELECT p.session_id, p.email FROM attendance_photo p JOIN attendance_mark m
-		ON m.session_id = p.session_id AND m.email = p.email WHERE m.marked_at < ?`
+		ON m.session_id = p.session_id AND m.email = p.email
+		WHERE (CASE WHEN p.taken_at != '' THEN p.taken_at ELSE m.marked_at END) < ?`
 	if _, err := tx.ExecContext(ctx, `UPDATE attendance_mark SET photo_gone = ? WHERE (session_id, email) IN (`+old+`)`,
 		photoExpired, ts(before)); err != nil {
 		return 0, err
@@ -471,7 +582,7 @@ func (s *server) studentAttendance(ctx context.Context, email string) (map[strin
 	}
 	out := map[string]any{"id": a.ID, "name": a.Name, "endsAt": a.EndsAt, "mark": nil, "photoHours": int(s.photoTTL().Hours())}
 	if m != nil {
-		out["mark"] = map[string]any{"state": m.State, "marked": m.Marked, "photo": m.Photo, "changed": m.ChangedBy != ""}
+		out["mark"] = m.studentJSON()
 	}
 	return out, nil
 }
@@ -545,7 +656,7 @@ func (s *server) studentAttendanceRoutes(mux *http.ServeMux) {
 			go s.retitleTab(email, tab, a.Name)
 			go s.retitleDesktops(email, tab, a.Name)
 		}
-		writeJSON(w, map[string]any{"state": m.State, "marked": m.Marked, "photo": m.Photo, "changed": m.ChangedBy != ""})
+		writeJSON(w, m.studentJSON())
 	})
 }
 
@@ -819,12 +930,71 @@ func (s *server) adminAttendanceRoutes(mux *http.ServeMux) {
 		}
 		by := r.Header.Get("X-Forwarded-Preferred-Username")
 		_, name := s.nameOf(r.Context(), email)
-		if err := s.store.SetMark(r.Context(), a.ID, email, name, in.State, by); err != nil {
+		if err := s.store.SetMarks(r.Context(), a.ID, map[string]string{email: name}, in.State, by); err != nil {
 			storeErr(w, err)
 			return
 		}
 		log.Printf("attendance: %s set %s to %s in session %d", by, email, in.State, a.ID)
 		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("POST /api/attendance/{id}/marks", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Emails []string `json:"emails"`
+			State  string   `json:"state"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&in); err != nil ||
+			!contains([]string{statePresent, stateLate, stateAbsent, stateExcused}, in.State) || len(in.Emails) == 0 {
+			http.Error(w, "give the emails and a state", http.StatusBadRequest)
+			return
+		}
+		a, err := s.store.Attendance(r.Context(), pathID(r))
+		if err != nil {
+			attendanceErr(w, err)
+			return
+		}
+		students := map[string]string{}
+		for _, e := range in.Emails {
+			e = strings.ToLower(strings.TrimSpace(e))
+			if !strings.Contains(e, "@") {
+				http.Error(w, "bad email", http.StatusBadRequest)
+				return
+			}
+			_, students[e] = s.nameOf(r.Context(), e)
+		}
+		by := r.Header.Get("X-Forwarded-Preferred-Username")
+		if err := s.store.SetMarks(r.Context(), a.ID, students, in.State, by); err != nil {
+			storeErr(w, err)
+			return
+		}
+		log.Printf("attendance: %s set %d students to %s in session %d", by, len(students), in.State, a.ID)
+		writeJSON(w, map[string]int{"changed": len(students)})
+	})
+	mux.HandleFunc("POST /api/attendance/{id}/retake", func(w http.ResponseWriter, r *http.Request) {
+		var in struct {
+			Emails []string `json:"emails"`
+		}
+		if err := json.NewDecoder(io.LimitReader(r.Body, 256<<10)).Decode(&in); err != nil && !errors.Is(err, io.EOF) {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return
+		}
+		a, err := s.store.Attendance(r.Context(), pathID(r))
+		if err != nil {
+			attendanceErr(w, err)
+			return
+		}
+		if !a.on(time.Now()) {
+			http.Error(w, errSessionClosed.Error(), http.StatusConflict)
+			return
+		}
+		by := r.Header.Get("X-Forwarded-Preferred-Username")
+		asked, err := s.store.AskRetake(r.Context(), a.ID, in.Emails, by)
+		if err != nil {
+			storeErr(w, err)
+			return
+		}
+		log.Printf("attendance: %s asked %d students for a new photo in session %d", by, len(asked), a.ID)
+		s.noticeAgain(r.Context(), a.ID, asked)
+		writeJSON(w, map[string]int{"asked": len(asked)})
 	})
 	mux.HandleFunc("POST /api/attendance/{id}/verify", func(w http.ResponseWriter, r *http.Request) {
 		var in struct {
@@ -894,6 +1064,15 @@ func (n *attNotices) first(id int64, p *ctlPage) bool {
 	return true
 }
 
+// unsend lets these pages get the session's notice again.
+func (n *attNotices) unsend(id int64, pages []*ctlPage) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, p := range pages {
+		delete(n.sent[id], p)
+	}
+}
+
 func (n *attNotices) forget(id int64) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -911,8 +1090,23 @@ func (n *attNotices) keep(on map[int64]bool) {
 	}
 }
 
-// notifyAttendance tells the open pages of the students without a mark that a session is
-// on, once for each page.
+// noticeAgain tells the open pages of these students again (a request for a new photo).
+func (s *server) noticeAgain(ctx context.Context, id int64, emails []string) {
+	all := s.ctl.connected()
+	pages := map[string][]*ctlPage{}
+	for _, e := range emails {
+		if l := all[e]; len(l) > 0 {
+			pages[e] = l
+			s.att.unsend(id, l)
+		}
+	}
+	if len(pages) > 0 {
+		s.notifyAttendance(ctx, pages)
+	}
+}
+
+// notifyAttendance tells the open pages of the students without a mark (or with a request
+// for a new photo) that a session is on, once for each page.
 func (s *server) notifyAttendance(ctx context.Context, only map[string][]*ctlPage) {
 	on, err := s.store.OnAttendances(ctx, time.Now())
 	if err != nil {
@@ -938,7 +1132,7 @@ func (s *server) notifyAttendance(ctx context.Context, only map[string][]*ctlPag
 				continue
 			}
 			done[email] = true
-			if m, err := s.store.MarkOf(ctx, a.ID, email); err != nil || m != nil {
+			if m, err := s.store.MarkOf(ctx, a.ID, email); err != nil || (m != nil && !m.retake()) {
 				continue
 			}
 			for _, p := range l {

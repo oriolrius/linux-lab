@@ -110,4 +110,6 @@ export interface AttendanceMark {
   email: string; name: string; state: string; marked: string; photo: boolean; changedBy?: string; changed: string
   /** verifiedBy: the instructor who confirmed the student's identity; photoGone: verified or expired. */
   verifiedBy?: string; verified: string; photoGone?: string
+  /** retakeBy: the instructor who asked for a new photo, which has not come yet (retake: when). */
+  retakeBy?: string; retake?: string
 }

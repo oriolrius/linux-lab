@@ -2,7 +2,9 @@
 <!-- Copyright (C) 2026 Oriol Rius -->
 <!-- One attendance session (attendance.go): its students, the state of each one, the time of
      the mark and the photo. The instructor changes a state here; the list says who did.
-     "Confirm" says that the student in the photo is the student: the photo is deleted then. -->
+     "Confirm" says that the student in the photo is the student: the photo is deleted then.
+     "New photo" (while the session is on) asks the student's page for another photo. The
+     check boxes select students for the same actions at once. -->
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import type { Attendance, AttendanceMark } from './types'
@@ -17,6 +19,8 @@ const hours = ref(48)
 const query = ref('')
 const photo = ref<AttendanceMark | null>(null)
 const dialog = ref<HTMLDialogElement>()
+const picked = ref<Set<string>>(new Set())
+const batchState = ref('')
 let timer: number | undefined
 let gone = false
 
@@ -37,6 +41,26 @@ const totals = computed(() => {
 const photoURL = (s: AttendanceMark) => `/api/attendance/${props.id}/photos/${encodeURIComponent(s.email)}`
 const marked = (s: AttendanceMark) => !!s.marked && !s.marked.startsWith('0001')
 const withPhoto = computed(() => (students.value ?? []).filter(s => s.photo).length)
+const withMark = computed(() => (students.value ?? []).filter(marked).length)
+const retaking = (s: AttendanceMark) => !!s.retake && !s.retake.startsWith('0001')
+const selected = computed(() => (students.value ?? []).filter(s => picked.value.has(s.email)))
+const allPicked = computed(() => rows.value.length > 0 && rows.value.every(s => picked.value.has(s.email)))
+const somePicked = computed(() => !allPicked.value && rows.value.some(s => picked.value.has(s.email)))
+const who = (l: AttendanceMark[]) => l.length === 1 ? (l[0]!.name || l[0]!.email) : `${l.length} students`
+function pick(s: AttendanceMark, on: boolean) {
+  const p = new Set(picked.value)
+  if (on) p.add(s.email)
+  else p.delete(s.email)
+  picked.value = p
+}
+function pickAll(on: boolean) {
+  const p = new Set(picked.value)
+  for (const s of rows.value) {
+    if (on) p.add(s.email)
+    else p.delete(s.email)
+  }
+  picked.value = p
+}
 
 async function load() {
   clearTimeout(timer)
@@ -50,6 +74,8 @@ async function load() {
     const d = await r.json()
     session.value = d.session
     students.value = d.students
+    const here = new Set((d.students as AttendanceMark[]).map(s => s.email))
+    if ([...picked.value].some(e => !here.has(e))) picked.value = new Set([...picked.value].filter(e => here.has(e)))
     hours.value = d.photoHours ?? hours.value
     now.value = Date.now()
     error.value = ''
@@ -64,12 +90,40 @@ async function setState(s: AttendanceMark, state: string) {
   if (!r?.ok) error.value = `The state of ${s.name || s.email} was not saved.`
   await load()
 }
+async function setStates(l: AttendanceMark[], state: string) {
+  batchState.value = ''
+  if (!state || !l.length) return
+  const r = await fetch(`/api/attendance/${props.id}/marks`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ emails: l.map(s => s.email), state }) }).catch(() => null)
+  if (!r?.ok) error.value = `The state of ${who(l)} was not saved.`
+  else picked.value = new Set()
+  await load()
+}
+/** Asks for a new photo: these students, or (none) every student with a mark. */
+async function retake(l: AttendanceMark[]) {
+  const mine = l.filter(marked)
+  const what = l.length ? who(mine) : `all ${withMark.value} students with a mark`
+  if (l.length && !mine.length) {
+    error.value = 'A new photo is only for students who sent the form: the others take one when they come.'
+    return
+  }
+  if (!confirm(`Ask ${what} for a new photo? Their current photo is deleted now, their mark stays. Their page shows the camera again.`)) return
+  const r = await fetch(`/api/attendance/${props.id}/retake`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ emails: mine.map(s => s.email) }) }).catch(() => null)
+  if (r?.status === 409) error.value = 'The session is not on: a new photo is only possible while it is on.'
+  else if (!r?.ok) error.value = 'The request for a new photo was not saved.'
+  else if (l.length) picked.value = new Set()
+  dialog.value?.close()
+  await load()
+}
 async function verify(emails: string[]) {
-  const what = emails.length ? 'this student' : `the ${withPhoto.value} students with a photo`
+  const what = emails.length === 1 ? 'this student' : emails.length ? `these ${emails.length} students` : `the ${withPhoto.value} students with a photo`
   if (!confirm(`Confirm the identity of ${what}? The photo is deleted, the mark stays.`)) return
   const r = await fetch(`/api/attendance/${props.id}/verify`, {
     method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ emails }) }).catch(() => null)
   if (!r?.ok) error.value = 'The confirmation was not saved.'
+  else if (emails.length > 1) picked.value = new Set()
   dialog.value?.close()
   await load()
 }
@@ -106,21 +160,43 @@ onUnmounted(() => { gone = true; clearTimeout(timer) })
     <header>
       <label class="search">Search <input v-model="query" type="search" placeholder="Name or email" /></label>
       <span class="grow"></span>
+      <button v-if="on && withMark" type="button" @click="retake([])">Ask everyone for a new photo</button>
       <button v-if="withPhoto" type="button" class="live" @click="verify([])">Confirm all photos ({{ withPhoto }}) and delete them</button>
       <a :href="`/api/attendance/${id}/csv`" download>Download CSV</a>
     </header>
     <p class="muted">A photo stays only until you confirm that the student is who the student says, and at most
-      {{ hours }} hours. Confirm a student when the photo matches: the photo is deleted, the mark stays.</p>
+      {{ hours }} hours. Confirm a student when the photo matches: the photo is deleted, the mark stays.
+      While the session is on, "New photo" asks the student's page for another photo.</p>
+    <div v-if="selected.length" class="batch" role="region" aria-label="Selected students">
+      <strong>{{ selected.length }} selected</strong>
+      <label>Set the state
+        <select v-model="batchState" @change="setStates(selected, batchState)">
+          <option value="" disabled>Choose…</option>
+          <option v-for="st in STATES" :key="st" :value="st">{{ LABEL[st] }}</option>
+        </select>
+      </label>
+      <button v-if="selected.some(s => s.photo)" type="button" class="live" @click="verify(selected.filter(s => s.photo).map(s => s.email))">
+        Confirm photos ({{ selected.filter(s => s.photo).length }})</button>
+      <button v-if="on" type="button" @click="retake(selected)">Ask for a new photo</button>
+      <button type="button" @click="picked = new Set()">Clear the selection</button>
+    </div>
     <p v-if="!students.length" class="muted">The group has no students. <a href="#/groups">Add them to the group</a>.</p>
     <section v-else aria-label="Students">
       <table>
-        <thead><tr><th>Photo</th><th>Student</th><th>Marked</th><th>State</th></tr></thead>
+        <thead><tr>
+          <th class="sel"><input type="checkbox" :checked="allPicked" :indeterminate="somePicked" aria-label="Select all the students in the list"
+            @change="pickAll(($event.target as HTMLInputElement).checked)" /></th>
+          <th>Photo</th><th>Student</th><th>Marked</th><th>State</th>
+        </tr></thead>
         <tbody>
-          <tr v-for="s in rows" :key="s.email">
+          <tr v-for="s in rows" :key="s.email" :class="{ picked: picked.has(s.email) }">
+            <td class="sel"><input type="checkbox" :checked="picked.has(s.email)" :aria-label="`Select ${s.name || s.email}`"
+              @change="pick(s, ($event.target as HTMLInputElement).checked)" /></td>
             <td class="pic">
               <button v-if="s.photo" type="button" class="thumb" :aria-label="`Photo of ${s.name || s.email}`" @click="show(s)">
                 <img :src="photoURL(s)" alt="" loading="lazy" />
               </button>
+              <span v-else-if="retaking(s)" class="tag warn" :title="`Asked by ${s.retakeBy}`">New photo asked</span>
               <span v-else-if="s.photoGone === 'verified'" class="tag ok" :title="`Confirmed by ${s.verifiedBy}`">Confirmed</span>
               <span v-else-if="s.photoGone === 'expired'" class="tag">Photo expired</span>
               <span v-else-if="marked(s)" class="tag warn">No photo</span>
@@ -136,6 +212,8 @@ onUnmounted(() => { gone = true; clearTimeout(timer) })
               </select>
               <span v-if="s.changedBy" class="by muted">set by {{ s.changedBy }}</span>
               <button v-if="s.photo" type="button" class="confirm" @click="verify([s.email])">Confirm</button>
+              <button v-if="on && marked(s) && !retaking(s)" type="button" class="confirm" @click="retake([s])">New photo</button>
+              <span v-if="retaking(s)" class="by muted">new photo asked by {{ s.retakeBy }}</span>
               <span v-else-if="s.verifiedBy" class="by muted">identity confirmed by {{ s.verifiedBy }}</span>
             </td>
           </tr>
@@ -151,6 +229,7 @@ onUnmounted(() => { gone = true; clearTimeout(timer) })
     </figure>
     <form method="dialog" class="row">
       <button v-if="photo?.photo" type="button" class="live" @click="verify([photo.email])">Confirm and delete the photo</button>
+      <button v-if="photo && on" type="button" @click="retake([photo])">Ask for a new photo</button>
       <button type="submit">Close</button>
     </form>
   </dialog>
@@ -177,5 +256,12 @@ td { vertical-align: middle; }
 .photo figure { margin: 0 0 12px; }
 .photo img { display: block; width: 100%; height: auto; }
 .photo figcaption { margin-top: 8px; color: var(--muted); }
-@media (max-width: 640px) { th:nth-child(3), td:nth-child(3) { display: none; } }
+th.sel, td.sel { width: 36px; padding-right: 0; }
+.sel input { width: 18px; height: 18px; margin: 0; accent-color: var(--brand-primary); }
+tr.picked td { background: color-mix(in srgb, var(--brand-primary) 8%, transparent); }
+.batch { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 10px 14px; margin: 0 0 12px;
+  border: 1px solid var(--line); border-left: 4px solid var(--brand-primary); }
+.batch label { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.batch select, .batch button { min-height: 34px; padding: 3px 10px; font-size: 14px; }
+@media (max-width: 640px) { th:nth-child(4), td:nth-child(4) { display: none; } }
 </style>

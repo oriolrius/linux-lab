@@ -10,8 +10,10 @@
 // While an attendance session of the student's group is on (backoffice/attendance.go), the
 // form has the session's name as its only workshop and takes one photo with the camera: the
 // first submit marks the attendance (<KW_STUDENT>attendance/<id>). A later visit shows the
-// mark and takes no photo. When a session starts while the page is open, the backoffice says
-// so on the control WebSocket (control.ts) and attendanceArrived() opens the form again.
+// mark and takes no photo, unless the instructor asked for a new photo (mark.retake): then
+// the form takes one again and the mark stays. When a session starts, or the instructor asks
+// for a new photo, while the page is open, the backoffice says so on the control WebSocket
+// (control.ts) and attendanceArrived() opens the form again.
 //
 // The dialog is centred by hand (fixed, inset 0, margin auto): Tailwind's
 // base layer sets margin 0 on every element, which takes the native
@@ -21,8 +23,8 @@ import { KW } from "./kw.ts";
 import { tab } from "./presence.ts";
 import { report } from "./services.ts";
 
-/** A mark: present, late, absent or excused; changed: the instructor set it. */
-interface Mark { state: string; marked: string; photo: boolean; changed: boolean }
+/** A mark: present, late, absent or excused; changed: the instructor set it; retake: the instructor asks for a new photo. */
+interface Mark { state: string; marked: string; photo: boolean; changed: boolean; retake?: boolean }
 /** photoHours: the longest time the backoffice keeps the photo when the instructor does not confirm it. */
 interface Session { id: number; name: string; endsAt: string; mark: Mark | null; photoHours?: number }
 interface Me { email: string; name: string; firstName: string; practices: string[]; last?: string; attendance?: Session }
@@ -158,15 +160,17 @@ export async function showWelcome(): Promise<void> {
 }
 
 /**
- * An attendance session of the student started while the page is open: show the form again,
- * unless the student already has a mark, or another dialog (the seat's) is open.
+ * An attendance session of the student started while the page is open, or the instructor asks
+ * for a new photo: show the form again, unless the student already has a mark (and no request
+ * for a new photo), or another dialog (the seat's) is open.
  */
 export async function attendanceArrived(): Promise<void> {
 	const base = __KW_STUDENT__;
 	if (!base || window.top !== window || !welcomed) return;
 	if (current?.attendance) return;
 	const me = await fetchMe(base);
-	if (!me?.attendance || me.attendance.mark) return;
+	const m = me?.attendance?.mark;
+	if (!me?.attendance || (m && !m.retake)) return;
 	const other = document.querySelector("dialog.kw-welcome[open]");
 	if (other && other !== current?.dlg) return; // the seat's dialog: the welcome form comes after it
 	current?.close();
@@ -177,19 +181,22 @@ function openForm(base: string, me: Me, later: boolean): void {
 	current?.close(); // one form at a time
 	if (!document.getElementById("kw-welcome-css")) document.head.append(el("style", { id: "kw-welcome-css", textContent: CSS }));
 	const a = me.attendance;
-	const photo = !!a && !a.mark; // this submit marks the attendance
+	const again = !!a?.mark?.retake; // the instructor asks for a new photo; the mark stays
+	const photo = !!a && (!a.mark || again); // this submit takes a photo
 	const fields = fieldsFor(me);
 	const cam = photo ? new Camera() : null;
-	const submit = el("button", { type: "submit", textContent: photo ? "Take the photo and start" : "Start" });
+	const shotLabel = later ? "Take the photo" : "Take the photo and start";
+	const submit = el("button", { type: "submit", textContent: photo ? shotLabel : "Start" });
 	const retry = el("button", { type: "button", className: "plain", textContent: "Try again", hidden: true });
 	const nophoto = el("button", { type: "button", className: "plain", textContent: "Continue without a photo", hidden: true });
 	const skip = el("button", { type: "button", className: "plain", textContent: "Continue without saving", hidden: true });
 	const msg = el("p", { className: "err", hidden: true, role: "alert" });
 	const greet = me.firstName || me.name || me.email.split("@")[0];
-	const intro = later ? `Your instructor started the attendance for ${a!.name}.`
+	const intro = later ? (again ? `Your instructor asks for a new photo for ${a!.name}.` : `Your instructor started the attendance for ${a!.name}.`)
 		: "Your Linux machine is starting. Meanwhile, please check your details and tell us what you are going to work on.";
 	const extra: Node[] = [];
-	if (photo) extra.push(el("p", { className: "note", textContent: `This form marks your attendance for ${a!.name}. It takes one photo with your camera to confirm that you are in class. Only your instructor sees the photo. It is kept only the hours needed for your instructor to confirm that you are who you say you are: then it is deleted, and in any case after ${a!.photoHours ?? 48} hours. Your attendance mark stays.` }), cam!.box);
+	if (again) extra.push(el("p", { className: "mark", textContent: `Your attendance for ${a!.name} is recorded: ${markText(a!.mark!)}. Your instructor asks for a new photo to confirm that it is you; the mark does not change.` }));
+	if (photo) extra.push(el("p", { className: "note", textContent: `${again ? "This form takes" : `This form marks your attendance for ${a!.name}. It takes`} one photo with your camera to confirm that you are in class. Only your instructor sees the photo. It is kept only the hours needed for your instructor to confirm that you are who you say you are: then it is deleted, and in any case after ${a!.photoHours ?? 48} hours. Your attendance mark stays.` }), cam!.box);
 	else if (a?.mark) extra.push(el("p", { className: "mark", textContent: `Your attendance for ${a.name} is recorded: ${markText(a.mark)}.` }));
 	const form = el("form", { noValidate: false },
 		el("div", { className: "body" },
@@ -225,7 +232,7 @@ function openForm(base: string, me: Me, later: boolean): void {
 	dlg.addEventListener("cancel", (e) => { if (!mayClose) e.preventDefault(); });
 	skip.addEventListener("click", done);
 
-	const fail = (text: string, label = photo ? "Take the photo and start" : "Start") => {
+	const fail = (text: string, label = photo ? shotLabel : "Start") => {
 		msg.textContent = text;
 		msg.hidden = false;
 		submit.textContent = label;
@@ -253,7 +260,7 @@ function openForm(base: string, me: Me, later: boolean): void {
 		}
 		if (!r.ok) throw new Error(`HTTP ${r.status}`);
 		const m = await r.json() as Mark;
-		KW.ui?.toast(`Attendance for ${a!.name}: ${markText(m)}`, { ms: 8000 });
+		KW.ui?.toast(again && shot ? `Your new photo for ${a!.name} is sent.` : `Attendance for ${a!.name}: ${markText(m)}`, { ms: 8000 });
 		done();
 		return true;
 	};

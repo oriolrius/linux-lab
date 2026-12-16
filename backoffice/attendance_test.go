@@ -315,7 +315,7 @@ func TestAttendancePhotoRetention(t *testing.T) {
 		t.Fatal("another photo went")
 	}
 	// An old photo expires; a new one stays.
-	if _, err := r.s.store.db.Exec(`UPDATE attendance_mark SET marked_at = ? WHERE email = ?`, ts(time.Now().Add(-49*time.Hour)), "joan.puig@campus.example"); err != nil {
+	if _, err := r.s.store.db.Exec(`UPDATE attendance_photo SET taken_at = ? WHERE email = ?`, ts(time.Now().Add(-49*time.Hour)), "joan.puig@campus.example"); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := r.s.store.ExpirePhotos(t.Context(), time.Now().Add(-48*time.Hour)); err != nil || n != 1 {
@@ -336,5 +336,93 @@ func TestAttendancePhotoRetention(t *testing.T) {
 	_ = r.s.store.db.QueryRow(`SELECT count(*) FROM attendance_photo`).Scan(&n)
 	if n != 0 {
 		t.Fatalf("%d photos left", n)
+	}
+}
+
+func TestAttendanceRetake(t *testing.T) {
+	r := newPollRig(t)
+	g := r.group("Class A", "ana.lopez@campus.example", "joan.puig@campus.example", "marta.vila@campus.example")
+	a := r.session("Session 1", g, time.Now().Add(-time.Minute), 10*time.Minute, 30*time.Minute, time.Hour)
+	path := fmt.Sprintf("/api/student/attendance/%d", a.ID)
+	r.raw("ana.lopez@campus.example", path, "image/png", testPNG(t))
+	r.raw("joan.puig@campus.example", path+"?nophoto=1", "", nil)
+	r.admin("POST", fmt.Sprintf("/api/attendance/%d/verify", a.ID), map[string]any{"emails": []string{"ana.lopez@campus.example"}}, nil)
+	next := r.page("ana.lopez@campus.example", "00000000-0000-4000-8000-000000000001")
+	if m := next(); m != nil {
+		t.Fatalf("marked: %+v", m)
+	}
+
+	// One student: the photo state starts again, the mark stays, the page gets the notice.
+	var out map[string]int
+	if c := r.admin("POST", fmt.Sprintf("/api/attendance/%d/retake", a.ID), map[string]any{"emails": []string{"ana.lopez@campus.example", "marta.vila@campus.example"}}, &out); c != 200 || out["asked"] != 1 {
+		t.Fatalf("retake: %d %v", c, out)
+	}
+	if m := next(); m == nil || m.Type != "attendance" {
+		t.Fatalf("notice: %+v", m)
+	}
+	m := r.list(a.ID)["ana.lopez@campus.example"]
+	if m.RetakeBy != "daniel.reyes" || m.VerifiedBy != "" || m.PhotoGone != "" || m.State != "present" {
+		t.Fatalf("after retake: %+v", m)
+	}
+	if mark := r.me("ana.lopez@campus.example")["attendance"].(map[string]any)["mark"].(map[string]any); mark["retake"] != true {
+		t.Fatalf("me: %v", mark)
+	}
+	// No camera: the request stays.
+	if _, body := r.raw("ana.lopez@campus.example", path+"?nophoto=1", "", nil); !strings.Contains(body, `"retake":true`) {
+		t.Fatalf("nophoto: %s", body)
+	}
+	// The new photo ends it; the state and the time of the mark stay.
+	if _, body := r.raw("ana.lopez@campus.example", path, "image/png", testPNG(t)); !strings.Contains(body, `"retake":false`) || !strings.Contains(body, `"photo":true`) {
+		t.Fatalf("new photo: %s", body)
+	}
+	if m2 := r.list(a.ID)["ana.lopez@campus.example"]; !m2.Photo || m2.State != "present" || !m2.Marked.Equal(m.Marked) {
+		t.Fatalf("after the new photo: %+v", m2)
+	}
+	// A photo without a request changes nothing.
+	r.raw("joan.puig@campus.example", path, "image/png", testPNG(t))
+	if r.list(a.ID)["joan.puig@campus.example"].Photo {
+		t.Fatal("a photo without a request")
+	}
+
+	// The whole class: everyone with a mark of their own.
+	if c := r.admin("POST", fmt.Sprintf("/api/attendance/%d/retake", a.ID), map[string]any{}, &out); c != 200 || out["asked"] != 2 {
+		t.Fatalf("retake all: %d %v", c, out)
+	}
+	// The new photo's own time counts for the expiry, not the mark's.
+	r.raw("joan.puig@campus.example", path, "image/png", testPNG(t))
+	if _, err := r.s.store.db.Exec(`UPDATE attendance_mark SET marked_at = ?`, ts(time.Now().Add(-49*time.Hour))); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := r.s.store.ExpirePhotos(t.Context(), time.Now().Add(-48*time.Hour)); err != nil || n != 0 {
+		t.Fatalf("expire: %d %v", n, err)
+	}
+
+	// Not after the end.
+	b := r.session("Session 0", r.group("Class B", "marc.soler@campus.example"), time.Now().Add(-3*time.Hour), 10*time.Minute, 30*time.Minute, time.Hour)
+	if c := r.admin("POST", fmt.Sprintf("/api/attendance/%d/retake", b.ID), map[string]any{}, nil); c != 409 {
+		t.Fatalf("retake after the end: %d", c)
+	}
+}
+
+func TestAttendanceBatchState(t *testing.T) {
+	r := newPollRig(t)
+	g := r.group("Class A", "ana.lopez@campus.example", "joan.puig@campus.example")
+	a := r.session("Session 1", g, time.Now().Add(-time.Minute), 10*time.Minute, 30*time.Minute, time.Hour)
+	var out map[string]int
+	if c := r.admin("POST", fmt.Sprintf("/api/attendance/%d/marks", a.ID), map[string]any{"emails": []string{"ana.lopez@campus.example", "Joan.Puig@campus.example"}, "state": "excused"}, &out); c != 200 || out["changed"] != 2 {
+		t.Fatalf("batch: %d %v", c, out)
+	}
+	l := r.list(a.ID)
+	if l["ana.lopez@campus.example"].State != "excused" || l["joan.puig@campus.example"].State != "excused" || l["joan.puig@campus.example"].ChangedBy != "daniel.reyes" {
+		t.Fatalf("list: %+v", l)
+	}
+	for name, body := range map[string]any{
+		"no emails": map[string]any{"state": "late"},
+		"bad state": map[string]any{"emails": []string{"ana.lopez@campus.example"}, "state": "gone"},
+		"bad email": map[string]any{"emails": []string{"nobody"}, "state": "late"},
+	} {
+		if c := r.admin("POST", fmt.Sprintf("/api/attendance/%d/marks", a.ID), body, nil); c != 400 {
+			t.Errorf("%s: %d", name, c)
+		}
 	}
 }
