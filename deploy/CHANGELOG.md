@@ -1,3 +1,9 @@
+## console-v2.7.0 (2026-12-16)
+
+### Feat
+
+- **backoffice**: preview the live slide on the page Now
+
 ## console-v2.6.0 (2026-12-16)
 
 ### Feat
