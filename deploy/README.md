@@ -258,8 +258,8 @@ and Services (tabs AWS sandbox, LLM usage, Tailnet, Kurento). Each page keeps it
   characters or more; without it there is no `/api/deck/`). A deck has no login, so the
   instructors' oauth2-proxy needs `--skip-auth-route=^/api/deck/`; the rest stays behind the
   login. The token opens nothing else: the groups' names and sizes, and the polls.
-- Links to the asciinema server and to the docs (the brand pack's `asciinemaUrl` and
-  `docsUrl`).
+- Links to the asciinema server, as the last tab of Services, and to the docs, in the menu
+  (the brand pack's `asciinemaUrl` and `docsUrl`).
 - Kurento (`#/kurento`, `backoffice/kurento_admin.go`): the media server's state now, from a
   sample each `KURENTO_SAMPLE` (15 s) of its ServerManager: version, CPU, memory, each desktop
   stream with its student, bit rate, lost packets, jitter, recorder and viewers, the stale

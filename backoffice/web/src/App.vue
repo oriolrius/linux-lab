@@ -87,13 +87,13 @@ watch(page, () => {
           {{ s.label }}
         </a>
         <span class="nav-sep" aria-hidden="true"></span>
-        <a v-if="brand.asciinemaUrl" :href="brand.asciinemaUrl" target="_blank" rel="noopener noreferrer" aria-label="asciinema (opens in a new tab)">asciinema <span aria-hidden="true">↗</span></a>
         <a v-if="brand.docsUrl" :href="brand.docsUrl" target="_blank" rel="noopener noreferrer" aria-label="Docs (opens in a new tab)">Docs <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
     <div v-if="section.tabs.length > 1" class="subnav">
       <nav class="subnav-inner" :aria-label="section.label">
         <a v-for="t in section.tabs" :key="t.page" :href="t.href" :aria-current="t === tab ? (t.page === page ? 'page' : 'location') : undefined">{{ t.label }}</a>
+        <a v-if="section.label === 'Services' && brand.asciinemaUrl" :href="brand.asciinemaUrl" target="_blank" rel="noopener noreferrer" aria-label="asciinema (opens in a new tab)">asciinema <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
