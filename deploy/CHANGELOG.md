@@ -1,3 +1,10 @@
+## console-v2.6.0 (2026-12-16)
+
+### Feat
+
+- **slidev-addon**: controls in the navigation bar, poll answers on the slide
+- **backoffice**: join slides and polls in presentations, in one Class section
+
 ## console-v2.5.0 (2026-12-16)
 
 ### Feat
