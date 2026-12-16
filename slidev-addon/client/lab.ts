@@ -15,7 +15,7 @@ export const live = import.meta.env.DEV
 /** The text size, from the deck's canvas: a theme for a 1920 px canvas has other sizes than one for 980 px. */
 export const size = computed(() => `${slideWidth.value * 0.018}px`)
 
-interface Entry { state: State | null; failed: string; users: number; timer?: ReturnType<typeof setTimeout> }
+export interface Entry { state: State | null; failed: string; users: number; timer?: ReturnType<typeof setTimeout> }
 const entries = new Map<string, Entry>()
 
 function entry(key: string): Entry {

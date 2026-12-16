@@ -5,10 +5,11 @@
 //   /__linuxlab/slide; the server passes it to Linux Lab while a broadcast is live. The server
 //   refuses other browsers (403): then this window stops sending.
 // - In a student's lab (the build, client/follow.ts): the deck goes where the lab says, and
-//   back there after a key, a swipe or a click. The navigation bar is hidden.
+//   back there after a key, a swipe or a click. The navigation bar is hidden. The lab sends the
+//   deck's polls too, which LabPoll shows on its slide.
 import { useNav } from '@slidev/client'
 import { watch } from 'vue'
-import { type At, follow, fromLab } from '../client/follow'
+import { type At, follow, framePolls, fromLab, toLab } from '../client/follow'
 
 function report() {
   const { currentSlideNo, clicks, isPrintMode, isEmbedded, isPlaying, isPresenter } = useNav()
@@ -37,13 +38,14 @@ function followLab() {
     if (target && (currentSlideNo.value !== target.page || clicks.value !== target.clicks)) void go(target.page, target.clicks)
   }
   addEventListener('message', (e) => {
-    const at = fromLab(e)
-    if (!at) return
-    target = at
+    const m = fromLab(e)
+    if (m?.polls) framePolls.value = m.polls
+    if (!m?.at) return
+    target = m.at
     align()
   })
   watch([currentSlideNo, clicks], () => setTimeout(align, 0))
-  window.parent.postMessage({ target: 'linuxlab', ready: true }, location.origin)
+  toLab({ ready: true, polls: true })
 }
 
 export default function setupLinuxLab() {

@@ -3,10 +3,13 @@
 <!-- A poll that the students answer in their Linux Lab. The props are the ones of
      slidev-component-poll's <Poll>, so a deck changes the tag only; the answers come from
      `answers` or, with markdown, from the slot. The others of its props change nothing here:
-     the answers are always anonymous, one for each student, and the instructor opens and closes. -->
+     the answers are always anonymous, one for each student, and the instructor opens and closes.
+     In a student's lab (the broadcast build, client/follow.ts) the student answers on the slide:
+     the lab sends this deck's polls, and the one with this key takes the answer. -->
 <script setup lang="ts">
 import { useIsSlideActive, useNav } from '@slidev/client'
-import { Comment, computed, Fragment, h, isVNode, ref, Text, useSlots, type VNode } from 'vue'
+import { Comment, computed, Fragment, h, isVNode, ref, Text, useSlots, watch, type VNode } from 'vue'
+import { follow, framePolls, toLab } from '../client/follow'
 import { lab, live, size, useLab, type Answer } from '../client/lab'
 import LabGroup from './LabGroup.vue'
 
@@ -77,6 +80,34 @@ const launch = () => act(() => lab('launch', {
   correct: correct.value,
 }))
 const close = () => act(() => lab('close', { id: poll.value!.id }))
+
+// The student's side, in the lab's frame.
+const mine = computed(() => (follow ? framePolls.value.findLast(p => p.key === key && p.answers === shown.value.length) ?? null : null))
+const choosing = computed(() => mine.value?.state === 'open')
+const picked = ref<number[]>([])
+watch(() => mine.value?.id, () => { picked.value = [] })
+watch([() => mine.value?.id, active], ([id, on]) => { if (id !== undefined && on) toLab({ pollSeen: id }) }, { immediate: true })
+const isChosen = (i: number) => (choosing.value ? picked.value : mine.value?.chosen ?? []).includes(i)
+function pick(i: number) {
+  if (!choosing.value) return
+  const m = mine.value!
+  picked.value = m.multiple ? (picked.value.includes(i) ? picked.value.filter(x => x !== i) : [...picked.value, i]) : [i]
+}
+function send() {
+  if (choosing.value && picked.value.length) toLab({ answer: { id: mine.value!.id, chosen: [...picked.value].sort((a, b) => a - b) } })
+}
+const shows = computed(() => {
+  const m = mine.value
+  return m?.closed && m.correct.length ? m.correct : correct.value.length && reveal.value ? correct.value : []
+})
+const studentNote = computed(() => {
+  const m = mine.value
+  if (!m) return ''
+  if (m.state === 'sending') return 'Sending…'
+  if (m.state === 'sent') return m.closed ? 'Your answer was sent. The poll is closed.' : 'Your answer was sent.'
+  if (m.state === 'missed') return 'The poll closed before your answer.'
+  return m.multiple ? 'Choose one or more answers, then Send.' : 'Choose an answer, then Send.'
+})
 </script>
 
 <template>
@@ -84,12 +115,21 @@ const close = () => act(() => lab('close', { id: poll.value!.id }))
     <div class="lab-poll__question">{{ question }}</div>
     <!-- Not <ul>, <li> and <p>: themes style those, some with !important. -->
     <div ref="list" class="lab-poll__answers" role="list">
-      <div v-for="(a, i) in shown" :key="i" class="lab-poll__answer" role="listitem" :class="{ 'is-correct': reveal && correct.includes(i), 'is-other': reveal && !correct.includes(i) }">
+      <div v-for="(a, i) in shown" :key="i" class="lab-poll__answer" role="listitem"
+        :class="{ 'is-correct': mine ? shows.includes(i) : reveal && correct.includes(i), 'is-other': mine ? shows.length > 0 && !shows.includes(i) : reveal && !correct.includes(i), 'is-chosen': mine && isChosen(i), 'is-choice': choosing }"
+        @click.stop="pick(i)">
+        <span v-if="mine" class="lab-poll__pick" :role="choosing ? (mine.multiple ? 'checkbox' : 'radio') : undefined" :aria-checked="choosing ? isChosen(i) : undefined"
+          :tabindex="choosing ? 0 : undefined" :aria-label="choosing ? `Answer ${i + 1}` : undefined" @keydown.enter.space.prevent.stop="pick(i)">{{ isChosen(i) ? (mine.multiple ? '☑' : '◉') : (mine.multiple ? '☐' : '○') }}</span>
         <span class="lab-poll__bar" :style="{ width: `${share(i)}%` }" aria-hidden="true" />
         <span class="lab-poll__text"><template v-if="typeof a === 'string'">{{ a }}</template><Content v-else :of="a" /></span>
-        <span v-if="reveal && correct.includes(i)" class="lab-poll__mark">✓</span>
+        <span v-if="mine ? shows.includes(i) : reveal && correct.includes(i)" class="lab-poll__mark">✓</span>
         <span v-if="result" class="lab-poll__n">{{ share(i) }}% <small>({{ result.counts[i] }})</small></span>
       </div>
+    </div>
+    <div v-if="mine" class="lab-poll__foot" @click.stop @keydown.stop>
+      <button v-if="choosing || mine.state === 'sending'" type="button" :disabled="!choosing || !picked.length" @click="send">Send</button>
+      <span class="lab-poll__status" role="status">{{ studentNote }}</span>
+      <span v-if="mine.error" role="alert" class="lab-poll__error">{{ mine.error }}</span>
     </div>
     <div v-if="live && !isPrintMode" class="lab-poll__foot" @click.stop @keydown.stop>
       <span v-if="poll" class="lab-poll__status" role="status">
@@ -123,6 +163,11 @@ const close = () => act(() => lab('close', { id: poll.value!.id }))
 .lab-poll__n small { font-weight: 400; }
 .is-correct { border-color: var(--lab) !important; }
 .is-other { opacity: .55; }
+.is-choice { cursor: pointer; }
+.is-choice:hover { background: color-mix(in srgb, var(--lab) 10%, transparent); }
+.is-chosen { border-color: var(--lab) !important; background: color-mix(in srgb, var(--lab) 16%, transparent); }
+.lab-poll__pick { position: relative; flex: none; font-size: 1.1em; line-height: 1; }
+.lab-poll__pick:focus-visible { outline: 2px solid var(--lab); outline-offset: 2px; border-radius: .2em; }
 .lab-poll__foot { display: flex; flex-wrap: wrap; align-items: center; gap: .5em 1.2em; margin-top: .7em; }
 .lab-poll__status, .lab-poll__error { font-size: .75em; }
 .lab-poll__error { color: #c62828; }

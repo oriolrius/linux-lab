@@ -1,6 +1,6 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (C) 2026 Oriol Rius -->
-<!-- On every slide of the instructor's browser while the deck is broadcast (LabBroadcast.vue):
+<!-- On every slide of the instructor's browser while the deck is broadcast (client/CastPanel.vue):
      a small LIVE badge, with how many students watch. Nothing elsewhere, nothing in a build. -->
 <script setup lang="ts">
 import { useNav } from '@slidev/client'

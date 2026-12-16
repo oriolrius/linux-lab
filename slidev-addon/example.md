@@ -8,9 +8,7 @@ linuxLab:
 
 # Linux Lab polls
 
-<LabGroup />
-
-<LabBroadcast />
+The screen button of the navigation bar opens the **Linux Lab** panel: the group, and the slides in the students' labs.
 
 ---
 

@@ -42,8 +42,9 @@ The token stays in the Slidev server. No browser gets it, and it is not in a bui
 1. In the backoffice, **Students** → **Import**: paste the class list or choose its CSV file, and make a group with it.
 2. Start the deck. The terminal prints a **control link**. Open it once in the browser that
    presents: only that browser (or one on the same computer) can launch and close polls.
-3. Choose the group on any poll, or on a slide with `<LabGroup />`. The choice is for all the
-   polls of the deck, and it stays when the server starts again.
+3. Choose the group in the **Linux Lab** panel of the navigation bar, on any poll, or on a slide
+   with `<LabGroup />`. The choice is for the slides and all the polls of the deck, and it stays
+   when the server starts again.
 4. Click **Launch poll**. Click **Close poll** to stop the answers; a question with a
    `correctAnswer` then shows it, on the slide and to each student.
 
@@ -70,14 +71,12 @@ The token stays in the Slidev server. No browser gets it, and it is not in a bui
 | `correctAnswer` | the index of the correct answer (from 0), or an array of them |
 | `id` | finds the poll after a reload; the question by default, so two polls with the same question need one |
 
-### Broadcast the slides
+### Show the slides in the lab
 
-```md
-<LabBroadcast />
-```
-
-On a slide (the first one, for example), only for the instructor's browser: the group and
-**Broadcast slides**. The Slidev server then:
+The deck needs nothing for it. In the instructor's browser, Slidev's navigation bar (bottom left;
+in the presenter view, below the slide) has one more button, a screen: it opens the **Linux Lab**
+panel, with the group and **Show slides**. `<LabBroadcast />` on a slide shows the same controls.
+The Slidev server then:
 
 1. builds the deck (`slidev build --without-notes --router-mode memory`: no speaker notes, and a
    URL that does not move), in a few seconds;
@@ -87,10 +86,14 @@ On a slide (the first one, for example), only for the instructor's browser: the 
 
 Then each slide and each click of yours, in the slide show or in the presenter view, goes to the
 students. Their keys, swipes and the navigation bar do nothing: the deck goes back to your slide.
-A **LIVE** badge with the number of students who watch shows on your slides; the backoffice page
-**Slides** lists them, and the students of the group who do not watch. **Update (new build)**
-sends your edits (a new build); **Stop** closes the slides in the labs. The broadcast stays when
-the Slidev server or the backoffice starts again. A poll opens over the slides, and the slides come back after it.
+A **LIVE** badge with the number of students who watch shows on your slides, and on the panel's
+button; the backoffice page **Class** → **Now** lists them, and the students of the group who
+do not watch. **Update (new build)** sends your edits (a new build); **Stop** closes the slides
+in the labs. The broadcast stays when the Slidev server or the backoffice starts again.
+
+A poll that you launch while the slides show is answered on its slide, in the students' labs:
+they choose, click **Send**, and see the correct answer when you close it. A lab with an older
+build (addon 0.2) opens the poll over the slides instead.
 
 [example.md](https://github.com/oriolrius/linux-lab/blob/main/slidev-addon/example.md) has one slide of each type.
 

@@ -5,9 +5,12 @@
 // the control WebSocket (control.ts) and opens in the Web window (webview.ts,
 // lab://poll; components/Poll.tsx is the view). The student sends one answer,
 // which the backoffice counts without the student's name. The backoffice sends
-// an open poll again on each connection until the student answers it.
+// an open poll again on each connection until the student answers it. A poll of
+// the deck whose slides show in the Web window is answered on the slide
+// (components/Slides.tsx): the window stays on the slides.
 import { createStore } from "./store.ts";
-import { openWeb, POLL_URL, web$ } from "./webview.ts";
+import { slidesTakePolls } from "./slides.ts";
+import { openWeb, POLL_URL, SLIDES_URL, web$ } from "./webview.ts";
 
 export interface PollAnswer { text: string; html?: string }
 export interface Poll {
@@ -16,6 +19,9 @@ export interface Poll {
 	answers: PollAnswer[];
 	multiple?: boolean;
 	correct?: number[];
+	/** The deck that launched it, and the poll's key in the deck: its slide can take the answer. */
+	deck?: string;
+	key?: string;
 }
 export interface PollEntry extends Poll {
 	/** open: waits for the student; sending; sent; missed: it closed before an answer. */
@@ -50,7 +56,8 @@ const post = (id: number, what: string, body: unknown) => fetch(`${__KW_STUDENT_
 export function pollArrived(p: Poll): void {
 	if (polls$.get().list.some((x) => x.id === p.id)) return; // a new connection sends it again
 	polls$.set((s) => ({ list: [...s.list, { ...p, state: "open" as const, chosen: [], closed: false }].slice(-20) }));
-	openWeb(web$.get().url === POLL_URL ? undefined : POLL_URL);
+	const url = web$.get().url;
+	openWeb(url === POLL_URL || (url === SLIDES_URL && slidesTakePolls(p.deck)) ? undefined : POLL_URL);
 }
 
 /** The poll shows: the backoffice counts this student as one who got it. */
