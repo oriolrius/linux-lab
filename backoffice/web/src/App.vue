@@ -18,9 +18,11 @@ import Kurento from './Kurento.vue'
 import Groups from './Groups.vue'
 import Import from './Import.vue'
 import Polls from './Polls.vue'
+import Attendance from './Attendance.vue'
+import AttendanceSession from './AttendanceSession.vue'
 import { route, withPlayer } from './route'
 
-type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'polls' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
+type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'attendance' | 'attendanceSession' | 'polls' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
 interface Tab { page: Page; label: string; href: string; also?: Page[] }
 interface Section { label: string; tabs: Tab[] }
 
@@ -31,6 +33,7 @@ const sections: Section[] = [
     { page: 'groups', label: 'Groups', href: '#/groups' },
     { page: 'import', label: 'Import', href: '#/groups/import' },
   ] },
+  { label: 'Attendance', tabs: [{ page: 'attendance', label: 'Attendance', href: '#/attendance', also: ['attendanceSession'] }] },
   { label: 'Polls', tabs: [{ page: 'polls', label: 'Polls', href: '#/polls' }] },
   { label: 'Services', tabs: [
     { page: 'aws', label: 'AWS sandbox', href: '#/aws', also: ['awsAccount'] },
@@ -46,6 +49,7 @@ const page = computed<Page>(() => {
   switch (a) {
     case 'students': return b ? 'student' : 'students'
     case 'groups': return b === 'import' ? 'import' : 'groups'
+    case 'attendance': return /^\d+$/.test(b ?? '') ? 'attendanceSession' : 'attendance'
     case 'aws': return /^\d{12}$/.test(b ?? '') ? 'awsAccount' : 'aws'
     case 'polls': case 'llm': case 'tailnet': case 'kurento': return a
     default: return 'live'
@@ -100,6 +104,8 @@ watch(page, () => {
     <Import v-else-if="page === 'import'" />
     <Groups v-else-if="page === 'groups'" />
     <Polls v-else-if="page === 'polls'" />
+    <AttendanceSession v-else-if="page === 'attendanceSession'" :id="arg!" />
+    <Attendance v-else-if="page === 'attendance'" />
     <AwsAccount v-else-if="page === 'awsAccount'" :id="arg!" />
     <Aws v-else-if="page === 'aws'" />
     <Student v-else-if="page === 'student'" :email="arg!" />

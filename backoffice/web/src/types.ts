@@ -99,3 +99,15 @@ export interface Poll {
   id: number; deck: string; key: string; question: string; answers: { text: string; html?: string }[]; multiple: boolean; correct: number[]
   groupId: number; group: string; opened: string; closed?: string; sent: number; answered: number; counts: number[]
 }
+/** An attendance session (attendance.go); counts: the marks by state (the list only). */
+export interface Attendance {
+  id: number; name: string; groupId: number; group: string
+  startsAt: string; presentUntil: string; lateUntil: string; endsAt: string
+  counts?: Record<string, number>
+}
+/** state: present, late, absent or excused; empty: no mark yet. marked: when the student sent the form. */
+export interface AttendanceMark {
+  email: string; name: string; state: string; marked: string; photo: boolean; changedBy?: string; changed: string
+  /** verifiedBy: the instructor who confirmed the student's identity; photoGone: verified or expired. */
+  verifiedBy?: string; verified: string; photoGone?: string
+}

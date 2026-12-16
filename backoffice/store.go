@@ -108,6 +108,9 @@ func OpenStore(path string) (*Store, error) {
 	if err == nil {
 		err = st.migratePolls()
 	}
+	if err == nil {
+		err = st.migrateAttendance()
+	}
 	if err != nil {
 		db.Close()
 		return nil, err

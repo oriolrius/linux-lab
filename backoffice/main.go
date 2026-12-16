@@ -22,7 +22,8 @@
 // A setting that names a deployment's hosts, realm, bucket or accounts has no default: the
 // backoffice stops at the start when the feature that needs it is on and it is empty.
 //
-// Environment: UI_ADDR, PRESENCE_ADDR, PRESENCE_TTL (default 90s), ALLOWED_USERS (the user names that may use the
+// Environment: UI_ADDR, PRESENCE_ADDR, PRESENCE_TTL (default 90s), ATTENDANCE_PHOTO_TTL (default 48h: the
+// longest time an attendance photo stays when the instructor does not confirm it; attendance.go), ALLOWED_USERS (the user names that may use the
 // UI listener; empty: nobody), KC_CLIENT_SECRET_FILE (empty: no Keycloak data) with KC_URL and KC_REALM (the
 // students' realm; no defaults), KC_CLIENT_ID, CONSOLE_CLIENT_ID (console),
 // EMAIL_DOMAINS (comma-separated; the registered accounts are the users with an email there; empty: all the realm's users), DB_PATH (SQLite, default /data/backoffice.db),
@@ -108,23 +109,25 @@ func list(v string) (out []string) {
 }
 
 type server struct {
-	presence  *Presence
-	kc        *Keycloak
-	allowed   map[string]bool
-	started   time.Time
-	store     *Store
-	practices []string
-	asc       *Asciinema
-	desk      *Desktops
-	isb       *ISB
-	scan      *Scanner
-	tailnet   *Tailnet
-	kmsMon    *kmsMonitor   // the Kurento sampler (kurento_admin.go); nil without desktops
-	kmsEvery  time.Duration // its period
-	llm       *LiteLLM
-	seats     *Seats
-	ctl       *Control
-	deckToken string // the decks' token (polls.go); empty: no /api/deck/
+	presence    *Presence
+	kc          *Keycloak
+	allowed     map[string]bool
+	started     time.Time
+	store       *Store
+	practices   []string
+	asc         *Asciinema
+	desk        *Desktops
+	isb         *ISB
+	scan        *Scanner
+	tailnet     *Tailnet
+	kmsMon      *kmsMonitor   // the Kurento sampler (kurento_admin.go); nil without desktops
+	kmsEvery    time.Duration // its period
+	llm         *LiteLLM
+	seats       *Seats
+	ctl         *Control
+	deckToken   string        // the decks' token (polls.go); empty: no /api/deck/
+	att         attNotices    // the pages told of an attendance session (attendance.go)
+	attPhotoTTL time.Duration // ATTENDANCE_PHOTO_TTL: how long an unconfirmed photo stays
 
 	liveMu    sync.Mutex
 	producers map[int64]int // terminal_stream id -> open producer connections
@@ -139,6 +142,9 @@ func main() {
 		log.Fatalf("PRESENCE_TTL: %v", err)
 	}
 	s := &server{presence: NewPresence(ttl), seats: NewSeats(), allowed: map[string]bool{}, started: time.Now(), producers: map[int64]int{}}
+	if s.attPhotoTTL, err = time.ParseDuration(env("ATTENDANCE_PHOTO_TTL", "48h")); err != nil || s.attPhotoTTL < time.Hour {
+		log.Fatalf("ATTENDANCE_PHOTO_TTL: %q (at least 1h)", env("ATTENDANCE_PHOTO_TTL", "48h"))
+	}
 	for _, p := range strings.Split(env("PRACTICES", "P1,P2,P3"), ",") {
 		if p = strings.TrimSpace(p); p != "" {
 			s.practices = append(s.practices, p)
@@ -245,6 +251,7 @@ func main() {
 	if s.kc != nil {
 		go s.pollKeycloak(ctx)
 	}
+	go s.watchAttendance(ctx)
 	if s.kmsMon != nil {
 		go s.watchKurento(ctx, s.kmsEvery)
 		if s.desk.objects != nil {
@@ -370,6 +377,11 @@ func (s *server) presenceHandler() http.Handler {
 		if c, err := s.store.LastFor(r.Context(), email); err == nil && c != nil {
 			out["last"] = c.Practice
 		}
+		if a, err := s.studentAttendance(r.Context(), email); err != nil {
+			log.Printf("attendance: %v", err)
+		} else if a != nil {
+			out["attendance"] = a
+		}
 		writeJSON(w, out)
 	})
 	s.studentStreamRoutes(mux)
@@ -381,6 +393,7 @@ func (s *server) presenceHandler() http.Handler {
 	s.studentAWSRoutes(mux)
 	s.studentFrameRoutes(mux)
 	s.studentPollRoutes(mux)
+	s.studentAttendanceRoutes(mux)
 	mux.HandleFunc("POST /api/student/practice", func(w http.ResponseWriter, r *http.Request) {
 		email := r.Header.Get("X-Forwarded-Email")
 		if email == "" {
@@ -391,7 +404,15 @@ func (s *server) presenceHandler() http.Handler {
 			Practice string `json:"practice"`
 			Tab      string `json:"tab"`
 		}
-		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&in); err != nil || !contains(s.practices, in.Practice) {
+		if err := json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&in); err != nil {
+			http.Error(w, "bad practice", http.StatusBadRequest)
+			return
+		}
+		// While an attendance session is on, its name is the only workshop (attendance.go).
+		if ok, err := s.practiceAllowed(r.Context(), email, in.Practice); err != nil {
+			storeErr(w, err)
+			return
+		} else if !ok {
 			http.Error(w, "bad practice", http.StatusBadRequest)
 			return
 		}
@@ -444,6 +465,7 @@ func (s *server) uiHandler() http.Handler {
 	s.adminControlRoutes(mux)
 	s.adminGroupRoutes(mux)
 	s.adminPollRoutes(mux)
+	s.adminAttendanceRoutes(mux)
 	s.adminTailnetRoutes(mux)
 	s.adminKurentoRoutes(mux)
 	s.adminLLMRoutes(mux)

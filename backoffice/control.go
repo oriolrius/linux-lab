@@ -145,6 +145,7 @@ func (s *server) studentControlRoutes(mux *http.ServeMux) {
 		}
 		// And a student who connects while a poll is open gets it.
 		s.pushOpenPolls(r.Context(), email, p)
+		s.notifyAttendance(r.Context(), map[string][]*ctlPage{email: {p}})
 		ctx, cancel := context.WithCancel(r.Context())
 		defer cancel()
 		go func() {
