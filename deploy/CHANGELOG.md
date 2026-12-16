@@ -1,3 +1,9 @@
+## console-v2.4.0 (2026-12-16)
+
+### Feat
+
+- **backoffice**: ask students for a new attendance photo, and act on many at once
+
 ## console-v2.3.0 (2026-12-16)
 
 ### Feat
