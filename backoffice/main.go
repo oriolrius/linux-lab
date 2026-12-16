@@ -60,7 +60,7 @@
 // Tailnet (tailnet.go): HEADSCALE_URL (empty: off), HEADSCALE_API_KEY_FILE, TAILNET_TAG, TAILNET_KEY_TTL,
 // TAILNET_KEYS_PER_HOUR, TAILNET_PUBLIC_URL, TAILNET_DOMAIN.
 // Polls and slides from a Slidev deck (polls.go, slides.go): DECK_TOKEN_FILE (the decks' token, 32 characters or more;
-// empty: no /api/deck/), SLIDES_DIR (the broadcasts' builds, emptied at the start; default: slides beside DB_PATH).
+// empty: no /api/deck/), SLIDES_DIR (the builds of the broadcasts; default: slides beside DB_PATH).
 // Codewhale's LiteLLM keys and their usage (codewhale.go): LITELLM_URL (empty: off), LITELLM_MASTER_KEY_FILE,
 // LITELLM_PUBLIC_URL, LITELLM_MODELS (no default), LITELLM_MCP_SERVERS, LITELLM_MCP_URL.
 package main
@@ -158,7 +158,7 @@ func main() {
 		log.Fatalf("DB_PATH: %v", err)
 	}
 	s.ctl = NewControl(list(env("WS_ORIGINS", "")))
-	if s.slides, err = NewSlides(env("SLIDES_DIR", filepath.Join(filepath.Dir(env("DB_PATH", "/data/backoffice.db")), "slides"))); err != nil {
+	if s.slides, err = NewSlides(env("SLIDES_DIR", filepath.Join(filepath.Dir(env("DB_PATH", "/data/backoffice.db")), "slides")), s.store); err != nil {
 		log.Fatalf("SLIDES_DIR: %v", err)
 	}
 	if f := env("DECK_TOKEN_FILE", ""); f != "" {
@@ -473,6 +473,7 @@ func (s *server) uiHandler() http.Handler {
 	s.adminControlRoutes(mux)
 	s.adminGroupRoutes(mux)
 	s.adminPollRoutes(mux)
+	s.adminSlideRoutes(mux)
 	s.adminAttendanceRoutes(mux)
 	s.adminTailnetRoutes(mux)
 	s.adminKurentoRoutes(mux)

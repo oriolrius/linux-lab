@@ -12,25 +12,34 @@
 //   - PUT /api/deck/slides/{id}/files: the build, gzip of the JSON {files: [{path, data}]}
 //     (data in base64); index.html is needed
 //   - POST /api/deck/slides/{id}/start {group, page, clicks}: goes live for the group (0: every
-//     connected student); the deck's other live broadcast stops
+//     connected student); the deck's other live broadcast ends
 //   - POST /api/deck/slides/{id}/goto {page, clicks}: the instructor's slide and click
-//   - GET /api/deck/slides/{id}: the broadcast, and how many of its students are online
+//   - GET /api/deck/slides/{id}: the broadcast, how many of its students are online and how
+//     many watch
 //   - POST /api/deck/slides/{id}/stop: the end; the files are deleted
 //
 // The student's page gets {type: "slides", slides} on its control WebSocket (control.go) at the
 // start, at each goto and when it connects, and {type: "slidesEnd"} at the end. It frames the
 // deck from GET /api/student/slides/{id}/... (only for the students of the group, only while the
-// broadcast is live) and moves it with postMessage (web/src/slides.ts).
+// broadcast is live), moves it with postMessage (web/src/slides.ts), and says whether the slides
+// show: POST /api/student/slides/{id}/view {tab, on}. A tab whose control connection closes
+// watches no more.
 //
-// A broadcast lives in memory, its files in SLIDES_DIR: a restart of the backoffice ends them.
-// The build is the instructor's own code and runs in the students' page origin (a same-origin
-// frame, for the login cookie): only a program with the decks' token can upload one.
+// The instructors' page (UI listener): GET /api/slides (the live broadcasts with each student's
+// state, and the ended ones), POST /api/slides/{id}/stop, DELETE /api/slides/{id} (an ended one).
+//
+// The broadcasts are in the table slide_broadcast, their builds in SLIDES_DIR: a restart of the
+// backoffice keeps them. An ended broadcast keeps its row (deck, group, times, the most students
+// that watched at once) and loses its files. The build is the instructor's own code and runs in
+// the students' page origin (a same-origin frame, for the login cookie): only a program with the
+// decks' token can upload one.
 package main
 
 import (
 	"compress/gzip"
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -42,6 +51,7 @@ import (
 	"path"
 	"path/filepath"
 	"regexp"
+	"sort"
 	"strings"
 	"sync"
 	"time"
@@ -52,23 +62,26 @@ const (
 	slidesUploadMax  = 64 << 20               // the gzip body
 	slidesUnpackMax  = 192 << 20              // the JSON in it
 	slidesPendingTTL = time.Hour              // a broadcast that never went live
-	slidesMax        = 20
+	slidesMax        = 20                     // broadcasts not ended
+	slidesRecent     = 50                     // ended broadcasts on the instructors' page
 )
 
 var slideIDRe = regexp.MustCompile(`^[0-9a-f]{32}$`)
 
 // Broadcast is one run of a deck's slides.
 type Broadcast struct {
-	ID      string    `json:"id"`
-	Deck    string    `json:"deck"`
-	GroupID int64     `json:"groupId"`
-	Group   string    `json:"group"`
-	Page    int       `json:"page"`
-	Clicks  int       `json:"clicks"`
-	Ready   bool      `json:"ready"` // the files are there
-	Live    bool      `json:"live"`
-	Created time.Time `json:"created"`
-	Started time.Time `json:"started,omitzero"`
+	ID      string     `json:"id"`
+	Deck    string     `json:"deck"`
+	GroupID int64      `json:"groupId"`
+	Group   string     `json:"group"`
+	Page    int        `json:"page"`
+	Clicks  int        `json:"clicks"`
+	Ready   bool       `json:"ready"` // the files are there
+	Live    bool       `json:"live"`
+	Created time.Time  `json:"created"`
+	Started *time.Time `json:"started,omitempty"`
+	Ended   *time.Time `json:"ended,omitempty"`
+	Peak    int        `json:"peak"` // the most students that watched at once
 }
 
 // studentSlides is what the student's page gets.
@@ -80,22 +93,106 @@ type studentSlides struct {
 	Clicks int    `json:"clicks"`
 }
 
-// Slides holds the broadcasts.
+// Slides holds the broadcasts that did not end, and who watches them.
 type Slides struct {
 	dir string
+	db  *sql.DB
 	mu  sync.Mutex
 	all map[string]*Broadcast
+	// views: broadcast -> email -> tab -> since: the tabs whose Web window shows the slides.
+	views map[string]map[string]map[string]time.Time
 }
 
-// NewSlides empties dir: the broadcasts of an earlier run ended with it.
-func NewSlides(dir string) (*Slides, error) {
-	if err := os.RemoveAll(dir); err != nil {
+func (s *Store) migrateSlides() error {
+	_, err := s.db.Exec(`CREATE TABLE IF NOT EXISTS slide_broadcast (
+		id TEXT PRIMARY KEY,
+		deck TEXT NOT NULL,
+		group_id INTEGER NOT NULL DEFAULT 0,
+		group_name TEXT NOT NULL DEFAULT '',
+		page INTEGER NOT NULL DEFAULT 1,
+		clicks INTEGER NOT NULL DEFAULT 0,
+		ready INTEGER NOT NULL DEFAULT 0,
+		live INTEGER NOT NULL DEFAULT 0,
+		created_at TEXT NOT NULL,
+		started_at TEXT NOT NULL DEFAULT '',
+		ended_at TEXT NOT NULL DEFAULT '',
+		peak INTEGER NOT NULL DEFAULT 0
+	);
+	CREATE INDEX IF NOT EXISTS slide_broadcast_ended ON slide_broadcast(ended_at, started_at);`)
+	return err
+}
+
+func scanBroadcasts(rows *sql.Rows, err error) ([]Broadcast, error) {
+	if err != nil {
 		return nil, err
 	}
+	defer rows.Close()
+	var out []Broadcast
+	for rows.Next() {
+		var b Broadcast
+		var created, started, ended string
+		if err := rows.Scan(&b.ID, &b.Deck, &b.GroupID, &b.Group, &b.Page, &b.Clicks, &b.Ready, &b.Live, &created, &started, &ended, &b.Peak); err != nil {
+			return nil, err
+		}
+		b.Created, _ = time.Parse(time.RFC3339Nano, created)
+		b.Started, b.Ended = pts(started), pts(ended)
+		out = append(out, b)
+	}
+	return out, rows.Err()
+}
+
+const broadcastCols = `id, deck, group_id, group_name, page, clicks, ready, live, created_at, started_at, ended_at, peak`
+
+// NewSlides reads the broadcasts that did not end, and deletes the files of the others.
+func NewSlides(dir string, st *Store) (*Slides, error) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return nil, err
 	}
-	return &Slides{dir: dir, all: map[string]*Broadcast{}}, nil
+	h := &Slides{dir: dir, db: st.db, all: map[string]*Broadcast{}, views: map[string]map[string]map[string]time.Time{}}
+	l, err := scanBroadcasts(st.db.Query(`SELECT ` + broadcastCols + ` FROM slide_broadcast WHERE ended_at = ''`))
+	if err != nil {
+		return nil, err
+	}
+	for i := range l {
+		b := &l[i]
+		if _, err := os.Stat(filepath.Join(dir, b.ID, "index.html")); b.Ready && err != nil {
+			b.Ready = false // the files are gone (another SLIDES_DIR)
+		}
+		if b.Live && !b.Ready {
+			b.Live = false
+		}
+		h.all[b.ID] = b
+	}
+	for id, b := range h.all {
+		if !b.Live && (!b.Ready || time.Since(b.Created) > slidesPendingTTL) {
+			h.end(id)
+		}
+	}
+	entries, _ := os.ReadDir(dir)
+	for _, e := range entries {
+		if _, keep := h.all[e.Name()]; !keep {
+			_ = os.RemoveAll(filepath.Join(dir, e.Name()))
+		}
+	}
+	return h, nil
+}
+
+func (h *Slides) save(b *Broadcast) {
+	started, ended := "", ""
+	if b.Started != nil {
+		started = ts(*b.Started)
+	}
+	if b.Ended != nil {
+		ended = ts(*b.Ended)
+	}
+	_, err := h.db.Exec(`INSERT INTO slide_broadcast (`+broadcastCols+`) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+		ON CONFLICT(id) DO UPDATE SET group_id = excluded.group_id, group_name = excluded.group_name, page = excluded.page,
+		clicks = excluded.clicks, ready = excluded.ready, live = excluded.live, started_at = excluded.started_at,
+		ended_at = excluded.ended_at, peak = excluded.peak`,
+		b.ID, b.Deck, b.GroupID, b.Group, b.Page, b.Clicks, b.Ready, b.Live, ts(b.Created), started, ended, b.Peak)
+	if err != nil {
+		log.Printf("slides: %v", err)
+	}
 }
 
 func (h *Slides) get(id string) (Broadcast, bool) {
@@ -117,19 +214,30 @@ func (h *Slides) live() []Broadcast {
 			out = append(out, *b)
 		}
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Started.After(*out[j].Started) })
 	return out
 }
 
-// drop forgets a broadcast and deletes its files.
-func (h *Slides) drop(id string) (Broadcast, bool) {
+// end ends a broadcast and deletes its files. One that never went live leaves no row.
+func (h *Slides) end(id string) (Broadcast, bool) {
 	h.mu.Lock()
 	b, ok := h.all[id]
 	delete(h.all, id)
+	delete(h.views, id)
 	h.mu.Unlock()
 	if !ok {
 		return Broadcast{}, false
 	}
 	_ = os.RemoveAll(filepath.Join(h.dir, id))
+	if b.Started == nil {
+		if _, err := h.db.Exec(`DELETE FROM slide_broadcast WHERE id = ?`, id); err != nil {
+			log.Printf("slides: %v", err)
+		}
+	} else {
+		now := time.Now()
+		b.Ended, b.Live, b.Ready = &now, false, false
+		h.save(b)
+	}
 	return *b, true
 }
 
@@ -143,24 +251,29 @@ func (h *Slides) create(deck string) (*Broadcast, error) {
 	}
 	h.mu.Unlock()
 	for _, id := range stale {
-		h.drop(id)
+		h.end(id)
 	}
 	raw := make([]byte, 16)
 	if _, err := rand.Read(raw); err != nil {
 		return nil, err
 	}
-	b := &Broadcast{ID: hex.EncodeToString(raw), Deck: deck, Created: time.Now()}
+	b := &Broadcast{ID: hex.EncodeToString(raw), Deck: deck, Page: 1, Created: time.Now()}
 	h.mu.Lock()
-	defer h.mu.Unlock()
 	if len(h.all) >= slidesMax {
+		h.mu.Unlock()
 		return nil, errors.New("too many broadcasts: stop one first")
 	}
 	h.all[b.ID] = b
+	h.save(b)
+	h.mu.Unlock()
 	return b, nil
 }
 
 // unpack writes the build of a broadcast: gzip of {files: [{path, data}]}.
 func (h *Slides) unpack(id string, body io.Reader) error {
+	if _, ok := h.get(id); !ok {
+		return errNoBroadcast
+	}
 	z, err := gzip.NewReader(body)
 	if err != nil {
 		return badBuild("the body is not gzip")
@@ -178,7 +291,7 @@ func (h *Slides) unpack(id string, body io.Reader) error {
 		return badBuild("bad build: " + err.Error())
 	}
 	index := false
-	tmp, err := os.MkdirTemp(h.dir, "up-")
+	tmp, err := os.MkdirTemp(h.dir, ".up-")
 	if err != nil {
 		return err
 	}
@@ -212,7 +325,70 @@ func (h *Slides) unpack(id string, body io.Reader) error {
 		return err
 	}
 	b.Ready = true
+	h.save(b)
 	return nil
+}
+
+// view says that a tab of a student shows the slides of a live broadcast (on), or not.
+func (h *Slides) view(id, email, tab string, on bool) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	b, ok := h.all[id]
+	if !ok || !b.Live {
+		return errNotLive
+	}
+	who := h.views[id]
+	if who == nil {
+		who = map[string]map[string]time.Time{}
+		h.views[id] = who
+	}
+	if on {
+		if who[email] == nil {
+			who[email] = map[string]time.Time{}
+		}
+		if _, was := who[email][tab]; !was {
+			who[email][tab] = time.Now()
+		}
+	} else if who[email] != nil {
+		delete(who[email], tab)
+		if len(who[email]) == 0 {
+			delete(who, email)
+		}
+	}
+	if len(who) > b.Peak {
+		b.Peak = len(who)
+		h.save(b)
+	}
+	return nil
+}
+
+// dropTab: the tab's page is gone (its control connection closed), so it watches nothing.
+func (h *Slides) dropTab(email, tab string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, who := range h.views {
+		if tabs := who[email]; tabs != nil {
+			delete(tabs, tab)
+			if len(tabs) == 0 {
+				delete(who, email)
+			}
+		}
+	}
+}
+
+// watching gives the students who watch a broadcast, with since when.
+func (h *Slides) watching(id string) map[string]time.Time {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	out := map[string]time.Time{}
+	for email, tabs := range h.views[id] {
+		for _, since := range tabs {
+			if t, ok := out[email]; !ok || since.Before(t) {
+				out[email] = since
+			}
+		}
+	}
+	return out
 }
 
 // badBuild is an upload that the deck must make again.
@@ -283,42 +459,123 @@ func (s *server) pushSlides(ctx context.Context, email string, page *ctlPage) {
 }
 
 func (s *server) stopSlides(ctx context.Context, id string) error {
-	b, ok := s.slides.drop(id)
+	b, ok := s.slides.end(id)
 	if !ok {
 		return errNoBroadcast
 	}
-	log.Printf("slides %s of a deck stopped", id)
-	if b.Live {
+	log.Printf("slides %s of a deck ended", id)
+	if b.Started != nil {
 		_, err := s.sendSlides(ctx, &b, ctlMsg{Type: "slidesEnd", Slides: &studentSlides{ID: id}})
 		return err
 	}
 	return nil
 }
 
-// deckSlideRoutes adds the deck's calls to /api/deck/ (deckHandler, polls.go).
-func (s *server) deckSlideRoutes(mux *http.ServeMux) {
-	fail := func(w http.ResponseWriter, err error) {
-		switch {
-		case errors.Is(err, errNoBroadcast), errors.Is(err, errNoGroup):
-			http.Error(w, err.Error(), http.StatusNotFound)
-		case errors.Is(err, errNotLive):
-			http.Error(w, err.Error(), http.StatusGone)
-		case errors.Is(err, errNotReady):
-			http.Error(w, err.Error(), http.StatusConflict)
-		default:
-			log.Printf("slides: %v", err)
-			http.Error(w, "the backoffice failed", http.StatusInternalServerError)
+// SlideStudent is a student of a live broadcast, for the instructors' page.
+type SlideStudent struct {
+	Email string     `json:"email"`
+	Name  string     `json:"name,omitempty"`
+	State string     `json:"state"` // watching, online (the lab is open, the slides do not show), offline
+	Since *time.Time `json:"since,omitempty"`
+}
+
+// slideStudents gives the students of a live broadcast: the group's members, or (group 0) the
+// connected students; watching first.
+func (s *server) slideStudents(ctx context.Context, b *Broadcast) ([]SlideStudent, error) {
+	live := s.ctl.connected()
+	seen := s.slides.watching(b.ID)
+	emails := map[string]bool{}
+	if b.GroupID == 0 {
+		for e := range live {
+			emails[e] = true
+		}
+	} else {
+		groups, err := s.store.Groups(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, g := range groups {
+			if g.ID == b.GroupID {
+				for _, e := range g.Members {
+					emails[e] = true
+				}
+			}
 		}
 	}
-	at := func(r *http.Request) struct{ Page, Clicks int } {
+	for e := range seen {
+		emails[e] = true
+	}
+	names := map[string]string{}
+	if rows, err := s.store.db.QueryContext(ctx, `SELECT email, name FROM student_roster`); err == nil {
+		for rows.Next() {
+			var e, n string
+			if rows.Scan(&e, &n) == nil {
+				names[e] = n
+			}
+		}
+		rows.Close()
+	}
+	rank := map[string]int{"watching": 0, "online": 1, "offline": 2}
+	out := make([]SlideStudent, 0, len(emails))
+	for e := range emails {
+		st := SlideStudent{Email: e, Name: names[e], State: "offline"}
+		if since, ok := seen[e]; ok {
+			st.State, st.Since = "watching", &since
+		} else if len(live[e]) > 0 {
+			st.State = "online"
+		}
+		out = append(out, st)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if rank[out[i].State] != rank[out[j].State] {
+			return rank[out[i].State] < rank[out[j].State]
+		}
+		return out[i].Email < out[j].Email
+	})
+	return out, nil
+}
+
+// counts gives how many students of a broadcast are online and how many watch.
+func (s *server) slideCounts(ctx context.Context, b *Broadcast) (online, watching int) {
+	l, err := s.slideStudents(ctx, b)
+	if err != nil {
+		return 0, 0
+	}
+	for _, st := range l {
+		if st.State != "offline" {
+			online++
+		}
+		if st.State == "watching" {
+			watching++
+		}
+	}
+	return online, watching
+}
+
+func slidesFail(w http.ResponseWriter, err error) {
+	switch {
+	case errors.Is(err, errNoBroadcast), errors.Is(err, errNoGroup):
+		http.Error(w, err.Error(), http.StatusNotFound)
+	case errors.Is(err, errNotLive):
+		http.Error(w, err.Error(), http.StatusGone)
+	case errors.Is(err, errNotReady):
+		http.Error(w, err.Error(), http.StatusConflict)
+	default:
+		log.Printf("slides: %v", err)
+		http.Error(w, "the backoffice failed", http.StatusInternalServerError)
+	}
+}
+
+// deckSlideRoutes adds the deck's calls to /api/deck/ (deckHandler, polls.go).
+func (s *server) deckSlideRoutes(mux *http.ServeMux) {
+	at := func(r *http.Request) (page, clicks int) {
 		var in struct{ Page, Clicks int }
 		_ = json.NewDecoder(io.LimitReader(r.Body, 2048)).Decode(&in)
-		in.Page, in.Clicks = max(in.Page, 1), max(in.Clicks, 0)
-		return in
+		return max(in.Page, 1), max(in.Clicks, 0)
 	}
 	mux.HandleFunc("POST /api/deck/slides", func(w http.ResponseWriter, r *http.Request) {
 		var in struct{ Deck string }
-		if json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in) != nil || in.Deck == "" || len(in.Deck) > pollTextMax {
+		if json.NewDecoder(io.LimitReader(r.Body, 4096)).Decode(&in) != nil || strings.TrimSpace(in.Deck) == "" || len(in.Deck) > pollTextMax {
 			http.Error(w, "a broadcast needs a deck", http.StatusBadRequest)
 			return
 		}
@@ -340,7 +597,7 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 		case errors.As(err, &bad):
 			http.Error(w, err.Error(), http.StatusBadRequest)
 		case err != nil:
-			fail(w, err)
+			slidesFail(w, err)
 		default:
 			w.WriteHeader(http.StatusNoContent)
 		}
@@ -355,7 +612,7 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 		if in.Group != 0 {
 			groups, err := s.store.Groups(r.Context())
 			if err != nil {
-				fail(w, err)
+				slidesFail(w, err)
 				return
 			}
 			name = ""
@@ -365,7 +622,7 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 				}
 			}
 			if name == "" {
-				fail(w, errNoGroup)
+				slidesFail(w, errNoGroup)
 				return
 			}
 		}
@@ -373,25 +630,30 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 		s.slides.mu.Lock()
 		b, ok := s.slides.all[id]
 		var others []string
+		var now Broadcast
 		if ok && b.Ready {
 			for o, x := range s.slides.all {
 				if o != id && x.Deck == b.Deck {
 					others = append(others, o)
 				}
 			}
-			b.GroupID, b.Group, b.Page, b.Clicks, b.Live, b.Started = in.Group, name, max(int(in.Page), 1), max(int(in.Clicks), 0), true, time.Now()
+			t := time.Now()
+			b.GroupID, b.Group, b.Page, b.Clicks, b.Live = in.Group, name, max(int(in.Page), 1), max(int(in.Clicks), 0), true
+			if b.Started == nil {
+				b.Started = &t
+			}
+			s.slides.save(b)
 		}
-		var now Broadcast
 		if ok {
 			now = *b
 		}
 		s.slides.mu.Unlock()
 		if !ok {
-			fail(w, errNoBroadcast)
+			slidesFail(w, errNoBroadcast)
 			return
 		}
 		if !now.Ready {
-			fail(w, errNotReady)
+			slidesFail(w, errNotReady)
 			return
 		}
 		for _, o := range others { // one live broadcast for each deck
@@ -399,30 +661,31 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 		}
 		n, err := s.sendSlides(r.Context(), &now, slidesMsg(&now))
 		if err != nil {
-			fail(w, err)
+			slidesFail(w, err)
 			return
 		}
 		log.Printf("slides %s of a deck live for group %d (%d online)", id, now.GroupID, n)
-		writeJSON(w, map[string]any{"broadcast": now, "online": n})
+		writeJSON(w, map[string]any{"broadcast": now, "online": n, "watching": 0})
 	})
 	mux.HandleFunc("POST /api/deck/slides/{id}/goto", func(w http.ResponseWriter, r *http.Request) {
-		in := at(r)
+		page, clicks := at(r)
 		s.slides.mu.Lock()
 		b, ok := s.slides.all[r.PathValue("id")]
 		var now Broadcast
 		if ok && b.Live {
-			b.Page, b.Clicks = in.Page, in.Clicks
+			b.Page, b.Clicks = page, clicks
+			s.slides.save(b)
 			now = *b
 		}
 		s.slides.mu.Unlock()
 		switch {
 		case !ok:
-			fail(w, errNoBroadcast)
+			slidesFail(w, errNoBroadcast)
 		case !now.Live:
-			fail(w, errNotLive)
+			slidesFail(w, errNotLive)
 		default:
 			if _, err := s.sendSlides(r.Context(), &now, slidesMsg(&now)); err != nil {
-				fail(w, err)
+				slidesFail(w, err)
 				return
 			}
 			w.WriteHeader(http.StatusNoContent)
@@ -431,48 +694,110 @@ func (s *server) deckSlideRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/deck/slides/{id}", func(w http.ResponseWriter, r *http.Request) {
 		b, ok := s.slides.get(r.PathValue("id"))
 		if !ok {
-			fail(w, errNoBroadcast)
+			slidesFail(w, errNoBroadcast)
 			return
 		}
-		online := 0
-		if gets, err := s.memberTest(r.Context(), b.GroupID); err == nil {
-			for email := range s.ctl.connected() {
-				if gets(email) {
-					online++
-				}
-			}
-		}
-		writeJSON(w, map[string]any{"broadcast": b, "online": online})
+		online, watching := s.slideCounts(r.Context(), &b)
+		writeJSON(w, map[string]any{"broadcast": b, "online": online, "watching": watching})
 	})
 	mux.HandleFunc("POST /api/deck/slides/{id}/stop", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.stopSlides(r.Context(), r.PathValue("id")); err != nil {
-			fail(w, err)
+			slidesFail(w, err)
 			return
 		}
 		w.WriteHeader(http.StatusNoContent)
 	})
 }
 
-// studentSlideRoutes serves the build of a live broadcast to its students.
+// adminSlideRoutes: the Slides page of the backoffice.
+func (s *server) adminSlideRoutes(mux *http.ServeMux) {
+	type liveOut struct {
+		Broadcast
+		Students []SlideStudent `json:"students"`
+	}
+	mux.HandleFunc("GET /api/slides", func(w http.ResponseWriter, r *http.Request) {
+		live := []liveOut{}
+		for _, b := range s.slides.live() {
+			l, err := s.slideStudents(r.Context(), &b)
+			if err != nil {
+				storeErr(w, err)
+				return
+			}
+			live = append(live, liveOut{b, l})
+		}
+		ended, err := scanBroadcasts(s.store.db.QueryContext(r.Context(), `SELECT `+broadcastCols+` FROM slide_broadcast
+			WHERE ended_at != '' ORDER BY started_at DESC LIMIT ?`, slidesRecent))
+		if err != nil {
+			storeErr(w, err)
+			return
+		}
+		if ended == nil {
+			ended = []Broadcast{}
+		}
+		writeJSON(w, map[string]any{"live": live, "ended": ended, "enabled": s.deckToken != ""})
+	})
+	mux.HandleFunc("POST /api/slides/{id}/stop", func(w http.ResponseWriter, r *http.Request) {
+		if err := s.stopSlides(r.Context(), r.PathValue("id")); err != nil && !errors.Is(err, errNoBroadcast) {
+			storeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("DELETE /api/slides/{id}", func(w http.ResponseWriter, r *http.Request) {
+		if _, err := s.store.db.ExecContext(r.Context(), `DELETE FROM slide_broadcast WHERE id = ? AND ended_at != ''`, r.PathValue("id")); err != nil {
+			storeErr(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+}
+
+// studentSlideRoutes serves the build of a live broadcast to its students, and hears whether it shows.
 func (s *server) studentSlideRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("GET /api/student/slides/{id}/{file...}", func(w http.ResponseWriter, r *http.Request) {
+	allowed := func(w http.ResponseWriter, r *http.Request) (Broadcast, string, bool) {
 		email := strings.ToLower(r.Header.Get("X-Forwarded-Email"))
 		id := r.PathValue("id")
 		if email == "" {
 			http.Error(w, "no user", http.StatusUnauthorized)
-			return
+			return Broadcast{}, "", false
 		}
 		if s.slides == nil || !slideIDRe.MatchString(id) {
 			http.NotFound(w, r)
-			return
+			return Broadcast{}, "", false
 		}
 		b, ok := s.slides.get(id)
 		if !ok || !b.Live {
 			http.Error(w, "this presentation ended", http.StatusGone)
-			return
+			return Broadcast{}, "", false
 		}
 		if gets, err := s.memberTest(r.Context(), b.GroupID); err != nil || !gets(email) {
 			http.NotFound(w, r)
+			return Broadcast{}, "", false
+		}
+		return b, email, true
+	}
+	mux.HandleFunc("POST /api/student/slides/{id}/view", func(w http.ResponseWriter, r *http.Request) {
+		b, email, ok := allowed(w, r)
+		if !ok {
+			return
+		}
+		var in struct {
+			Tab string `json:"tab"`
+			On  bool   `json:"on"`
+		}
+		if json.NewDecoder(io.LimitReader(r.Body, 1024)).Decode(&in) != nil || !tabIDRe.MatchString(in.Tab) {
+			http.Error(w, "bad body", http.StatusBadRequest)
+			return
+		}
+		if err := s.slides.view(b.ID, email, in.Tab, in.On); err != nil {
+			slidesFail(w, err)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	mux.HandleFunc("GET /api/student/slides/{id}/{file...}", func(w http.ResponseWriter, r *http.Request) {
+		b, _, ok := allowed(w, r)
+		if !ok {
 			return
 		}
 		file := r.PathValue("file")
@@ -495,7 +820,7 @@ func (s *server) studentSlideRoutes(mux *http.ServeMux) {
 		} else {
 			h.Set("Cache-Control", "private, no-cache")
 		}
-		f, err := os.DirFS(filepath.Join(s.slides.dir, id)).Open(file)
+		f, err := os.DirFS(filepath.Join(s.slides.dir, b.ID)).Open(file)
 		if err != nil {
 			http.NotFound(w, r)
 			return

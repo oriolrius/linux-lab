@@ -113,3 +113,11 @@ export interface AttendanceMark {
   /** retakeBy: the instructor who asked for a new photo, which has not come yet (retake: when). */
   retakeBy?: string; retake?: string
 }
+/** A deck's broadcast of its slides (slides.go). */
+export interface Broadcast {
+  id: string; deck: string; groupId: number; group: string; page: number; clicks: number
+  live: boolean; created: string; started?: string; ended?: string; peak: number
+}
+/** state: watching (the slides show in the lab), online (the lab is open, the slides do not show), offline. */
+export interface SlideStudent { email: string; name?: string; state: 'watching' | 'online' | 'offline'; since?: string }
+export interface LiveBroadcast extends Broadcast { students: SlideStudent[] }

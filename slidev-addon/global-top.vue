@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 <!-- Copyright (C) 2026 Oriol Rius -->
 <!-- On every slide of the instructor's browser while the deck is broadcast (LabBroadcast.vue):
-     a small LIVE badge, with how many students follow. Nothing elsewhere, nothing in a build. -->
+     a small LIVE badge, with how many students watch. Nothing elsewhere, nothing in a build. -->
 <script setup lang="ts">
 import { useNav } from '@slidev/client'
 import { computed, ref } from 'vue'
@@ -13,8 +13,8 @@ const b = computed(() => e.state?.control && e.state.broadcast?.phase === 'live'
 </script>
 
 <template>
-  <div v-if="live && !isPrintMode && b" class="lab-badge" :style="{ '--lab-size': size }" role="status" :title="`Broadcast to ${b.group}`">
-    <i aria-hidden="true" /> LIVE · {{ b.online ?? '?' }}
+  <div v-if="live && !isPrintMode && b" class="lab-badge" :style="{ '--lab-size': size }" role="status" :title="`Broadcast to ${b.group}: ${b.watching ?? '?'} watching of ${b.online ?? '?'} online`">
+    <i aria-hidden="true" /> LIVE · {{ b.watching ?? '?' }}
   </div>
 </template>
 

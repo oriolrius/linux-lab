@@ -29,7 +29,7 @@ async function act(what: 'broadcast' | 'stop') {
 <template>
   <div v-if="live && !isPrintMode && e.state?.control" class="lab-cast" :style="{ '--lab-size': size }" @click.stop @keydown.stop>
     <span v-if="b?.phase === 'live'" class="lab-cast__live" role="status">
-      <i aria-hidden="true" /> Live to <b>{{ b.group }}</b> · {{ b.online ?? '?' }} online · slide {{ b.page }}
+      <i aria-hidden="true" /> Live to <b>{{ b.group }}</b> · {{ b.watching ?? '?' }} watching of {{ b.online ?? '?' }} online · slide {{ b.page }}
     </span>
     <span v-else-if="working" role="status">{{ b!.phase === 'building' ? 'Building the deck…' : 'Uploading it…' }}</span>
     <LabGroup v-if="!working && b?.phase !== 'live'" inline />

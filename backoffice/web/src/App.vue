@@ -18,11 +18,12 @@ import Kurento from './Kurento.vue'
 import Groups from './Groups.vue'
 import Import from './Import.vue'
 import Polls from './Polls.vue'
+import Slides from './Slides.vue'
 import Attendance from './Attendance.vue'
 import AttendanceSession from './AttendanceSession.vue'
 import { route, withPlayer } from './route'
 
-type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'attendance' | 'attendanceSession' | 'polls' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
+type Page = 'live' | 'students' | 'student' | 'groups' | 'import' | 'attendance' | 'attendanceSession' | 'polls' | 'slides' | 'aws' | 'awsAccount' | 'llm' | 'tailnet' | 'kurento'
 interface Tab { page: Page; label: string; href: string; also?: Page[] }
 interface Section { label: string; tabs: Tab[] }
 
@@ -35,6 +36,7 @@ const sections: Section[] = [
   ] },
   { label: 'Attendance', tabs: [{ page: 'attendance', label: 'Attendance', href: '#/attendance', also: ['attendanceSession'] }] },
   { label: 'Polls', tabs: [{ page: 'polls', label: 'Polls', href: '#/polls' }] },
+  { label: 'Slides', tabs: [{ page: 'slides', label: 'Slides', href: '#/slides' }] },
   { label: 'Services', tabs: [
     { page: 'aws', label: 'AWS sandbox', href: '#/aws', also: ['awsAccount'] },
     { page: 'llm', label: 'LLM usage', href: '#/llm' },
@@ -51,7 +53,7 @@ const page = computed<Page>(() => {
     case 'groups': return b === 'import' ? 'import' : 'groups'
     case 'attendance': return /^\d+$/.test(b ?? '') ? 'attendanceSession' : 'attendance'
     case 'aws': return /^\d{12}$/.test(b ?? '') ? 'awsAccount' : 'aws'
-    case 'polls': case 'llm': case 'tailnet': case 'kurento': return a
+    case 'polls': case 'slides': case 'llm': case 'tailnet': case 'kurento': return a
     default: return 'live'
   }
 })
@@ -104,6 +106,7 @@ watch(page, () => {
     <Import v-else-if="page === 'import'" />
     <Groups v-else-if="page === 'groups'" />
     <Polls v-else-if="page === 'polls'" />
+    <Slides v-else-if="page === 'slides'" />
     <AttendanceSession v-else-if="page === 'attendanceSession'" :id="arg!" />
     <Attendance v-else-if="page === 'attendance'" />
     <AwsAccount v-else-if="page === 'awsAccount'" :id="arg!" />

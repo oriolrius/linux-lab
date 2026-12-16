@@ -87,9 +87,10 @@ On a slide (the first one, for example), only for the instructor's browser: the 
 
 Then each slide and each click of yours, in the slide show or in the presenter view, goes to the
 students. Their keys, swipes and the navigation bar do nothing: the deck goes back to your slide.
-A **LIVE** badge with the number of students online shows on your slides. **Update (new build)**
+A **LIVE** badge with the number of students who watch shows on your slides; the backoffice page
+**Slides** lists them, and the students of the group who do not watch. **Update (new build)**
 sends your edits (a new build); **Stop** closes the slides in the labs. The broadcast stays when
-the Slidev server starts again. A poll opens over the slides, and the slides come back after it.
+the Slidev server or the backoffice starts again. A poll opens over the slides, and the slides come back after it.
 
 [example.md](https://github.com/oriolrius/linux-lab/blob/main/slidev-addon/example.md) has one slide of each type.
 

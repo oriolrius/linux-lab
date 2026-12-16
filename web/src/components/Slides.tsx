@@ -5,9 +5,11 @@
 // serves it to the group's students only, with the login cookie), moved with
 // postMessage to the instructor's slide and click. The deck's part of the
 // addon (slidev-addon/setup/root.ts) takes the message, says {ready} when it
-// loads, and keeps the deck where the instructor is. Id: #web-slides.
+// loads, and keeps the deck where the instructor is. From its {ready} until
+// the view goes away, the backoffice counts the student as one who watches
+// (slidesView). Id: #web-slides.
 import { useEffect, useRef, useSyncExternalStore } from "react";
-import { slides$ } from "../slides.ts";
+import { slides$, slidesView } from "../slides.ts";
 
 /** No top navigation; the deck's links open in new tabs. */
 const SANDBOX = "allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox";
@@ -20,13 +22,21 @@ export function SlidesView() {
 		if (w && live) w.postMessage({ target: "linuxlab", page: live.page, clicks: live.clicks }, location.origin);
 	};
 	useEffect(post, [live?.id, live?.page, live?.clicks]);
+	const shown = useRef<string | null>(null);
 	useEffect(() => {
 		const on = (e: MessageEvent) => {
-			if (e.source === frame.current?.contentWindow && e.origin === location.origin && e.data?.target === "linuxlab" && e.data.ready) post();
+			if (e.source !== frame.current?.contentWindow || e.origin !== location.origin || e.data?.target !== "linuxlab" || !e.data.ready || !live) return;
+			post();
+			if (shown.current !== live.id) { shown.current = live.id; slidesView(live.id, true); }
 		};
 		addEventListener("message", on);
 		return () => removeEventListener("message", on);
 	}, [live]);
+	// Another broadcast, the end, or the view gone: the slides do not show any more.
+	useEffect(() => () => {
+		if (shown.current) slidesView(shown.current, false);
+		shown.current = null;
+	}, [live?.id]);
 
 	if (!live) {
 		return (

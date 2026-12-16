@@ -36,7 +36,7 @@ const backoffice = await listen(createServer(async (req, res) => {
   if (url === '/api/deck/slides/b1/files') { uploaded = JSON.parse(gunzipSync(body).toString()); res.statusCode = 204; return res.end() }
   if (url === '/api/deck/slides/b1/start') { live = { ...JSON.parse(body.toString()), id: 'b1', group: 'Monday' }; return json({ broadcast: live, online: 1 }) }
   if (url === '/api/deck/slides/b1/goto') { if (!live) { res.statusCode = 404; return res.end('no such broadcast') } Object.assign(live, JSON.parse(body.toString())); res.statusCode = 204; return res.end() }
-  if (url === '/api/deck/slides/b1') return live ? json({ broadcast: live, online: 1 }) : (res.statusCode = 404, res.end())
+  if (url === '/api/deck/slides/b1') return live ? json({ broadcast: live, online: 1, watching: 1 }) : (res.statusCode = 404, res.end())
   if (url === '/api/deck/slides/b1/stop') { live = null; res.statusCode = 204; return res.end() }
   res.statusCode = 404
   res.end()
@@ -71,7 +71,7 @@ test('the deck is built for its base, uploaded, and goes live on the slide of th
   assert.deepEqual(uploaded.files.map((f: any) => [f.path, Buffer.from(f.data, 'base64').toString()]), [['index.html', '<p>deck'], ['assets/a.js', 'go()']])
   assert.deepEqual([live.group, live.page, live.clicks], ['Monday', 3, 0]) // the slide of the instructor at the start
   const s = await state(base)
-  assert.deepEqual([s.broadcast.group, s.broadcast.online, 'id' in s.broadcast], ['Monday', 1, false])
+  assert.deepEqual([s.broadcast.group, s.broadcast.online, s.broadcast.watching, 'id' in s.broadcast], ['Monday', 1, 0, false])
 
   // Each change goes to Linux Lab; the same slide again does not.
   calls.length = 0

@@ -58,6 +58,8 @@ export interface Broadcast {
   group?: string
   /** The students of the group whose Linux Lab is open. */
   online?: number
+  /** The students whose lab shows the slides. */
+  watching?: number
   page: number
   clicks: number
 }
@@ -186,7 +188,7 @@ export function createLab(o: LabOptions) {
       c.checked = Date.now()
       try {
         const r = await call(`slides/${c.id}`)
-        Object.assign(c, { online: r.online, group: r.broadcast.group, error: undefined })
+        Object.assign(c, { online: r.online, watching: r.watching, group: r.broadcast.group, error: undefined })
       } catch (e) {
         if ((e as HttpError).status === 404 && cast === c) { // the backoffice ended it (a restart)
           cast = { phase: 'failed', error: 'The broadcast ended in Linux Lab', page: c.page, clicks: c.clicks }
@@ -251,7 +253,7 @@ export function createLab(o: LabOptions) {
       await call(`slides/${id}/files`, body, { method: 'PUT', type: 'application/gzip', ms: 300_000 })
       if (cast !== c) throw new Error('stopped')
       const started = await call(`slides/${id}/start`, { group: group.id, page: want?.page ?? c.page, clicks: want?.clicks ?? c.clicks })
-      Object.assign(c, { id, phase: 'live', page: started.broadcast.page, clicks: started.broadcast.clicks, online: started.online, checked: Date.now() })
+      Object.assign(c, { id, phase: 'live', page: started.broadcast.page, clicks: started.broadcast.clicks, online: started.online, watching: started.watching ?? 0, checked: Date.now() })
       save()
       void flush()
     } catch (e) {

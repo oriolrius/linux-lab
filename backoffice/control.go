@@ -136,10 +136,14 @@ func (s *server) studentControlRoutes(mux *http.ServeMux) {
 		}
 		defer func() {
 			k.mu.Lock()
-			if k.pages[key] == p {
+			gone := k.pages[key] == p
+			if gone {
 				delete(k.pages, key)
 			}
 			k.mu.Unlock()
+			if gone && s.slides != nil { // the tab's slides show no more (slides.go)
+				s.slides.dropTab(email, tab)
+			}
 		}()
 		// A page that connects again learns who still has control.
 		for _, h := range holds {
