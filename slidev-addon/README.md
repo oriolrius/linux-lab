@@ -117,6 +117,10 @@ No special markup is needed on your slides.
    previous broadcast remains live. Click **Stop** when finished to close the slides in every
    student's lab and delete the build files from the server.
 
+![Slidev navigation bar Linux Lab panel and LIVE viewer badge](https://linuxlab.oriolrius.me/screenshots/slidev-nav-panel.png)
+
+![Backoffice Class -> Now with live slide preview, deck outline, audience roster and open poll](https://linuxlab.oriolrius.me/screenshots/backoffice-class-now.png)
+
 Broadcasts are persisted in the backoffice's SQLite database and `SLIDES_DIR`, so restarts of
 either Slidev or the backoffice keep a live broadcast running.
 
@@ -164,6 +168,10 @@ slide and in **Class → Now**, and click **Close poll** to lock votes and revea
 and click **Send**; without a broadcast (or on an addon `0.2` build), the **Web** window
 opens `lab://poll` (and auto-closes 30 s after poll close, with **Close now** and
 **Keep open**).
+
+![Instructor Slidev poll slide with live anonymous results](https://linuxlab.oriolrius.me/screenshots/slidev-poll-live.png)
+
+![Student Linux Lab Web window answering a poll directly on the broadcasted slide](https://linuxlab.oriolrius.me/screenshots/student-slides-poll.png)
 
 ### `<LabPoll>` props
 

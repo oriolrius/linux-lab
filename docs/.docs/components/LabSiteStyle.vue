@@ -22,10 +22,21 @@
 
 /* Each page links a diagram to its own file, because the large ones are too
    small to read in the text column. The link is the picture, not a text link. */
-a[href^="/diagrams/"] {
+a[href^="/diagrams/"],
+a[href^="/screenshots/"] {
   display: block;
   border: 0;
   text-decoration: none;
   cursor: zoom-in;
+}
+
+img[src^="/screenshots/"] {
+  border: 1px solid var(--border);
+  border-radius: calc(var(--radius) + 4px);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.08);
+}
+
+.dark img[src^="/screenshots/"] {
+  box-shadow: 0 10px 28px rgb(0 0 0 / 0.45);
 }
 </style>

@@ -82,6 +82,10 @@ Slidev's navigation bar to choose a group and broadcast your slides.
 - Addon guide and props reference: [slidev-addon/README.md](slidev-addon/README.md)
 - Full documentation: [Slidev: live slides and polls](https://linuxlab.oriolrius.me/teaching/slidev) · [Backoffice and Class](https://linuxlab.oriolrius.me/teaching/class) · [Class services internals](https://linuxlab.oriolrius.me/architecture/class-internals)
 
+![Backoffice Class -> Now showing live slide preview, deck outline, audience status and open poll](https://linuxlab.oriolrius.me/screenshots/backoffice-class-now.png)
+
+![Student Linux Lab Web window showing broadcasted Slidev slides with an interactive poll](https://linuxlab.oriolrius.me/screenshots/student-slides-poll.png)
+
 ## Deploying it
 
 ### Install
