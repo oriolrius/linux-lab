@@ -24,6 +24,7 @@ node "Student's browser" as sbrowser {
 
 node "Instructor's machine" as imachine {
   component "Browser" as ibrowser
+  component "Slidev deck\nslidev-addon-linux-lab" as slidev
   component "tailscale\nclient" as itail
 }
 
@@ -37,6 +38,7 @@ node "Server · Docker" as server {
     component "wisp\nWisp proxy" as wisp
     component "backoffice\nGo + Vue" as bo <<accent>>
     database "backoffice.db\nSQLite" as bodb
+    storage "SLIDES_DIR\nlive decks" as sdir
     component "isb-browser\nLightpanda CDP" as isbb
     component "headscale\n+ DERP relay" as hs
     component "ts-exit\nexit node" as exit
@@ -94,11 +96,13 @@ itail -[$N,dashed]-> hs : tailnet
 
 ' Instructor and backoffice
 instructor -[$B]-> ibrowser
+instructor -[$B]-> slidev
 instructor -[$B]-> itail
 ibrowser -[$B]-> npm : backoffice address
+slidev -[$B]-> npm : /api/deck/\nX-Deck-Token
 npm -[$B]-> boauth
 boauth -[$B]-> staff : OIDC
-boauth -[$B]-> bo
+boauth -[$B]-> bo : skip-auth /api/deck/
 npm -[$B]-> docs : docs address
 bo -[$B]-> students : sessions
 bo -[$B]-> hs : pre-auth keys
@@ -112,6 +116,7 @@ bo -[$B]-> isb : leases, spend
 
 ' Storage
 bo -[$S]-> bodb
+bo -[$S]-> sdir
 kms -[$S]-> rec
 bo -[$S]-> rec : remux
 bo -[$S]-> s3 : desktop clips

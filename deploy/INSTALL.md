@@ -148,8 +148,13 @@ Then in a browser:
   provider to it. The admin password is in `/opt/linux-lab/secrets/env/keycloak_admin_password`.
   A user in the group `instructors` opens the backoffice and the docs only when the
   backoffice's `ALLOWED_USERS` (from `lab_instructors`) names them too.
-- **Polls from Slidev**: the decks' token is in `/opt/linux-lab/secrets/deck_token`. Put it in
-  the deck's `.env.local` ([slidev-addon](../slidev-addon/README.md)).
+- **Slidev slides and polls**: the decks' token is in `/opt/linux-lab/secrets/deck_token`
+  (mounted as `DECK_TOKEN_FILE`, with `--skip-auth-route=^/api/deck/` already configured on
+  `backoffice-auth`). Install [`slidev-addon-linux-lab`](https://www.npmjs.com/package/slidev-addon-linux-lab)
+  from npm in your Slidev deck and put the backoffice URL and token in `.env.local`
+  ([slidev-addon/README.md](../slidev-addon/README.md)).
+- **Attendance**: schedule photo-verified sessions in Backoffice → **Class → Attendance**;
+  photos are kept in SQLite only until confirmed or `ATTENDANCE_PHOTO_TTL` (default `48h`).
 - **Backups**: `/opt/linux-lab/secrets` (all the secrets: without them the data is useless)
   and `/opt/linux-lab/data` (databases, recordings, the tailnet's keys). The students' Linux
   disks live in their browsers, not on the host.

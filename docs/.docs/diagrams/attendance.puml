@@ -1,0 +1,59 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml attendance
+!include puml-theme-oriolrius.puml
+title Attendance session and photo lifecycle
+autonumber "<b>0"
+
+actor "Instructor" as inst
+participant "backoffice\nGo + Vue" as bo <<accent>>
+database "backoffice.db\nSQLite" as db
+participant "Student's lab\nwelcome form" as page <<key>>
+actor "Student" as student
+
+== Schedule ==
+inst -> bo : POST /api/attendance\n{name, group, startsAt, presentUntil, lateUntil, endsAt}
+bo -> db : check group overlap, insert attendance_session
+
+== Session starts ==
+bo -> bo : background tick (every 10 s)
+alt student already has the lab open
+  bo ->> page : control WS: {type: "attendance"}
+  page -> bo : GET /api/student/me
+else student opens the lab during the session
+  page -> bo : GET /api/student/me
+end
+bo --> page : attendance {id, name, endsAt, mark, photoHours}
+page -> student : lock workshop to session name,\nshow camera preview and privacy notice
+
+== Check in ==
+alt camera available and allowed
+  student -> page : Take the photo
+  page -> bo : POST /api/student/attendance/{id} (640 px JPEG)
+else no camera or blocked
+  student -> page : Continue without a photo
+  page -> bo : POST /api/student/attendance/{id}?nophoto=1
+end
+bo -> db : mark once (present / late / absent by clock)\n+ store photo BLOB in attendance_photo
+bo -> db : save workshop choice and retitle active streams
+bo --> page : mark {state, marked, photo}
+
+== Review and photo deletion ==
+inst -> bo : Class -> Attendance -> session
+bo --> inst : list with thumbnails, states and audit trail
+alt instructor confirms identity
+  inst -> bo : POST /api/attendance/{id}/verify {emails}
+  bo -> db : set verified_by, photo_gone = "verified",\ndelete photo BLOB (mark stays)
+else instructor asks for a new photo (session still on)
+  inst -> bo : POST /api/attendance/{id}/retake {emails}
+  bo -> db : set retake_by, delete old photo BLOB (mark stays)
+  bo ->> page : control WS: {type: "attendance"}
+  page -> student : open camera dialog again
+else unconfirmed after ATTENDANCE_PHOTO_TTL (default 48 h)
+  bo -> db : background tick: photo_gone = "expired",\ndelete photo BLOB (mark stays)
+end
+
+== Export ==
+inst -> bo : GET /api/attendance/{id}/csv
+bo --> inst : attendance-<id>.csv (formula-safe)
+@enduml

@@ -69,7 +69,7 @@ const reasons = [
     icon: "ph:chalkboard-teacher-duotone",
     title: "The instructor sees and helps",
     description:
-      "Each terminal is live in the instructor's page. The instructor types in the terminal of a student who is stuck, and each workshop is recorded.",
+      "Live terminals and desktops, in-terminal help, live Slidev slides and anonymous polls in the lab, photo-verified attendance, and workshop recordings.",
   },
   {
     icon: "ph:piggy-bank-duotone",
@@ -91,7 +91,7 @@ const readers = [
     icon: "ph:chalkboard-teacher-duotone",
     who: "You teach",
     title: "Teaching a class",
-    description: "What you prepare, what you see in a session, how you help, and ideas for workshops.",
+    description: "The backoffice and Class cockpit, live Slidev slides and polls, photo-verified attendance, terminal help, and workshop ideas.",
     to: "/teaching/instructors",
   },
   {

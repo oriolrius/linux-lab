@@ -33,6 +33,7 @@ host git.kernel.org  # Linux kernel source.
 host github.com  # Source, releases, and web commit address.
 host gitlab.freedesktop.org  # Graphics project source.
 host headscale.net  # Tailnet service documentation.
+host img.shields.io  # Package version badges in READMEs.
 host litellm.ai  # Model proxy documentation.
 host llvm.org  # Compiler toolchain.
 host mesa3d.org  # Guest graphics stack.
@@ -47,6 +48,7 @@ host releases.hashicorp.com  # Guest tool downloads.
 host scorecard.dev  # OpenSSF Scorecard report.
 host www.bestpractices.dev  # OpenSSF Best Practices badge.
 host scripts.sil.org  # Open Font License.
+host sli.dev  # Slidev presentation framework.
 host snapshot.debian.org  # Pinned Debian packages.
 host tailwindcss.com  # UI style framework.
 host tidelift.com  # Package funding link.
@@ -57,6 +59,7 @@ host vercel.com  # Engine and tooling credits.
 host vite.dev  # Web build tool.
 host wterm.dev  # Terminal project.
 host www.debian.org  # Debian guest distribution.
+host www.npmjs.com  # npm package registry pages.
 host www.w3.org  # SVG namespace.
 host x.com  # Public upstream author profile.
 host ziglang.org  # Zig toolchain.

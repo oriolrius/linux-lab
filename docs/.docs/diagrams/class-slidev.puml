@@ -1,0 +1,67 @@
+' SPDX-License-Identifier: MIT
+' Copyright (C) 2026 Oriol Rius
+@startuml class-slidev
+!include puml-theme-oriolrius.puml
+title Slidev broadcast, live polls and backoffice preview
+autonumber "<b>0"
+
+actor "Instructor" as inst
+participant "Slidev server\nslidev-addon-linux-lab" as slidev
+boundary "backoffice-auth\noauth2-proxy" as boauth
+participant "backoffice\nGo + Vue" as bo <<accent>>
+database "backoffice.db\nSQLite" as db
+collections "SLIDES_DIR\nbuilt decks" as sdir
+participant "Student's lab\nWeb window" as page <<key>>
+
+== Authorise the presenting browser (once) ==
+inst -> slidev : GET /__linuxlab/control?key=<controlKey>
+slidev --> inst : HttpOnly cookie (linuxlab_control)
+
+== Broadcast the slides ==
+inst -> slidev : POST /__linuxlab/broadcast (nav bar or <LabBroadcast />)
+slidev -> boauth : POST /api/deck/slides\n(skip-auth, X-Deck-Token)
+boauth -> bo : forward
+bo -> db : slide_broadcast (pending)
+bo --> slidev : {id, base: /api/student/slides/<id>/}
+slidev -> slidev : slidev build (no speaker notes, memory router)
+slidev -> bo : PUT /api/deck/slides/{id}/files (gzip JSON)
+bo -> sdir : unpack build atomically
+slidev -> bo : POST /api/deck/slides/{id}/start {group, page, clicks}
+bo -> db : join or create presentation, mark live
+bo ->> page : control WS: {type: "slides", url, page, clicks}
+page -> bo : GET /api/student/slides/{id}/?linuxlab=follow\n(group check, COEP credentialless)
+bo -> sdir : read build files
+bo --> page : sandboxed same-origin iframe
+page -> bo : POST /api/student/slides/{id}/view {tab, on: true}
+
+== Present and preview ==
+inst -> slidev : next slide or click (/__linuxlab/slide)
+slidev -> bo : POST /api/deck/slides/{id}/goto {page, clicks}
+bo ->> page : control WS: {type: "slides", page, clicks}
+page -> page : postMessage {target: "linuxlab", page, clicks}
+inst -> bo : Class -> Now (GET /api/class/now + iframe preview)
+bo --> inst : live slide, clicks, outline, watching / online / offline
+
+== Live anonymous poll ==
+inst -> slidev : Launch poll (POST /__linuxlab/launch)
+slidev -> bo : POST /api/deck/polls {deck, key, group, question, answers, correct}
+bo -> db : poll (32-byte random secret) + poll_count
+bo ->> page : control WS: {type: "poll", poll}
+note over page
+  If broadcasting (addon 0.3+), the student answers on the
+  poll slide via postMessage. Otherwise Web opens lab://poll.
+end note
+page -> bo : POST /api/student/polls/{id}/answer {answers}
+bo -> db : tx: HMAC(secret, email) in poll_person (WITHOUT ROWID)\n+ increment poll_count (no link between person and choice)
+inst -> slidev : Close poll (POST /__linuxlab/close)
+slidev -> bo : POST /api/deck/polls/{id}/close
+bo -> db : freeze totals, wipe secret and poll_person rows
+bo ->> page : control WS: {type: "pollClosed", correct}
+
+== Stop broadcast ==
+inst -> slidev : Stop (or Stop slides in Class -> Now)
+slidev -> bo : POST /api/deck/slides/{id}/stop
+bo -> sdir : delete build files
+bo -> db : mark ended, keep peak viewers in presentation history
+bo ->> page : control WS: {type: "slidesEnd"}
+@enduml

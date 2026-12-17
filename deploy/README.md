@@ -248,8 +248,9 @@ Tailnet, Kurento). Each page keeps its address; `#/slides` opens Now.
   (a header with `email` and `name`, or `first name` and `last name`, also in Spanish or
   Catalan), into a new group or one that exists, after a preview of each row. A new group
   and its students are made in one step.
-- Polls (`#/polls`, `backoffice/polls.go`): the polls that a Slidev deck launches with
-  [`slidev-addon/`](../slidev-addon/README.md). The students of the group get the question in
+- Polls (`#/polls`, `backoffice/polls.go`): the polls that a Slidev deck launches with the
+  independent npm package [`slidev-addon-linux-lab`](https://www.npmjs.com/package/slidev-addon-linux-lab)
+  ([`slidev-addon/`](../slidev-addon/README.md)). The students of the group get the question in
   their **Web** window, over the control WebSocket. When the poll closes, the window shows the
   result and closes itself after 30 s (**Close now**, **Keep open**). The answers are anonymous: the database
   keeps a counter for each option, and apart from it, only while the poll is open, who got it
@@ -281,6 +282,21 @@ Tailnet, Kurento). Each page keeps its address; `#/slides` opens Now.
   also says its number of slides, the slide's clicks and the titles) and students, their polls (**Close poll**) and the
   attendance session open for the group; Presentations shows the last 50 with their
   broadcasts, polls and the attendance sessions of their time, and deletes one that is not live.
+- Attendance (`#/attendance`, `#/attendance/<id>`, `backoffice/attendance.go`): timed roll-call
+  sessions for a group (or all students) with four timestamps (start, present until, late until,
+  end; max 24 h; overlapping sessions for the same group are refused). While a session is active,
+  the student's welcome form locks its workshop field to the session's name and takes a 640 px
+  JPEG webcam photo (or allows `nophoto=1` when no camera is available); a 10 s background tick
+  pushes `{type: "attendance"}` over the control WebSocket to students who already have the lab
+  open. The first submit marks the student (`present`, `late`, or `absent` after the late
+  window) and tags active streams with the session name; students who never arrive become
+  `absent` after `lateUntil`. Photos are stored only in SQLite (`attendance_photo`), never in a
+  public directory: **Confirm** records `verified_by` and deletes the photo immediately while
+  keeping the mark; **New photo** (while the session is on, for one, selected, or all marked
+  students) deletes the old photo and reopens the camera dialog without changing the mark;
+  unconfirmed photos expire automatically after `ATTENDANCE_PHOTO_TTL` (default `48h`, minimum
+  `1h`). Instructors can manually override states (`present`, `late`, `absent`, `excused`) with
+  audit logging and export formula-safe CSV files (`GET /api/attendance/{id}/csv`).
 - Links to the asciinema server, as the last tab of Services, and to the docs, in the menu
   (the brand pack's `asciinemaUrl` and `docsUrl`).
 - Kurento (`#/kurento`, `backoffice/kurento_admin.go`): the media server's state now, from a
