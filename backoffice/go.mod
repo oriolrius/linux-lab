@@ -4,22 +4,22 @@ go 1.26.0
 
 require (
 	github.com/aws/aws-sdk-go-v2 v1.49.1
-	github.com/aws/aws-sdk-go-v2/credentials v1.21.9
-	github.com/aws/aws-sdk-go-v2/service/cloudtrail v1.65.16
-	github.com/aws/aws-sdk-go-v2/service/costexplorer v1.76.1
-	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.74.5
-	github.com/aws/aws-sdk-go-v2/service/ec2 v1.352.1
-	github.com/aws/aws-sdk-go-v2/service/ecs v1.106.4
-	github.com/aws/aws-sdk-go-v2/service/eks v1.106.1
-	github.com/aws/aws-sdk-go-v2/service/elasticache v1.66.4
-	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.65.4
-	github.com/aws/aws-sdk-go-v2/service/lambda v1.119.0
-	github.com/aws/aws-sdk-go-v2/service/opensearch v1.89.2
-	github.com/aws/aws-sdk-go-v2/service/rds v1.136.1
-	github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi v1.42.4
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.2
-	github.com/aws/aws-sdk-go-v2/service/sagemaker v1.296.0
-	github.com/chromedp/cdproto v0.161.4
+	github.com/aws/aws-sdk-go-v2/credentials v1.21.11
+	github.com/aws/aws-sdk-go-v2/service/cloudtrail v1.66.1
+	github.com/aws/aws-sdk-go-v2/service/costexplorer v1.77.0
+	github.com/aws/aws-sdk-go-v2/service/dynamodb v1.75.1
+	github.com/aws/aws-sdk-go-v2/service/ec2 v1.354.0
+	github.com/aws/aws-sdk-go-v2/service/ecs v1.107.1
+	github.com/aws/aws-sdk-go-v2/service/eks v1.107.1
+	github.com/aws/aws-sdk-go-v2/service/elasticache v1.67.1
+	github.com/aws/aws-sdk-go-v2/service/elasticloadbalancingv2 v1.67.0
+	github.com/aws/aws-sdk-go-v2/service/lambda v1.120.1
+	github.com/aws/aws-sdk-go-v2/service/opensearch v1.91.0
+	github.com/aws/aws-sdk-go-v2/service/rds v1.137.1
+	github.com/aws/aws-sdk-go-v2/service/resourcegroupstaggingapi v1.43.1
+	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.1
+	github.com/aws/aws-sdk-go-v2/service/sagemaker v1.297.0
+	github.com/chromedp/cdproto v0.161.7
 	github.com/chromedp/chromedp v0.24.8
 	github.com/coder/websocket v1.8.16
 	github.com/jackc/pgx/v5 v5.13.0
