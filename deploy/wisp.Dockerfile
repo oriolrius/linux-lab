@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Oriol Rius
 # Origin-guarded Wisp proxy (deploy/wisp/server.mjs). Build context: deploy/wisp
 # The base image is pinned by digest: Dependabot proposes the new tag and digest (.github/dependabot.yml).
-FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24.24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ENV NODE_ENV=production PORT=5001 HOST=0.0.0.0
 WORKDIR /app
 # The mode of each file is set here: the files of a checkout have the modes that the builder's

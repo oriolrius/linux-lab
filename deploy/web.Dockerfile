@@ -9,7 +9,7 @@
 # The base image is pinned by digest, the same one in each stage: Dependabot proposes the new tag and
 # digest (.github/dependabot.yml).
 
-FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS assets
+FROM node:24.24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS assets
 ARG UNKERNEL_RELEASE=v0.3.0-261208-e33fa0c
 RUN apt-get update && apt-get install -y --no-install-recommends curl ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /assets
@@ -33,7 +33,7 @@ RUN cd distros && sha256sum -c ../distro.sha256
 FROM scratch AS brand
 COPY web/src/themes/campus/brand/ /
 
-FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f AS build
+FROM node:24.24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202 AS build
 ARG KW_WISP=/wisp/
 ARG KW_PRESENCE=/api/presence/
 ARG KW_STUDENT=/api/student/
@@ -60,7 +60,7 @@ COPY --from=assets /assets /assets
 COPY --from=brand / /brand/
 RUN pnpm -C web build
 
-FROM node:24.23-bookworm-slim@sha256:f3690d9da7fcdea20facb2f14f08cbd0f6e442164d8b4bae44f11e850597b48f
+FROM node:24.24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
 ENV NODE_ENV=production PORT=3000 HOST=0.0.0.0
 WORKDIR /app
 COPY --from=build --chown=node:node /src/web/.output ./.output
